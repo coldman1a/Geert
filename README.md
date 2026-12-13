@@ -63,6 +63,15 @@ Na het Hallo-scherm druk je op Enter. De assistent begroet je:
   (zwart, blauw, groen, cyaan, rood, paars of bruin)
 - `naam` — vertel de assistent je naam; hij onthoudt die
 - `spel` — raad het getal van 1 tot 10
+- `notitie` — notitie bewaren en teruglezen, bijvoorbeeld
+  `notitie melk kopen`; daarna toont `notitie` hem weer
+  (`notitie wis` wist hem). Bewaard tijdens de sessie.
+- `taak` — taak toevoegen, bijvoorbeeld `taak brood bakken`
+- `taken` — je takenlijst tonen
+- `klaar` — taak afvinken, bijvoorbeeld `klaar 1`
+- `weer` — het weer vragen (hij heeft nog geen internet)
+- `muziek` — de assistent speelt een liedje via de PC-speaker
+- `herstart` — computer opnieuw opstarten
 - `wis` — scherm leegmaken
 - `hallo` — zeg hallo tegen de assistent
 - `grap` — de assistent vertelt een grap

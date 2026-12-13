@@ -3,6 +3,7 @@
  * Opstartscherm zoals een iMac: groot "Hallo" in het midden,
  * daaronder "Geert". Daarna praat je met je assistent (AZERTY België).
  * Commando's: help, over, tijd, datum, reken, kleur, naam, spel,
+ *             notitie, taak, taken, klaar, weer, muziek, herstart,
  *             wis, hallo, grap
  */
 
@@ -558,6 +559,214 @@ static void spel(void)
     }
 }
 
+/* --- Notitie en taken (bewaard tijdens de sessie) --- */
+
+static char notitie_tekst[64];
+static int heeft_notitie = 0;
+
+#define MAX_TAKEN 10
+static char taken_lijst[MAX_TAKEN][48];
+static int taken_klaar[MAX_TAKEN];
+static int aantal_taken = 0;
+
+static void kopieer_tekst(char *doel, const char *bron, int max)
+{
+    int i = 0;
+    while (bron[i] && i < max - 1) {
+        doel[i] = bron[i];
+        i++;
+    }
+    doel[i] = '\0';
+}
+
+static void notitie(const char *arg)
+{
+    if (arg && *arg) {
+        if (str_equal_ci(arg, "wis")) {
+            heeft_notitie = 0;
+            notitie_tekst[0] = '\0';
+            print("Notitie gewist.\n");
+            return;
+        }
+        kopieer_tekst(notitie_tekst, arg, sizeof(notitie_tekst));
+        heeft_notitie = 1;
+        print("Bewaard, ");
+        print(gebruikersnaam);
+        print(": ");
+        print(notitie_tekst);
+        print("\nTyp 'notitie' om hem terug te lezen.\n");
+        return;
+    }
+    if (!heeft_notitie) {
+        print("Je hebt nog geen notitie.\n");
+        print("Bewaar er een met: notitie <tekst>\n");
+        print("Bijvoorbeeld: notitie melk kopen\n");
+        return;
+    }
+    print("Je notitie: ");
+    print(notitie_tekst);
+    put_char('\n');
+}
+
+static void taak(const char *arg)
+{
+    char buf[48];
+    if (!arg || !*arg) {
+        print("Welke taak? ");
+        lees_regel(buf, sizeof(buf));
+        arg = buf;
+    }
+    if (!*arg) {
+        print("Geen taak ingevuld.\n");
+        return;
+    }
+    if (aantal_taken >= MAX_TAKEN) {
+        print("Je takenlijst is vol (");
+        print_number(MAX_TAKEN);
+        print(" taken). Vink er eerst een af met 'klaar'.\n");
+        return;
+    }
+    kopieer_tekst(taken_lijst[aantal_taken], arg,
+                  sizeof(taken_lijst[aantal_taken]));
+    taken_klaar[aantal_taken] = 0;
+    aantal_taken++;
+    print("Taak ");
+    print_number(aantal_taken);
+    print(" toegevoegd: ");
+    print(taken_lijst[aantal_taken - 1]);
+    put_char('\n');
+}
+
+static void taken(void)
+{
+    if (aantal_taken == 0) {
+        print("Je takenlijst is leeg. Goed bezig, ");
+        print(gebruikersnaam);
+        print("!\nVoeg er een toe met: taak <tekst>\n");
+        return;
+    }
+    print("Je taken:\n");
+    for (int i = 0; i < aantal_taken; i++) {
+        print("  ");
+        print_number(i + 1);
+        print(taken_klaar[i] ? ". [x] " : ". [ ] ");
+        print(taken_lijst[i]);
+        put_char('\n');
+    }
+    print("Afvinken kan met: klaar <nummer>\n");
+}
+
+static void klaar(const char *arg)
+{
+    const char *p = arg;
+    int nummer;
+    if (!arg || !lees_getal(&p, &nummer) ||
+        nummer < 1 || nummer > aantal_taken) {
+        print("Welke taak is klaar? Bijvoorbeeld: klaar 1\n");
+        if (aantal_taken > 0)
+            print("Typ 'taken' om de nummers te zien.\n");
+        return;
+    }
+    if (taken_klaar[nummer - 1]) {
+        print("Taak ");
+        print_number(nummer);
+        print(" was al afgevinkt.\n");
+        return;
+    }
+    taken_klaar[nummer - 1] = 1;
+    print("Knap, ");
+    print(gebruikersnaam);
+    print("! Afgevinkt: ");
+    print(taken_lijst[nummer - 1]);
+    put_char('\n');
+}
+
+/* --- Weer (nog geen internet) --- */
+
+static void weer(void)
+{
+    print("Dat weet ik nog niet, ");
+    print(gebruikersnaam);
+    print(": ik heb nog geen internet.\n");
+    print("Mijn voorspelling: kijk even uit het raam,\n");
+    print("dat is voorlopig mijn weerstation!\n");
+}
+
+/* --- Muziek via de PC-speaker --- */
+
+/* Teller van de PIT-chip (kanaal 0), telt af aan 1,193 MHz */
+static int pit_teller(void)
+{
+    outb(0x43, 0x00);               /* teller vastzetten om te lezen */
+    int laag = inb(0x40);
+    int hoog = inb(0x40);
+    return laag | (hoog << 8);
+}
+
+static void wacht_ms(int ms)
+{
+    int resterend = ms * 1193;      /* PIT-tikken per milliseconde */
+    int vorige = pit_teller();
+    long veiligheid = 0;
+    while (resterend > 0 && veiligheid < 20000000L) {
+        int nu = pit_teller();
+        int delta = (vorige - nu) & 0xffff;
+        vorige = nu;
+        resterend -= delta;
+        veiligheid++;
+    }
+}
+
+static void speaker_noot(int frequentie, int ms)
+{
+    if (frequentie > 0) {
+        int deler = 1193180 / frequentie;
+        outb(0x43, 0xb6);           /* kanaal 2, blokgolf */
+        outb(0x42, (u8)(deler & 0xff));
+        outb(0x42, (u8)((deler >> 8) & 0xff));
+        outb(0x61, (u8)(inb(0x61) | 0x03));  /* speaker aan */
+    }
+    wacht_ms(ms);
+    outb(0x61, (u8)(inb(0x61) & ~0x03));     /* speaker uit */
+    wacht_ms(30);                   /* korte pauze tussen noten */
+}
+
+static void muziek(void)
+{
+    /* Vader Jacob: C D E C | C D E C | E F G | E F G */
+    static const int noten[] = {
+        262, 294, 330, 262, 262, 294, 330, 262,
+        330, 349, 392, 330, 349, 392
+    };
+    static const int duur[] = {
+        300, 300, 300, 300, 300, 300, 300, 300,
+        300, 300, 600, 300, 300, 600
+    };
+    print("Ik speel een liedje voor je, ");
+    print(gebruikersnaam);
+    print("... ");
+    put_char(0x0e);                 /* muzieknoot-teken */
+    put_char('\n');
+    for (unsigned i = 0; i < sizeof(noten) / sizeof(noten[0]); i++)
+        speaker_noot(noten[i], duur[i]);
+    print("Dat was Vader Jacob. Mooi he?\n");
+}
+
+/* --- Herstart --- */
+
+static void herstart(void)
+{
+    print("Tot zo, ");
+    print(gebruikersnaam);
+    print("! Ik herstart de computer...\n");
+    wacht_ms(600);
+    /* Wacht tot de toetsenbordcontroller vrij is, dan resetpuls */
+    while (inb(0x64) & 0x02) { }
+    outb(0x64, 0xfe);
+    for (;;)
+        __asm__ volatile ("hlt");
+}
+
 static int grap_index = 0;
 static const char *grappen[] = {
     "Waarom kunnen computers niet zwemmen? Ze zinken als een baksteen... euh, als een harde schijf.\n",
@@ -592,6 +801,13 @@ static void voer_commando_uit(const char *cmd)
         print("  kleur  - schermkleur, bijv. kleur groen\n");
         print("  naam   - vertel mij je naam\n");
         print("  spel   - raad het getal van 1 tot 10\n");
+        print("  notitie- notitie bewaren/lezen, bijv. notitie melk kopen\n");
+        print("  taak   - taak toevoegen, bijv. taak brood bakken\n");
+        print("  taken  - je takenlijst tonen\n");
+        print("  klaar  - taak afvinken, bijv. klaar 1\n");
+        print("  weer   - het weer vragen\n");
+        print("  muziek - ik speel een liedje\n");
+        print("  herstart - computer opnieuw opstarten\n");
         print("  wis    - scherm leegmaken\n");
         print("  hallo  - zeg hallo tegen mij\n");
         print("  grap   - ik vertel een grap\n");
@@ -611,6 +827,20 @@ static void voer_commando_uit(const char *cmd)
         zet_naam(arg);
     } else if (str_equal_ci(woord, "spel")) {
         spel();
+    } else if (str_equal_ci(woord, "notitie")) {
+        notitie(arg);
+    } else if (str_equal_ci(woord, "taak")) {
+        taak(arg);
+    } else if (str_equal_ci(woord, "taken")) {
+        taken();
+    } else if (str_equal_ci(woord, "klaar")) {
+        klaar(arg);
+    } else if (str_equal_ci(woord, "weer")) {
+        weer();
+    } else if (str_equal_ci(woord, "muziek")) {
+        muziek();
+    } else if (str_equal_ci(woord, "herstart")) {
+        herstart();
     } else if (str_equal_ci(woord, "wis")) {
         clear_screen();
     } else if (str_equal_ci(woord, "hallo")) {
