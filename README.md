@@ -57,15 +57,22 @@ Na het Hallo-scherm druk je op Enter. De assistent begroet je:
 - `help` — lijst met commando's
 - `over` — info over Geert
 - `tijd` — hoe laat het is (klok van de computer)
+- `datum` — welke dag het vandaag is
+- `reken` — rekenmachine, bijvoorbeeld `reken 5+3` (ook `-`, `*`, `/`)
+- `kleur` — schermkleur veranderen, bijvoorbeeld `kleur groen`
+  (zwart, blauw, groen, cyaan, rood, paars of bruin)
+- `naam` — vertel de assistent je naam; hij onthoudt die
+- `spel` — raad het getal van 1 tot 10
 - `wis` — scherm leegmaken
 - `hallo` — zeg hallo tegen de assistent
 - `grap` — de assistent vertelt een grap
 
-Backspace werkt om te corrigeren.
+Backspace werkt om te corrigeren. Cijfers typ je met Shift op de
+bovenste rij (AZERTY) of met het numeriek toetsenbord.
 
 ## Volgende stappen
 
-- [ ] Shift-toets en hoofdletters op het toetsenbord
+- [x] Shift-toets, hoofdletters en cijfers op het toetsenbord
 - [x] Een echte shell met commando's (`help`, `over`, `wis`, ...)
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm

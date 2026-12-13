@@ -1,7 +1,9 @@
 /* Geert - kernel
  *
  * Opstartscherm zoals een iMac: groot "Hallo" in het midden,
- * daaronder "Geert". Daarna kan je typen (AZERTY België).
+ * daaronder "Geert". Daarna praat je met je assistent (AZERTY België).
+ * Commando's: help, over, tijd, datum, reken, kleur, naam, spel,
+ *             wis, hallo, grap
  */
 
 typedef unsigned char  u8;
@@ -11,18 +13,26 @@ typedef unsigned short u16;
 #define VGA_HEIGHT 25
 static volatile u16 *const vga = (volatile u16 *)0xb8000;
 
-/* Rustig donkerblauw scherm, witte tekst */
-#define ATTR_BG    0x10  /* blauwe achtergrond */
-#define ATTR_TEXT  0x1f  /* wit op blauw */
-#define ATTR_SOFT  0x17  /* lichtgrijs op blauw */
+/* Kleuren van het scherm (aanpasbaar met het commando 'kleur') */
+static u8 attr_bg   = 0x10;  /* blauwe achtergrond */
+static u8 attr_text = 0x1f;  /* wit op blauw */
+static u8 attr_soft = 0x17;  /* lichtgrijs op blauw */
 
 static int cursor_x, cursor_y;
+
+/* Naam van de gebruiker, onthouden tijdens de sessie */
+static char gebruikersnaam[32] = "Geert";
 
 static inline u8 inb(u16 port)
 {
     u8 value;
     __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
     return value;
+}
+
+static inline void outb(u16 port, u8 value)
+{
+    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
 }
 
 static void put_at(int x, int y, char c, u8 attr)
@@ -35,7 +45,7 @@ static void put_at(int x, int y, char c, u8 attr)
 static void clear_screen(void)
 {
     for (int i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++)
-        vga[i] = (u16)((ATTR_BG << 8) | ' ');
+        vga[i] = (u16)((attr_bg << 8) | ' ');
     cursor_x = 0;
     cursor_y = 0;
 }
@@ -63,10 +73,10 @@ static void put_char(char c)
     } else if (c == '\b') {
         if (cursor_x > 0) {
             cursor_x--;
-            put_at(cursor_x, cursor_y, ' ', ATTR_TEXT);
+            put_at(cursor_x, cursor_y, ' ', attr_text);
         }
     } else {
-        put_at(cursor_x, cursor_y, c, ATTR_TEXT);
+        put_at(cursor_x, cursor_y, c, attr_text);
         cursor_x++;
         if (cursor_x >= VGA_WIDTH) {
             cursor_x = 0;
@@ -79,7 +89,7 @@ static void put_char(char c)
             for (int x = 0; x < VGA_WIDTH; x++)
                 vga[(y - 1) * VGA_WIDTH + x] = vga[y * VGA_WIDTH + x];
         for (int x = 0; x < VGA_WIDTH; x++)
-            put_at(x, VGA_HEIGHT - 1, ' ', ATTR_TEXT);
+            put_at(x, VGA_HEIGHT - 1, ' ', attr_text);
         cursor_y = VGA_HEIGHT - 1;
     }
 }
@@ -88,6 +98,32 @@ static void print(const char *s)
 {
     while (*s)
         put_char(*s++);
+}
+
+static void print_number(int n)
+{
+    char buf[12];
+    int i = 0;
+    if (n == 0) {
+        put_char('0');
+        return;
+    }
+    if (n < 0) {
+        put_char('-');
+        n = -n;
+    }
+    while (n > 0) {
+        buf[i++] = (char)('0' + n % 10);
+        n /= 10;
+    }
+    while (i > 0)
+        put_char(buf[--i]);
+}
+
+static void print_number2(int n)
+{
+    put_char('0' + (n / 10) % 10);
+    put_char('0' + n % 10);
 }
 
 /* Grote letters (5x7) voor H, A, L, O - elk bit is een blokje.
@@ -116,7 +152,7 @@ static void draw_hallo(void)
                         for (int dx = 0; dx < scale_x; dx++)
                             put_at(start_x + letter * letter_w + col * scale_x + dx,
                                    start_y + row * scale_y + dy,
-                                   0xdb, ATTR_TEXT); /* vol blokje */
+                                   0xdb, attr_text); /* vol blokje */
                 }
             }
         }
@@ -129,32 +165,106 @@ static const char azerty_be[128] = {
     0,  27, '&','e','"','\'','(','-','e','_','c','a',')','=', '\b','\t',
     'a','z','e','r','t','y','u','i','o','p','^','$','\n', 0,  'q','s',
     'd','f','g','h','j','k','l','m','u','`', 0,  '*','w','x','c','v',
-    'b','n',',',';',':','=','!', 0,  '*', 0,  ' ',
+    'b','n',',',';',':','=', 0,  0,  0,  ' ',
 };
 
+/* Met shift: cijfers op de bovenste rij en hoofdletters (AZERTY België) */
+static const char azerty_be_shift[128] = {
+    [0x02]='1', [0x03]='2', [0x04]='3', [0x05]='4', [0x06]='5',
+    [0x07]='6', [0x08]='7', [0x09]='8', [0x0a]='9', [0x0b]='0',
+    [0x0d]='+',
+    [0x10]='A', [0x11]='Z', [0x12]='E', [0x13]='R', [0x14]='T',
+    [0x15]='Y', [0x16]='U', [0x17]='I', [0x18]='O', [0x19]='P',
+    [0x1e]='Q', [0x1f]='S', [0x20]='D', [0x21]='F', [0x22]='G',
+    [0x23]='H', [0x24]='J', [0x25]='K', [0x26]='L', [0x27]='M',
+    [0x2c]='W', [0x2d]='X', [0x2e]='C', [0x2f]='V', [0x30]='B',
+    [0x31]='N', [0x32]='?', [0x33]='.', [0x34]='/', [0x35]='+',
+};
 
-static int str_equal(const char *a, const char *b)
+static char keyboard_read(void)
+{
+    static int shift = 0;
+    for (;;) {
+        if (inb(0x64) & 1) {
+            u8 scancode = inb(0x60);
+            if (scancode == 0x2a || scancode == 0x36) {
+                shift = 1;              /* shift ingedrukt */
+                continue;
+            }
+            if (scancode == 0xaa || scancode == 0xb6) {
+                shift = 0;              /* shift losgelaten */
+                continue;
+            }
+            if (scancode & 0x80)
+                continue;               /* toets losgelaten */
+            /* Numeriek toetsenbord */
+            switch (scancode) {
+            case 0x47: return '7';
+            case 0x48: return '8';
+            case 0x49: return '9';
+            case 0x4a: return '-';
+            case 0x4b: return '4';
+            case 0x4c: return '5';
+            case 0x4d: return '6';
+            case 0x4e: return '+';
+            case 0x4f: return '1';
+            case 0x50: return '2';
+            case 0x51: return '3';
+            case 0x52: return '0';
+            case 0x53: return '.';
+            case 0x37: return '*';
+            }
+            if (scancode < 128) {
+                if (shift && azerty_be_shift[scancode])
+                    return azerty_be_shift[scancode];
+                if (scancode < 58 && azerty_be[scancode])
+                    return azerty_be[scancode];
+            }
+        }
+    }
+}
+
+/* Lees een regel van het toetsenbord, met echo en backspace */
+static void lees_regel(char *buf, int max)
+{
+    int lengte = 0;
+    for (;;) {
+        char c = keyboard_read();
+        if (c == '\n') {
+            put_char('\n');
+            break;
+        } else if (c == '\b') {
+            if (lengte > 0) {
+                lengte--;
+                put_char('\b');
+            }
+        } else if (c >= ' ' && c < 127 && lengte < max - 1) {
+            buf[lengte++] = c;
+            put_char(c);
+        }
+    }
+    buf[lengte] = '\0';
+}
+
+static char klein(char c)
+{
+    if (c >= 'A' && c <= 'Z')
+        return (char)(c - 'A' + 'a');
+    return c;
+}
+
+/* Vergelijk zonder hoofdlettergevoeligheid */
+static int str_equal_ci(const char *a, const char *b)
 {
     int i = 0;
     while (a[i] && b[i]) {
-        if (a[i] != b[i]) return 0;
+        if (klein(a[i]) != klein(b[i])) return 0;
         i++;
     }
     return a[i] == b[i];
 }
 
-static void print_number2(int n)
-{
-    put_char('0' + (n / 10) % 10);
-    put_char('0' + n % 10);
-}
-
-/* Klok uit de CMOS/RTC-chip lezen */
-static inline void outb(u16 port, u8 value)
-{
-    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
-}
-
+/* Klok en datum uit de CMOS/RTC-chip lezen */
 static u8 cmos_read(u8 reg)
 {
     outb(0x70, reg);
@@ -163,25 +273,289 @@ static u8 cmos_read(u8 reg)
 
 static int bcd_to_bin(u8 v) { return (v & 0x0f) + ((v >> 4) * 10); }
 
-static void print_time(void)
+struct rtc {
+    int sec, min, hour, day, month, year;
+};
+
+static void rtc_lees(struct rtc *t)
 {
     while (cmos_read(0x0a) & 0x80) { } /* wachten tot update klaar is */
-    u8 sec = cmos_read(0x00);
-    u8 min = cmos_read(0x02);
-    u8 hour = cmos_read(0x04);
+    t->sec   = cmos_read(0x00);
+    t->min   = cmos_read(0x02);
+    t->hour  = cmos_read(0x04);
+    t->day   = cmos_read(0x07);
+    t->month = cmos_read(0x08);
+    t->year  = cmos_read(0x09);
+    int eeuw = cmos_read(0x32);
     u8 reg_b = cmos_read(0x0b);
     if (!(reg_b & 0x04)) { /* BCD-modus */
-        sec = bcd_to_bin(sec);
-        min = bcd_to_bin(min);
-        hour = bcd_to_bin(hour & 0x7f);
+        t->sec   = bcd_to_bin((u8)t->sec);
+        t->min   = bcd_to_bin((u8)t->min);
+        t->hour  = bcd_to_bin((u8)(t->hour & 0x7f));
+        t->day   = bcd_to_bin((u8)t->day);
+        t->month = bcd_to_bin((u8)t->month);
+        t->year  = bcd_to_bin((u8)t->year);
+        eeuw     = bcd_to_bin((u8)eeuw);
     }
+    if (eeuw >= 19 && eeuw <= 21)
+        t->year += eeuw * 100;
+    else
+        t->year += 2000;
+}
+
+static void print_time(void)
+{
+    struct rtc t;
+    rtc_lees(&t);
     print("Het is nu ");
-    print_number2(hour);
+    print_number2(t.hour);
     put_char(':');
-    print_number2(min);
+    print_number2(t.min);
     put_char(':');
-    print_number2(sec);
+    print_number2(t.sec);
     print(" (klok van de computer).\n");
+}
+
+static const char *maanden[] = {
+    "januari", "februari", "maart", "april", "mei", "juni",
+    "juli", "augustus", "september", "oktober", "november", "december"
+};
+
+static const char *weekdagen[] = {
+    "zondag", "maandag", "dinsdag", "woensdag",
+    "donderdag", "vrijdag", "zaterdag"
+};
+
+/* Dag van de week (0 = zondag), Sakamoto-methode */
+static int weekdag(int jaar, int maand, int dag)
+{
+    static const int t[] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
+    if (maand < 3)
+        jaar--;
+    return (jaar + jaar / 4 - jaar / 100 + jaar / 400 + t[maand - 1] + dag) % 7;
+}
+
+static void print_datum(void)
+{
+    struct rtc t;
+    rtc_lees(&t);
+    print("Vandaag is ");
+    if (t.month >= 1 && t.month <= 12) {
+        print(weekdagen[weekdag(t.year, t.month, t.day)]);
+        put_char(' ');
+        print_number(t.day);
+        put_char(' ');
+        print(maanden[t.month - 1]);
+        put_char(' ');
+        print_number(t.year);
+    } else {
+        print_number2(t.day);
+        put_char('/');
+        print_number2(t.month);
+        put_char('/');
+        print_number(t.year);
+    }
+    print(".\n");
+}
+
+/* --- Rekenmachine --- */
+
+/* Lees een getal (mag negatief zijn); geeft 1 als het gelukt is */
+static int lees_getal(const char **p, int *uit)
+{
+    const char *s = *p;
+    int teken = 1, waarde = 0, cijfers = 0;
+    while (*s == ' ')
+        s++;
+    if (*s == '-') {
+        teken = -1;
+        s++;
+    } else if (*s == '+') {
+        s++;
+    }
+    while (*s >= '0' && *s <= '9') {
+        waarde = waarde * 10 + (*s - '0');
+        s++;
+        cijfers++;
+    }
+    if (!cijfers)
+        return 0;
+    *uit = teken * waarde;
+    *p = s;
+    return 1;
+}
+
+static void reken(const char *som)
+{
+    char buf[64];
+    if (!som || !*som) {
+        print("Welke som? Bijvoorbeeld 5+3, 12-4, 6*7 of 20/4\n");
+        print("Som: ");
+        lees_regel(buf, sizeof(buf));
+        som = buf;
+    }
+    const char *p = som;
+    int a, b;
+    if (!lees_getal(&p, &a)) {
+        print("Dat begrijp ik niet. Voorbeeld: reken 5+3\n");
+        return;
+    }
+    while (*p == ' ')
+        p++;
+    char op = *p;
+    if (op == 'x' || op == 'X')
+        op = '*';
+    if (op != '+' && op != '-' && op != '*' && op != '/') {
+        print("Gebruik + - * of /, bijvoorbeeld: reken 5+3\n");
+        return;
+    }
+    p++;
+    if (!lees_getal(&p, &b)) {
+        print("Er ontbreekt een tweede getal. Voorbeeld: reken 5+3\n");
+        return;
+    }
+    print_number(a);
+    put_char(' ');
+    put_char(op);
+    put_char(' ');
+    print_number(b);
+    print(" = ");
+    if (op == '+')
+        print_number(a + b);
+    else if (op == '-')
+        print_number(a - b);
+    else if (op == '*')
+        print_number(a * b);
+    else if (b == 0) {
+        print("... delen door nul kan niet, ");
+        print(gebruikersnaam);
+        print("!\n");
+        return;
+    } else {
+        print_number(a / b);
+        if (a % b != 0) {
+            print(" rest ");
+            print_number(a % b);
+        }
+    }
+    put_char('\n');
+}
+
+/* --- Kleur --- */
+
+static void zet_kleur(int achtergrond)
+{
+    attr_bg   = (u8)(achtergrond << 4);
+    attr_text = (u8)(attr_bg | 0x0f);
+    attr_soft = (u8)(attr_bg | 0x07);
+    /* Bestaand scherm mee omkleuren */
+    for (int i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++) {
+        u8 teken = (u8)(vga[i] & 0xff);
+        u8 oud_fg = (u8)((vga[i] >> 8) & 0x0f);
+        u8 fg = (oud_fg == 0x07) ? 0x07 : 0x0f;
+        if (teken == ' ')
+            vga[i] = (u16)((attr_bg << 8) | ' ');
+        else
+            vga[i] = (u16)(((attr_bg | fg) << 8) | teken);
+    }
+}
+
+static void kleur(const char *arg)
+{
+    struct { const char *naam; int code; } kleuren[] = {
+        {"zwart", 0}, {"blauw", 1}, {"groen", 2}, {"cyaan", 3},
+        {"rood", 4}, {"paars", 5}, {"bruin", 6},
+    };
+    if (!arg || !*arg) {
+        print("Welke kleur? Kies uit: zwart, blauw, groen,\n");
+        print("cyaan, rood, paars of bruin.\n");
+        print("Voorbeeld: kleur groen\n");
+        return;
+    }
+    for (unsigned i = 0; i < sizeof(kleuren) / sizeof(kleuren[0]); i++) {
+        if (str_equal_ci(arg, kleuren[i].naam)) {
+            zet_kleur(kleuren[i].code);
+            print("Zo, het scherm is nu ");
+            print(kleuren[i].naam);
+            print(". Mooi he, ");
+            print(gebruikersnaam);
+            print("?\n");
+            return;
+        }
+    }
+    print("Die kleur ken ik niet. Kies uit: zwart, blauw,\n");
+    print("groen, cyaan, rood, paars of bruin.\n");
+}
+
+/* --- Naam --- */
+
+static void zet_naam(const char *arg)
+{
+    char buf[32];
+    if (!arg || !*arg) {
+        print("Hoe heet je? ");
+        lees_regel(buf, sizeof(buf));
+        arg = buf;
+    }
+    if (!*arg) {
+        print("Geen naam ingevuld, ik blijf je ");
+        print(gebruikersnaam);
+        print(" noemen.\n");
+        return;
+    }
+    int i = 0;
+    while (arg[i] && i < 31) {
+        gebruikersnaam[i] = arg[i];
+        i++;
+    }
+    gebruikersnaam[i] = '\0';
+    print("Leuk je te leren kennen, ");
+    print(gebruikersnaam);
+    print("! Ik onthoud je naam.\n");
+}
+
+/* --- Spel: raad het getal --- */
+
+static void spel(void)
+{
+    struct rtc t;
+    rtc_lees(&t);
+    int geheim = (t.sec * 7 + t.min * 3 + t.hour) % 10 + 1;
+    int pogingen = 0;
+    print("Ik denk aan een getal van 1 tot 10.\n");
+    print("Raad het maar, ");
+    print(gebruikersnaam);
+    print("! (typ 'stop' om te stoppen)\n");
+    for (;;) {
+        char buf[16];
+        print("Jouw gok: ");
+        lees_regel(buf, sizeof(buf));
+        if (str_equal_ci(buf, "stop")) {
+            print("Jammer! Het getal was ");
+            print_number(geheim);
+            print(".\n");
+            return;
+        }
+        const char *p = buf;
+        int gok;
+        if (!lees_getal(&p, &gok) || gok < 1 || gok > 10) {
+            print("Typ een getal van 1 tot 10.\n");
+            continue;
+        }
+        pogingen++;
+        if (gok == geheim) {
+            print("Juist, ");
+            print(gebruikersnaam);
+            print("! Het was ");
+            print_number(geheim);
+            print(". Je had ");
+            print_number(pogingen);
+            print(pogingen == 1 ? " poging nodig. Knap!\n"
+                                : " pogingen nodig.\n");
+            return;
+        }
+        print(gok < geheim ? "Hoger!\n" : "Lager!\n");
+    }
 }
 
 static int grap_index = 0;
@@ -194,46 +568,64 @@ static const char *grappen[] = {
 
 static void voer_commando_uit(const char *cmd)
 {
-    if (cmd[0] == '\0') {
+    /* Splits commando en argument (alles na de eerste spatie) */
+    char woord[16];
+    int i = 0;
+    while (cmd[i] && cmd[i] != ' ' && i < 15) {
+        woord[i] = cmd[i];
+        i++;
+    }
+    woord[i] = '\0';
+    const char *arg = cmd + i;
+    while (*arg == ' ')
+        arg++;
+
+    if (woord[0] == '\0') {
         return;
-    } else if (str_equal(cmd, "help")) {
+    } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
         print("  help   - deze lijst\n");
         print("  over   - info over Geert\n");
         print("  tijd   - hoe laat het is\n");
+        print("  datum  - welke dag het vandaag is\n");
+        print("  reken  - rekenmachine, bijv. reken 5+3\n");
+        print("  kleur  - schermkleur, bijv. kleur groen\n");
+        print("  naam   - vertel mij je naam\n");
+        print("  spel   - raad het getal van 1 tot 10\n");
         print("  wis    - scherm leegmaken\n");
         print("  hallo  - zeg hallo tegen mij\n");
         print("  grap   - ik vertel een grap\n");
-    } else if (str_equal(cmd, "over")) {
+    } else if (str_equal_ci(woord, "over")) {
         print("Ik ben de assistent van Geert, het eigen\n");
         print("besturingssysteem van Geert. Vanaf nul gebouwd:\n");
         print("bootloader, kernel in C en AZERTY-toetsenbord.\n");
-    } else if (str_equal(cmd, "tijd")) {
+    } else if (str_equal_ci(woord, "tijd")) {
         print_time();
-    } else if (str_equal(cmd, "wis")) {
+    } else if (str_equal_ci(woord, "datum")) {
+        print_datum();
+    } else if (str_equal_ci(woord, "reken")) {
+        reken(arg);
+    } else if (str_equal_ci(woord, "kleur")) {
+        kleur(arg);
+    } else if (str_equal_ci(woord, "naam")) {
+        zet_naam(arg);
+    } else if (str_equal_ci(woord, "spel")) {
+        spel();
+    } else if (str_equal_ci(woord, "wis")) {
         clear_screen();
-    } else if (str_equal(cmd, "hallo")) {
-        print("Hallo Geert! Leuk dat je er bent.\n");
-    } else if (str_equal(cmd, "grap")) {
+    } else if (str_equal_ci(woord, "hallo")) {
+        print("Hallo ");
+        print(gebruikersnaam);
+        print("! Leuk dat je er bent.\n");
+    } else if (str_equal_ci(woord, "grap")) {
         print(grappen[grap_index]);
         grap_index = (grap_index + 1) % 4;
     } else {
-        print("Sorry Geert, '");
+        print("Sorry ");
+        print(gebruikersnaam);
+        print(", '");
         print(cmd);
         print("' ken ik nog niet.\nTyp 'help' om te zien wat ik wel kan.\n");
-    }
-}
-
-static char keyboard_read(void)
-{
-    for (;;) {
-        if (inb(0x64) & 1) {
-            u8 scancode = inb(0x60);
-            if (scancode & 0x80)
-                continue;               /* toets losgelaten */
-            if (scancode < 58 && azerty_be[scancode])
-                return azerty_be[scancode];
-        }
     }
 }
 
@@ -243,9 +635,9 @@ void kernel_main(void)
 
     /* Opstartscherm: groot Hallo, daaronder Geert */
     draw_hallo();
-    print_centered(18, "Geert", ATTR_TEXT);
-    print_centered(20, "Welkom bij je eigen besturingssysteem", ATTR_SOFT);
-    print_centered(22, "Druk op Enter om met je assistent te praten", ATTR_SOFT);
+    print_centered(18, "Geert", attr_text);
+    print_centered(20, "Welkom bij je eigen besturingssysteem", attr_soft);
+    print_centered(22, "Druk op Enter om met je assistent te praten", attr_soft);
 
     while (keyboard_read() != '\n') { }
 
@@ -257,23 +649,7 @@ void kernel_main(void)
     char regel[64];
     for (;;) {
         print("> ");
-        int lengte = 0;
-        for (;;) {
-            char c = keyboard_read();
-            if (c == '\n') {
-                put_char('\n');
-                break;
-            } else if (c == '\b') {
-                if (lengte > 0) {
-                    lengte--;
-                    put_char('\b');
-                }
-            } else if (c >= ' ' && c < 127 && lengte < 63) {
-                regel[lengte++] = c;
-                put_char(c);
-            }
-        }
-        regel[lengte] = '\0';
+        lees_regel(regel, sizeof(regel));
         voer_commando_uit(regel);
     }
 }
