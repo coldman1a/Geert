@@ -4,14 +4,17 @@ Het eigen besturingssysteem van Geert, vanaf nul gebouwd.
 
 Bij het opstarten zie je een rustig opstartscherm zoals op een iMac:
 groot **Hallo** in het midden, met daaronder **Geert**. Daarna kan je
-meteen typen met een AZERTY-toetsenbord (België).
+op Enter drukken en praten met je eigen assistent (zoals Jarvis):
+hij begroet je en voert getypte commando's uit in het Nederlands,
+met een AZERTY-toetsenbord (België).
 
 ## Wat zit erin?
 
 - `boot/boot.asm` — bootloader: laadt de kernel van schijf, schakelt
   naar 32-bit protected mode en springt naar de kernel.
 - `kernel/kernel.c` — de kernel in C: VGA-tekstscherm, het grote
-  Hallo-opstartscherm en toetsenbord-invoer (AZERTY België).
+  Hallo-opstartscherm, toetsenbord-invoer (AZERTY België) en de
+  assistent met commando's.
 - `kernel/entry.asm` — instappunt van de kernel.
 - `kernel/linker.ld` — linkerscript (kernel op adres 0x8000).
 - `Makefile` — bouwt alles tot één schijfimage `geert.img`.
@@ -46,10 +49,24 @@ make run
 Er opent een QEMU-venster met het Hallo-scherm. Typen kan meteen;
 de toetsenbordindeling is AZERTY (België).
 
+## De assistent
+
+Na het Hallo-scherm druk je op Enter. De assistent begroet je:
+"Hallo Geert, waarmee kan ik helpen?" Typ een commando en druk op Enter:
+
+- `help` — lijst met commando's
+- `over` — info over Geert
+- `tijd` — hoe laat het is (klok van de computer)
+- `wis` — scherm leegmaken
+- `hallo` — zeg hallo tegen de assistent
+- `grap` — de assistent vertelt een grap
+
+Backspace werkt om te corrigeren.
+
 ## Volgende stappen
 
 - [ ] Shift-toets en hoofdletters op het toetsenbord
-- [ ] Een echte shell met commando's (bijv. `help`, `over`, `wis`)
+- [x] Een echte shell met commando's (`help`, `over`, `wis`, ...)
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
