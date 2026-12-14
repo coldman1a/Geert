@@ -111,10 +111,27 @@ Na de setup begroet de assistent je:
   Weergave, Help, datum en klok), vensters met
   stoplichtknoppen (rood, geel, groen) voor klok, kalender,
   taken, notities en agenda, en een dock onderaan met
-  Kalender, Weer, Notities, Taken, Muziek, Spel en Help.
+  Kalender, Weer, Notities, Taken, Muziek, Spel, Coldmania
+  en Help.
   Druk op een toets om terug te gaan. Eerlijk: het is
   VGA-tekst (80x25), dus het lijkt op macOS maar het is
   geen echte grafische macOS.
+- `coldmania` — Coldmania-app: Geerts site als app in het
+  OS, met een voorbeeld-tijdlijn (nep-berichten van onder
+  meer Sir Memesalot en Grafhumor, geen echte data).
+  Eerlijk: de echte site openen kan nog niet. Geert leert
+  nu eerst de netwerkkaart kennen (zie `internet`); een
+  browser komt pas na ARP/IP, DHCP, DNS en TCP.
+- `site` — adres van de site tonen (coldmania.be), met
+  dezelfde eerlijke uitleg.
+- `internet` (of `netwerk`) — internet les 1: zoekt een
+  netwerkkaart (Realtek RTL8139 of Intel e1000) op de
+  PCI-bus, zet ze aan en toont het MAC-adres. Eerlijk:
+  er is nog geen verbinding; pakketten sturen/ontvangen,
+  ARP/IP, DHCP, DNS en TCP zijn de volgende lessen, en
+  pas daarna kan een browser coldmania.be openen. In QEMU
+  test je met een kaart erbij, bijvoorbeeld:
+  `qemu-system-i386 -drive format=raw,file=geert.img -netdev user,id=net0 -device rtl8139,netdev=net0`
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten

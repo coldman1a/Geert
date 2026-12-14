@@ -8,6 +8,7 @@
  *             klok, stopwatch, steen-papier-schaar, compliment,
  *             bureaublad, agenda, koop, boodschappen, gekocht,
  *             map, mappen, ga, waar, bestand, bestanden, lees,
+ *             coldmania, site, internet, netwerk,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -1480,10 +1481,13 @@ static void teken_menubalk(void)
 static void teken_dock(void)
 {
     static const char *apps[] = {
-        "Kalender", "Weer", "Notities", "Taken", "Muziek", "Spel", "Help"
+        "Kalender", "Weer", "Notities", "Taken",
+        "Muziek", "Spel", "Coldmania", "Help"
     };
-    static const u8 kleuren[] = { 0x74, 0x73, 0x76, 0x72, 0x75, 0x71, 0x78 };
-    const int dock_x = 6, dock_w = 68, dock_y = 21;
+    static const u8 kleuren[] = {
+        0x74, 0x73, 0x76, 0x72, 0x75, 0x71, 0x73, 0x78
+    };
+    const int dock_x = 2, dock_w = 76, dock_y = 21;
     for (int rij = 0; rij < 3; rij++)
         for (int kol = 0; kol < dock_w; kol++)
             put_at(dock_x + kol, dock_y + rij, ' ', MAC_BALK);
@@ -1492,8 +1496,8 @@ static void teken_dock(void)
     put_at(dock_x + dock_w - 1, dock_y, ' ', attr_bg);
     put_at(dock_x, dock_y + 2, ' ', attr_bg);
     put_at(dock_x + dock_w - 1, dock_y + 2, ' ', attr_bg);
-    for (int i = 0; i < 7; i++) {
-        int slot_x = 8 + i * 9;
+    for (int i = 0; i < 8; i++) {
+        int slot_x = 4 + i * 9;
         /* App-icoon: gekleurd blokje */
         put_at(slot_x + 3, dock_y, (char)0xdb, kleuren[i]);
         put_at(slot_x + 4, dock_y, (char)0xdb, kleuren[i]);
@@ -1659,6 +1663,226 @@ static void bureaublad(void)
     print("Terug bij je assistent, ");
     print(gebruikersnaam);
     print(". Waarmee kan ik helpen?\n");
+}
+
+/* --- Coldmania-app: Geerts site als app in het OS ---
+ * Eerlijk: de echte site openen kan nog niet, want Geert
+ * heeft nog geen netwerkdriver of browser. Dit is een
+ * voorbeeldvenster met nep-berichten, geen echte data. */
+static void coldmania_app(void)
+{
+    clear_screen();
+    for (int y = 1; y < 21; y++)
+        for (int x = 0; x < VGA_WIDTH; x++)
+            if ((x * 7 + y * 13) % 47 == 0)
+                put_at(x, y, '.', 0x08);
+    teken_menubalk();
+
+    teken_kaart(4, 2, 72, 18, "Coldmania");
+    print_at(4 + (72 - 17) / 2, 4, "C O L D M A N I A", MAC_ACCENT);
+    print_at(4 + (72 - 12) / 2, 5, "coldmania.be", MAC_ZACHT);
+    print_at(8, 7, "Jouw eigen site, als app in Geert.", MAC_TEKST);
+    print_at(8, 8, "Leden, tijdlijn en berichten, zoals op de site.",
+             MAC_ZACHT);
+    print_at(8, 10, "Voorbeeld-tijdlijn (nep, geen echte berichten):",
+             MAC_ACCENT);
+    print_at_max(8, 11,
+                 "Sir Memesalot: Meme van de dag! Mijn humor is zo donker...",
+                 64, MAC_TEKST);
+    print_at_max(8, 12,
+                 "Grafhumor: Ik lachte. Bijna zo grappig als mijn levenskeuzes.",
+                 64, MAC_TEKST);
+    print_at_max(8, 13, "Geert: Welkom op Coldmania!", 64, MAC_TEKST);
+    print_at(8, 15, "Eerlijk: de echte site openen kan nog niet.", MAC_ZACHT);
+    print_at(8, 16, "Geert leert nu eerst de netwerkkaart kennen;", MAC_ZACHT);
+    print_at(8, 17, "typ 'internet' om te zien hoever hij is.", MAC_ZACHT);
+
+    teken_dock();
+    print_centered(24, "Druk op een toets om terug te gaan", attr_soft);
+    wacht_op_toets();
+    clear_screen();
+    teken_menubalk();
+    cursor_x = 0;
+    cursor_y = 2;
+    print("Terug bij je assistent, ");
+    print(gebruikersnaam);
+    print(". Waarmee kan ik helpen?\n");
+}
+
+static void site_info(void)
+{
+    print("Jouw site is coldmania.be\n");
+    print("Typ 'coldmania' voor de Coldmania-app in Geert.\n");
+    print("Eerlijk: de echte site openen kan nog niet.\n");
+    print("Geert leert nu eerst de netwerkkaart kennen;\n");
+    print("typ 'internet' om te zien hoever hij is.\n");
+}
+
+/* --- Internet, les 1: netwerkkaart herkennen via PCI ---
+ * Dit is de eerste echte laag: de kaart vinden, aanzetten
+ * en het MAC-adres uitlezen. Er is nog GEEN verbinding:
+ * ARP, IP, UDP/DHCP, DNS, TCP en een browser zijn de
+ * volgende lessen. */
+typedef unsigned int u32;
+
+static inline u32 inl(u16 port)
+{
+    u32 value;
+    __asm__ volatile ("inl %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+
+static inline void outl(u16 port, u32 value)
+{
+    __asm__ volatile ("outl %0, %1" : : "a"(value), "Nd"(port));
+}
+
+static u32 pci_read32(int bus, int slot, int func, int offset)
+{
+    u32 adres = 0x80000000u | ((u32)bus << 16) | ((u32)slot << 11) |
+                ((u32)func << 8) | (u32)(offset & 0xfc);
+    outl(0xcf8, adres);
+    return inl(0xcfc);
+}
+
+static void pci_write32(int bus, int slot, int func, int offset, u32 waarde)
+{
+    u32 adres = 0x80000000u | ((u32)bus << 16) | ((u32)slot << 11) |
+                ((u32)func << 8) | (u32)(offset & 0xfc);
+    outl(0xcf8, adres);
+    outl(0xcfc, waarde);
+}
+
+static void print_hex2(u8 waarde)
+{
+    static const char hex[] = "0123456789abcdef";
+    put_char(hex[waarde >> 4]);
+    put_char(hex[waarde & 0x0f]);
+}
+
+static void print_hex32(u32 waarde)
+{
+    print("0x");
+    for (int i = 28; i >= 0; i -= 4)
+        put_char("0123456789abcdef"[(waarde >> i) & 0x0f]);
+}
+
+struct netwerkkaart {
+    int gevonden;
+    const char *naam;
+    int bus, slot;
+    u32 bar0;
+    u8 irq;
+    u8 mac[6];
+    int mac_ok;
+};
+
+/* Zoek een RTL8139 of Intel e1000 op de PCI-bus, zet de
+ * kaart aan en lees het MAC-adres uit. */
+static struct netwerkkaart zoek_netwerkkaart(void)
+{
+    struct netwerkkaart kaart;
+    kaart.gevonden = 0;
+    kaart.naam = "";
+    kaart.bus = kaart.slot = 0;
+    kaart.bar0 = 0;
+    kaart.irq = 0;
+    kaart.mac_ok = 0;
+    for (int i = 0; i < 6; i++)
+        kaart.mac[i] = 0;
+
+    for (int bus = 0; bus < 256 && !kaart.gevonden; bus++) {
+        for (int slot = 0; slot < 32; slot++) {
+            u32 id = pci_read32(bus, slot, 0, 0x00);
+            if (id == 0xffffffffu)
+                continue;
+            u16 vendor = (u16)(id & 0xffff);
+            u16 device = (u16)(id >> 16);
+            int rtl = (vendor == 0x10ec && device == 0x8139);
+            int e1000 = (vendor == 0x8086 &&
+                         (device == 0x100e || device == 0x100f ||
+                          device == 0x10d3));
+            if (!rtl && !e1000)
+                continue;
+
+            kaart.gevonden = 1;
+            kaart.naam = rtl ? "Realtek RTL8139" : "Intel e1000";
+            kaart.bus = bus;
+            kaart.slot = slot;
+            kaart.bar0 = pci_read32(bus, slot, 0, 0x10);
+            kaart.irq = (u8)(pci_read32(bus, slot, 0, 0x3c) & 0xff);
+
+            /* Kaart aanzetten: I/O of geheugen + bus mastering */
+            u32 commando = pci_read32(bus, slot, 0, 0x04);
+            commando |= rtl ? 0x0005u : 0x0006u;
+            pci_write32(bus, slot, 0, 0x04, commando);
+
+            if (rtl) {
+                u16 io = (u16)(kaart.bar0 & ~3u);
+                outb((u16)(io + 0x52), 0x00);      /* stroom aan */
+                outb((u16)(io + 0x37), 0x10);      /* reset */
+                for (int i = 0; i < 100000; i++)
+                    if (!(inb((u16)(io + 0x37)) & 0x10))
+                        break;
+                for (int i = 0; i < 6; i++)
+                    kaart.mac[i] = inb((u16)(io + i));
+                kaart.mac_ok = 1;
+            } else {
+                volatile u32 *mmio =
+                    (volatile u32 *)(kaart.bar0 & ~0x0fu);
+                u32 ral = mmio[0x5400 / 4];
+                u32 rah = mmio[0x5404 / 4];
+                if (rah & 0x80000000u) {
+                    kaart.mac[0] = (u8)ral;
+                    kaart.mac[1] = (u8)(ral >> 8);
+                    kaart.mac[2] = (u8)(ral >> 16);
+                    kaart.mac[3] = (u8)(ral >> 24);
+                    kaart.mac[4] = (u8)rah;
+                    kaart.mac[5] = (u8)(rah >> 8);
+                    kaart.mac_ok = 1;
+                }
+            }
+            break;
+        }
+    }
+    return kaart;
+}
+
+static void internet(void)
+{
+    struct netwerkkaart kaart = zoek_netwerkkaart();
+    if (!kaart.gevonden) {
+        print("Ik zie nog geen netwerkkaart.\n");
+        print("In QEMU kan je er een bijzetten, bijvoorbeeld\n");
+        print("een RTL8139 of Intel e1000. Zonder kaart kan\n");
+        print("Geert geen internet leren.\n");
+        return;
+    }
+    print("Netwerkkaart gevonden: ");
+    print(kaart.naam);
+    print("\n  PCI-bus ");
+    print_number(kaart.bus);
+    print(", slot ");
+    print_number(kaart.slot);
+    print(", IRQ ");
+    print_number(kaart.irq);
+    print("\n  Adres (BAR0): ");
+    print_hex32(kaart.bar0);
+    print("\n");
+    if (kaart.mac_ok) {
+        print("  MAC-adres: ");
+        for (int i = 0; i < 6; i++) {
+            if (i)
+                put_char(':');
+            print_hex2(kaart.mac[i]);
+        }
+        print("\n");
+    }
+    print("De kaart staat aan. Dat is les 1 van internet.\n");
+    print("Eerlijk: er is nog geen verbinding. Volgende\n");
+    print("lessen: pakketten sturen/ontvangen, ARP en IP,\n");
+    print("daarna DHCP voor een IP-adres, DNS en TCP.\n");
+    print("Pas daarna kan een browser coldmania.be openen.\n");
 }
 
 static int grap_index = 0;
@@ -2169,6 +2393,8 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
         print("  bureaublad - iMac-look: menubalk, vensters, dock\n");
+        print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
+        print("  internet - netwerkkaart zoeken en MAC-adres tonen\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
@@ -2237,6 +2463,13 @@ static void voer_commando_uit(const char *cmd)
         compliment();
     } else if (str_equal_ci(woord, "bureaublad")) {
         bureaublad();
+    } else if (str_equal_ci(woord, "coldmania")) {
+        coldmania_app();
+    } else if (str_equal_ci(woord, "site")) {
+        site_info();
+    } else if (str_equal_ci(woord, "internet") ||
+               str_equal_ci(woord, "netwerk")) {
+        internet();
     } else if (str_equal_ci(woord, "agenda")) {
         agenda(arg);
     } else if (str_equal_ci(woord, "koop")) {
