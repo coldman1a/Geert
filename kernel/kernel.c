@@ -639,6 +639,7 @@ static const char *const commando_namen[] = {
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
     "preset", "presets", "lessen500", "les500", "leer", "veiligcheck", "alissakent",
+    "progmetanders", "progmetgroet", "progmetprogramma", "progmetcode", "progmetmelk", "progmetwater", "progmetgewicht", "progmetcalorie", "progmettaak", "progmetagenda", "progmetkoop", "progmetnotitie", "progmetroutine", "progmetplant", "progmetsport", "progmetaquarium", "progmetstappen", "progmetslaap", "progmetbloeddruk", "progmetdividend", "progmetkosten", "progmetinternet", "progmetbrowser", "progmetveilig", "progmetpreset", "progmetthema", "progmetachtergrond", "progmetwidget", "progmethelp", "progmethallo", "progmetmuziek", "progmetspel", "progmetkalender", "progmetklok", "progmetreken", "progmetteken", "progmetbestand", "progmetmap", "progmetzoek", "progmetvind", "progmetles", "progmetleer", "progmetalissa", "progmetcoldmania", "progmetgeert", "progmetmorgen", "progmetvandaag", "progmetweek", "progmetmaand", "progmetjaar", "apparaten", "usb", "geluid", "serieel",
     "lessen1000", "les1000",
     "aantalmappen",
     "aantalbestandenalle",
@@ -26406,11 +26407,217 @@ static int lessen1000_code_op2(const char *woord, int *a,
     return 1;
 }
 
+
+/* --- Lessen 651-700 (batch 4 van nieuwe 500):
+ * 50 programma-rapporten deel 2: welke eigen
+ * programma's een woord gebruiken. Plus echte
+ * driver-stappen: PCI-apparatenlijst, USB- en
+ * geluidscontroller herkennen en serieel (COM1,
+ * 16550 UART) schrijven. Nagebouwd naar de
+ * openbare PCI- en 16550-specificaties, eigen
+ * code; bronnen staan in README. */
+static const struct { const char *naam; const char *param; }
+lessen1000_rapporten[50] = {
+    {"progmetanders","anders"},
+    {"progmetgroet","groet"},
+    {"progmetprogramma","programma"},
+    {"progmetcode","code"},
+    {"progmetmelk","melk"},
+    {"progmetwater","water"},
+    {"progmetgewicht","gewicht"},
+    {"progmetcalorie","calorie"},
+    {"progmettaak","taak"},
+    {"progmetagenda","agenda"},
+    {"progmetkoop","koop"},
+    {"progmetnotitie","notitie"},
+    {"progmetroutine","routine"},
+    {"progmetplant","plant"},
+    {"progmetsport","sport"},
+    {"progmetaquarium","aquarium"},
+    {"progmetstappen","stappen"},
+    {"progmetslaap","slaap"},
+    {"progmetbloeddruk","bloeddruk"},
+    {"progmetdividend","dividend"},
+    {"progmetkosten","kosten"},
+    {"progmetinternet","internet"},
+    {"progmetbrowser","browser"},
+    {"progmetveilig","veilig"},
+    {"progmetpreset","preset"},
+    {"progmetthema","thema"},
+    {"progmetachtergrond","achtergrond"},
+    {"progmetwidget","widget"},
+    {"progmethelp","help"},
+    {"progmethallo","hallo"},
+    {"progmetmuziek","muziek"},
+    {"progmetspel","spel"},
+    {"progmetkalender","kalender"},
+    {"progmetklok","klok"},
+    {"progmetreken","reken"},
+    {"progmetteken","teken"},
+    {"progmetbestand","bestand"},
+    {"progmetmap","map"},
+    {"progmetzoek","zoek"},
+    {"progmetvind","vind"},
+    {"progmetles","les"},
+    {"progmetleer","leer"},
+    {"progmetalissa","alissa"},
+    {"progmetcoldmania","coldmania"},
+    {"progmetgeert","geert"},
+    {"progmetmorgen","morgen"},
+    {"progmetvandaag","vandaag"},
+    {"progmetweek","week"},
+    {"progmetmaand","maand"},
+    {"progmetjaar","jaar"}
+};
+static int lessen1000_rapport(const char *woord)
+{
+    int idx = -1;
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen1000_rapporten[i].naam))
+            idx = i;
+    if (idx < 0) return 0;
+    int eigen = 0, treffers = 0;
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        if (!bestanden_lijst[i].actief ||
+            bestanden_lijst[i].map != huidige_map)
+            continue;
+        const char *vol = bestanden_lijst[i].naam;
+        int l = str_len(vol);
+        if (!(l > 10 && str_equal_ci(vol + l - 10,
+                                     ".programma")))
+            continue;
+        eigen++;
+        if (tekst_bevat_ci(bestanden_lijst[i].inhoud,
+                           lessen1000_rapporten[idx].param)) {
+            char naam[24];
+            korte_naam(vol, 10, naam, sizeof(naam));
+            treffers++;
+            print("  "); print(naam); print("\n");
+        }
+    }
+    print(lessen1000_rapporten[idx].naam);
+    print(": ");
+    print_number(treffers);
+    print(" van ");
+    print_number(eigen);
+    print(" eigen programma's gebruiken '");
+    print(lessen1000_rapporten[idx].param);
+    print("'.\n");
+    return 1;
+}
+static const char *pci_klasse_naam(int klasse, int sub)
+{
+    if (klasse == 0x01) return "opslag (schijf)";
+    if (klasse == 0x02) return "netwerkkaart";
+    if (klasse == 0x03) return "beeldscherm";
+    if (klasse == 0x04) return "geluid";
+    if (klasse == 0x06) return "brug";
+    if (klasse == 0x0c && sub == 0x03) return "USB-controller";
+    if (klasse == 0x0c) return "seriele bus";
+    return "apparaat";
+}
+static const char *pci_maker_naam(int maker)
+{
+    if (maker == 0x8086) return "Intel";
+    if (maker == 0x10ec) return "Realtek";
+    if (maker == 0x1234) return "QEMU/Bochs";
+    if (maker == 0x1b36) return "QEMU";
+    if (maker == 0x1af4) return "Virtio";
+    if (maker == 0x15ad) return "VMware";
+    return "onbekende maker";
+}
+/* soort: 0 alles, 1 alleen USB, 2 alleen geluid */
+static void apparaten_commando(int soort)
+{
+    int gevonden = 0;
+    print(soort == 1 ? "USB-controllers op de PCI-bus:\n" :
+          soort == 2 ? "Geluidsapparaten op de PCI-bus:\n" :
+                       "Apparaten op de PCI-bus:\n");
+    for (int bus = 0; bus < 8; bus++)
+        for (int slot = 0; slot < 32; slot++)
+            for (int func = 0; func < 8; func++) {
+                u32 id = pci_read32(bus, slot, func, 0x00);
+                if (id == 0xffffffffu) {
+                    if (func == 0) break;
+                    continue;
+                }
+                u32 klasse_reg = pci_read32(bus, slot, func,
+                                            0x08);
+                int klasse = (klasse_reg >> 24) & 0xff;
+                int sub = (klasse_reg >> 16) & 0xff;
+                int prog = (klasse_reg >> 8) & 0xff;
+                int is_usb = klasse == 0x0c && sub == 0x03;
+                int is_geluid = klasse == 0x04;
+                if (soort == 1 && !is_usb) continue;
+                if (soort == 2 && !is_geluid) continue;
+                gevonden++;
+                print("  bus "); print_number(bus);
+                print(" slot "); print_number(slot);
+                print("."); print_number(func);
+                print(": ");
+                print(pci_klasse_naam(klasse, sub));
+                if (is_usb)
+                    print(prog == 0x00 ? " UHCI" :
+                          prog == 0x10 ? " OHCI" :
+                          prog == 0x20 ? " EHCI" :
+                          prog == 0x30 ? " xHCI" : "");
+                print(" - ");
+                print(pci_maker_naam(id & 0xffff));
+                print(" ");
+                print_hex32(id);
+                print("\n");
+                if (func == 0) {
+                    u32 kop = pci_read32(bus, slot, 0, 0x0c);
+                    if (!((kop >> 16) & 0x80))
+                        break;   /* geen multifunctie */
+                }
+            }
+    if (!gevonden)
+        print("  nog geen gevonden.\n");
+    if (soort == 1)
+        print("De controller herkennen kan Alissa al.\n"
+              "Een usb-stick echt lezen is de\n"
+              "volgende driver-stap.\n");
+    if (soort == 2) {
+        print("Geluid nu: pc-speaker piepjes\n"
+              "(muziek en bytecode 'toon').\n");
+        if (!gevonden)
+            print("Geen geluidskaart in deze pc;\n"
+                  "een echte geluidsdriver komt\n"
+                  "als er een kaart is.\n");
+    }
+}
+static void serieel_commando(const char *arg)
+{
+    /* COM1 (16550 UART, poort 0x3f8): instellen op
+     * 9600 baud, 8 bits, geen pariteit, 1 stopbit,
+     * daarna de tekst sturen. Openbare 16550-spec. */
+    outb(0x3f9, 0x00);
+    outb(0x3fb, 0x80);
+    outb(0x3f8, 0x0c);
+    outb(0x3f9, 0x00);
+    outb(0x3fb, 0x03);
+    outb(0x3fc, 0x03);
+    const char *tekst = arg && *arg ? arg : "Hallo van Geert";
+    int gestuurd = 0;
+    for (int i = 0; tekst[i]; i++) {
+        int wacht = 0;
+        while (!(inb(0x3fd) & 0x20) && wacht < 100000)
+            wacht++;
+        if (wacht >= 100000) break;
+        outb(0x3f8, (u8)tekst[i]);
+        gestuurd++;
+    }
+    print("Serieel COM1: ");
+    print_number(gestuurd);
+    print(" tekens gestuurd.\n");
+}
+
 /*LESSEN1000-BEGIN*/
 /* Overzicht van de tweede 500-lessenreeks
  * (lessen 501-1000): hoeveel er echt af zijn
  * groeit per batch van 50. */
-static int lessen1000_klaar(void) { return 650; }
+static int lessen1000_klaar(void) { return 700; }
 static void lessen1000_commando(const char *arg)
 {
     char woord[24];
@@ -26466,6 +26673,15 @@ static void lessen1000_commando(const char *arg)
             print(";zeg $A $tekst\nDan: draaicode tel\n");
             return;
         }
+        if (nr <= 700) {
+            print("Les "); print_number(nr);
+            print(" van 1000: rapport '");
+            print(lessen1000_rapporten[nr - 651].naam);
+            print("'. Ik draai het meteen:\n");
+            lessen1000_rapport(
+                lessen1000_rapporten[nr - 651].naam);
+            return;
+        }
     }
     print("1000-lessenreeks: ");
     print_number(lessen1000_klaar());
@@ -26474,7 +26690,8 @@ static void lessen1000_commando(const char *arg)
     print("Batch 1 (501-550): preset bergvuur - 50 nieuwe presets.\n");
     print("Batch 2 (551-600): bytecode: tel3, maal3, productcijfers.\n");
     print("Batch 3 (601-650): bytecode: telpunten, sorteerletters, somac.\n");
-    print("Nog 350 lessen te gaan, ");
+    print("Batch 4 (651-700): progmetmelk - programma-rapporten deel 2.\n");
+    print("Nog 300 lessen te gaan, ");
     print(gebruikersnaam);
     print(".\n");
     print("Een les bekijken/doen: les1000 507\n");
@@ -29265,6 +29482,8 @@ static void voer_commando_uit(const char *cmd)
         print("  preset roodmetal - kleur-presets\n");
         print("  veiligcheck phishing - veiligheid\n");
         print("  alissakent coldmania - Alissa kent je\n");
+        print("  progmetmelk - programma-rapporten deel 2\n");
+        print("  apparaten - PCI-lijst, usb, geluid, serieel\n");
         print("  bytecode: telpunten, sorteerletters, somac\n");
         print("  bytecode: hextekst, base64tekst, utf8geldig\n");
         print("  bytecode: tel3, maal3, productcijfers\n");
@@ -29690,6 +29909,16 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "lessen1000") ||
                str_equal_ci(woord, "les1000")) {
         lessen1000_commando(arg);
+    } else if (str_equal_ci(woord, "apparaten")) {
+        apparaten_commando(0);
+    } else if (str_equal_ci(woord, "usb")) {
+        apparaten_commando(1);
+    } else if (str_equal_ci(woord, "geluid")) {
+        apparaten_commando(2);
+    } else if (str_equal_ci(woord, "serieel")) {
+        serieel_commando(arg);
+    } else if (lessen1000_rapport(woord)) {
+        /* batch 4 deel 2: rapport, al uitgevoerd */
     } else if (lessen500_bestand(woord, arg)) {
         /* batch 7: bestandenrapport */
     } else if (lessen500_rekenhulp(woord, arg)) {

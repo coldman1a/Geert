@@ -2667,3 +2667,61 @@ xorshift32 (Marsaglia, publiek domein); eigen implementatie.
 
 Bronnen batch 3: Base64 (RFC 4648), UTF-8 (RFC 3629),
 CRC-32/FNV-1a als batch 2; eigen implementatie.
+
+### Batch 4 (lessen 651-700): 50 programma-rapporten deel 2
+
+- [x] Les 651: Rapport `progmetanders`: programma's met 'anders'
+- [x] Les 652: Rapport `progmetgroet`: programma's met 'groet'
+- [x] Les 653: Rapport `progmetprogramma`: programma's met 'programma'
+- [x] Les 654: Rapport `progmetcode`: programma's met 'code'
+- [x] Les 655: Rapport `progmetmelk`: programma's met 'melk'
+- [x] Les 656: Rapport `progmetwater`: programma's met 'water'
+- [x] Les 657: Rapport `progmetgewicht`: programma's met 'gewicht'
+- [x] Les 658: Rapport `progmetcalorie`: programma's met 'calorie'
+- [x] Les 659: Rapport `progmettaak`: programma's met 'taak'
+- [x] Les 660: Rapport `progmetagenda`: programma's met 'agenda'
+- [x] Les 661: Rapport `progmetkoop`: programma's met 'koop'
+- [x] Les 662: Rapport `progmetnotitie`: programma's met 'notitie'
+- [x] Les 663: Rapport `progmetroutine`: programma's met 'routine'
+- [x] Les 664: Rapport `progmetplant`: programma's met 'plant'
+- [x] Les 665: Rapport `progmetsport`: programma's met 'sport'
+- [x] Les 666: Rapport `progmetaquarium`: programma's met 'aquarium'
+- [x] Les 667: Rapport `progmetstappen`: programma's met 'stappen'
+- [x] Les 668: Rapport `progmetslaap`: programma's met 'slaap'
+- [x] Les 669: Rapport `progmetbloeddruk`: programma's met 'bloeddruk'
+- [x] Les 670: Rapport `progmetdividend`: programma's met 'dividend'
+- [x] Les 671: Rapport `progmetkosten`: programma's met 'kosten'
+- [x] Les 672: Rapport `progmetinternet`: programma's met 'internet'
+- [x] Les 673: Rapport `progmetbrowser`: programma's met 'browser'
+- [x] Les 674: Rapport `progmetveilig`: programma's met 'veilig'
+- [x] Les 675: Rapport `progmetpreset`: programma's met 'preset'
+- [x] Les 676: Rapport `progmetthema`: programma's met 'thema'
+- [x] Les 677: Rapport `progmetachtergrond`: programma's met 'achtergrond'
+- [x] Les 678: Rapport `progmetwidget`: programma's met 'widget'
+- [x] Les 679: Rapport `progmethelp`: programma's met 'help'
+- [x] Les 680: Rapport `progmethallo`: programma's met 'hallo'
+- [x] Les 681: Rapport `progmetmuziek`: programma's met 'muziek'
+- [x] Les 682: Rapport `progmetspel`: programma's met 'spel'
+- [x] Les 683: Rapport `progmetkalender`: programma's met 'kalender'
+- [x] Les 684: Rapport `progmetklok`: programma's met 'klok'
+- [x] Les 685: Rapport `progmetreken`: programma's met 'reken'
+- [x] Les 686: Rapport `progmetteken`: programma's met 'teken'
+- [x] Les 687: Rapport `progmetbestand`: programma's met 'bestand'
+- [x] Les 688: Rapport `progmetmap`: programma's met 'map'
+- [x] Les 689: Rapport `progmetzoek`: programma's met 'zoek'
+- [x] Les 690: Rapport `progmetvind`: programma's met 'vind'
+- [x] Les 691: Rapport `progmetles`: programma's met 'les'
+- [x] Les 692: Rapport `progmetleer`: programma's met 'leer'
+- [x] Les 693: Rapport `progmetalissa`: programma's met 'alissa'
+- [x] Les 694: Rapport `progmetcoldmania`: programma's met 'coldmania'
+- [x] Les 695: Rapport `progmetgeert`: programma's met 'geert'
+- [x] Les 696: Rapport `progmetmorgen`: programma's met 'morgen'
+- [x] Les 697: Rapport `progmetvandaag`: programma's met 'vandaag'
+- [x] Les 698: Rapport `progmetweek`: programma's met 'week'
+- [x] Les 699: Rapport `progmetmaand`: programma's met 'maand'
+- [x] Les 700: Rapport `progmetjaar`: programma's met 'jaar'
+
+Extra driver-stappen batch 4: `apparaten` (PCI-lijst),
+`usb` (USB-controller herkennen), `geluid` (geluidskaart
+herkennen, pc-speaker eerlijk), `serieel` (COM1 16550).
+Bronnen: openbare PCI- en 16550-specificaties, eigen code.
