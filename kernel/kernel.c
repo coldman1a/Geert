@@ -638,6 +638,56 @@ static const char *const commando_namen[] = {
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
     "preset", "presets", "lessen500", "les500", "leer",
+    "bmi",
+    "gewichtdoelverschil",
+    "caloriebudgetrest",
+    "calorienpercent",
+    "waterglazenrest",
+    "waterliters",
+    "stappenpercent",
+    "stappenrest",
+    "slaapuren",
+    "slaaptekort",
+    "roeiminutenrest",
+    "roeipercent",
+    "hartslagmax",
+    "eiwitdoel",
+    "koolhydratenbudget",
+    "vetbudget",
+    "suikerklontjes",
+    "biercalorieen",
+    "wandelcalorieen",
+    "roeicalorieen",
+    "fietscalorieen",
+    "trapcalorieen",
+    "huishoudcalorieen",
+    "gewichtperweek",
+    "dagendoel",
+    "maandkostenjaar",
+    "jaarkostenmaand",
+    "dividendnetto",
+    "dividendmaand",
+    "spaarpermaand",
+    "spaarperweek",
+    "rentejaar",
+    "kortingprijs",
+    "btwprijs",
+    "btwexcl",
+    "fooi",
+    "delenrekening",
+    "kmperuur",
+    "minutenperkm",
+    "literverbruik",
+    "stroomverbruik",
+    "gradenfahrenheit",
+    "gradencelsius",
+    "kilonaarpond",
+    "pondnaarkilo",
+    "cmnaarinch",
+    "inchnaarcm",
+    "minutennaarseconden",
+    "urennaardagen",
+    "wekennaardagen",
     "programmasmetzeg",
     "programmasmetvandaag",
     "programmasmetdraai",
@@ -12979,7 +13029,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "PRESET + BYTECODE + LEER KERNEL",
+            "PRESET + LEER + REKENHULPEN BMI",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -25136,9 +25186,184 @@ static void leer_commando(const char *arg)
     print(gebruikersnaam);
     print(".\nTyp 'leer lijst' voor alle 50.\n");
 }
+
+/* --- 500-lessenreeks, batch 6 (lessen 251-300):
+ * 50 rekenhulpen voor gezondheid en dagelijks
+ * leven. Budget 1400 kcal, doel 85 kg, 8 glazen
+ * water, 8000 stappen, 150 roeiminuten per week.
+ * Schattingen staan er eerlijk bij. */
+static const struct { const char *naam;
+    const char *voorbeeld; const char *eenheid;
+    int schaal; const char *uitleg; }
+lessen500_reken[50] = {
+    {"bmi","91 180","",10,"gewicht kg en lengte cm"},
+    {"gewichtdoelverschil","91","kg tot 85",1,"gewicht in kg"},
+    {"caloriebudgetrest","900","kcal over van 1400",1,"al gegeten kcal"},
+    {"calorienpercent","700","procent van budget",1,"al gegeten kcal"},
+    {"waterglazenrest","5","glazen tot 8",1,"al gedronken glazen"},
+    {"waterliters","8","ml",1,"glazen water"},
+    {"stappenpercent","6000","procent van 8000",1,"stappen vandaag"},
+    {"stappenrest","6000","stappen tot 8000",1,"stappen vandaag"},
+    {"slaapuren","420","uur (x10)",10,"slaap in minuten"},
+    {"slaaptekort","360","minuten tot 8 uur",1,"slaap in minuten"},
+    {"roeiminutenrest","90","minuten tot 150/week",1,"geroeide minuten"},
+    {"roeipercent","75","procent van weekdoel",1,"geroeide minuten"},
+    {"hartslagmax","40","slagen per minuut",1,"leeftijd in jaren"},
+    {"eiwitdoel","91","gram eiwit per dag",1,"gewicht in kg"},
+    {"koolhydratenbudget","1400","gram koolhydraten",1,"kcal per dag"},
+    {"vetbudget","1400","gram vet",1,"kcal per dag"},
+    {"suikerklontjes","40","klontjes",1,"gram suiker"},
+    {"biercalorieen","2","kcal (schatting)",1,"glazen bier"},
+    {"wandelcalorieen","30","kcal (schatting)",1,"wandelminuten"},
+    {"roeicalorieen","30","kcal (schatting)",1,"roeiminuten"},
+    {"fietscalorieen","30","kcal (schatting)",1,"fietsminuten"},
+    {"trapcalorieen","10","kcal (schatting)",1,"trapminuten"},
+    {"huishoudcalorieen","60","kcal (schatting)",1,"huishoudminuten"},
+    {"gewichtperweek","91 6","kg per week (x10)",10,"gewicht kg en weken"},
+    {"dagendoel","500","dagen tot doel (schatting)",1,"gram verlies per week"},
+    {"maandkostenjaar","50","euro per jaar",1,"euro per maand"},
+    {"jaarkostenmaand","600","euro per maand",1,"euro per jaar"},
+    {"dividendnetto","1000","euro netto na 30 procent",1,"bruto dividend euro"},
+    {"dividendmaand","1274","euro per maand",1,"netto dividend per jaar"},
+    {"spaarpermaand","1200 12","euro per maand",1,"doel euro en maanden"},
+    {"spaarperweek","520 52","euro per week",1,"doel euro en weken"},
+    {"rentejaar","1000 3","euro rente per jaar",1,"bedrag en procent"},
+    {"kortingprijs","100 20","euro na korting",1,"prijs en procent korting"},
+    {"btwprijs","100","euro met 21 procent btw",1,"prijs zonder btw"},
+    {"btwexcl","121","euro zonder btw",1,"prijs met btw"},
+    {"fooi","50 10","euro fooi",1,"bedrag en procent"},
+    {"delenrekening","60 4","euro per persoon",1,"bedrag en personen"},
+    {"kmperuur","30 60","km per uur",1,"km en minuten"},
+    {"minutenperkm","30 5","minuten per km",1,"minuten en km"},
+    {"literverbruik","40 500","liter per 100 km (x10)",10,"liters en km"},
+    {"stroomverbruik","100 10","kWh (x10)",10,"watt en uren"},
+    {"gradenfahrenheit","20","graden Fahrenheit",1,"graden Celsius"},
+    {"gradencelsius","68","graden Celsius",1,"graden Fahrenheit"},
+    {"kilonaarpond","91","pond (x10)",10,"kilo"},
+    {"pondnaarkilo","200","kilo (x10)",10,"pond"},
+    {"cmnaarinch","180","inch (x10)",10,"centimeter"},
+    {"inchnaarcm","70","cm",1,"inch"},
+    {"minutennaarseconden","5","seconden",1,"minuten"},
+    {"urennaardagen","72","dagen",1,"uren"},
+    {"wekennaardagen","6","dagen",1,"weken"}
+};
+static int lessen500_reken_waarde(int idx, int a, int b,
+                                  int *ok)
+{
+    *ok = 1;
+    switch (idx) {
+    case 0: if (!b) { *ok=0; return 0; }
+        return a * 100000 / (b * b);      /* BMI x10 */
+    case 1: return a - 85;
+    case 2: return 1400 - a;
+    case 3: return a * 100 / 1400;
+    case 4: return 8 - a;
+    case 5: return a * 250;
+    case 6: return a * 100 / 8000;
+    case 7: return 8000 - a;
+    case 8: return a * 10 / 60;
+    case 9: return 480 - a;
+    case 10: return 150 - a;
+    case 11: return a * 100 / 150;
+    case 12: return 220 - a;
+    case 13: return a * 16 / 10;
+    case 14: return a / 2 / 4;
+    case 15: return a * 3 / 10 / 9;
+    case 16: return a / 4;
+    case 17: return a * 150;
+    case 18: return a * 4;
+    case 19: return a * 8;
+    case 20: return a * 7;
+    case 21: return a * 9;
+    case 22: return a * 3;
+    case 23: if (!b) { *ok=0; return 0; }
+        return (a - 85) * 10 / b;
+    case 24: if (!a) { *ok=0; return 0; }
+        return 6100 * 7 / a;   /* 6,1 kg als voorbeeld */
+    case 25: return a * 12;
+    case 26: return a / 12;
+    case 27: return a * 70 / 100;
+    case 28: return a / 12;
+    case 29: if (!b) { *ok=0; return 0; } return a / b;
+    case 30: if (!b) { *ok=0; return 0; } return a / b;
+    case 31: return a * b / 100;
+    case 32: return a * (100 - b) / 100;
+    case 33: return a * 121 / 100;
+    case 34: return a * 100 / 121;
+    case 35: return a * b / 100;
+    case 36: if (!b) { *ok=0; return 0; } return a / b;
+    case 37: if (!b) { *ok=0; return 0; }
+        return a * 60 / b;
+    case 38: if (!b) { *ok=0; return 0; } return a / b;
+    case 39: if (!b) { *ok=0; return 0; }
+        return a * 1000 / b;
+    case 40: return a * b / 100;
+    case 41: return a * 9 / 5 + 32;
+    case 42: return (a - 32) * 5 / 9;
+    case 43: return a * 22;
+    case 44: return a * 10 / 22;
+    case 45: return a * 100 / 254;
+    case 46: return a * 254 / 100;
+    case 47: return a * 60;
+    case 48: return a / 24;
+    default: return a * 7;
+    }
+}
+static int lessen500_rekenhulp(const char *woord,
+                               const char *arg)
+{
+    int idx = -1;
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen500_reken[i].naam))
+            idx = i;
+    if (idx < 0) return 0;
+    int a = 0, b = 0, gevonden = 0;
+    const char *p = arg ? arg : "";
+    while (*p && gevonden < 2) {
+        if (*p >= '0' && *p <= '9') {
+            int v = 0;
+            while (*p >= '0' && *p <= '9')
+                v = v * 10 + (*p++ - '0');
+            if (gevonden == 0) a = v; else b = v;
+            gevonden++;
+        } else p++;
+    }
+    print(lessen500_reken[idx].naam);
+    print(" (");
+    print(lessen500_reken[idx].uitleg);
+    print("):\n");
+    if (!gevonden) {
+        print("Geef getallen mee, bijvoorbeeld: ");
+        print(lessen500_reken[idx].naam);
+        print(" ");
+        print(lessen500_reken[idx].voorbeeld);
+        print("\n");
+        return 1;
+    }
+    int ok;
+    int waarde = lessen500_reken_waarde(idx, a, b, &ok);
+    if (!ok) {
+        print("Dat kan niet met die getallen, ");
+        print(gebruikersnaam);
+        print(".\n");
+        return 1;
+    }
+    print("Uitkomst: ");
+    if (lessen500_reken[idx].schaal == 10) {
+        print_number(waarde / 10);
+        print(",");
+        int rest = waarde % 10;
+        if (rest < 0) rest = -rest;
+        print_number(rest);
+    } else print_number(waarde);
+    print(" ");
+    print(lessen500_reken[idx].eenheid);
+    print("\n");
+    return 1;
+}
 /* Overzicht van de 500-lessenreeks: hoeveel er
  * echt af zijn groeit per batch van 50. */
-static int lessen500_klaar(void) { return 250; }
+static int lessen500_klaar(void) { return 300; }
 static void lessen500_commando(const char *arg)
 {
     char woord[24];
@@ -25211,6 +25436,23 @@ static void lessen500_commando(const char *arg)
             leer_les(nr - 201);
             return;
         }
+        if (nr <= 300) {
+            int i = nr - 251;
+            print("Les ");
+            print_number(nr);
+            print(" van 500: rekenhulp '");
+            print(lessen500_reken[i].naam);
+            print("' (");
+            print(lessen500_reken[i].uitleg);
+            print(").\nVoorbeeld: ");
+            print(lessen500_reken[i].naam);
+            print(" ");
+            print(lessen500_reken[i].voorbeeld);
+            print("\n");
+            lessen500_rekenhulp(lessen500_reken[i].naam,
+                                lessen500_reken[i].voorbeeld);
+            return;
+        }
     }
     print("500-lessenreeks: ");
     print_number(lessen500_klaar());
@@ -25225,6 +25467,8 @@ static void lessen500_commando(const char *arg)
     print("zoals programmasmetzeg.\n");
     print("Batch 5 (201-250): Alissa leert ");
     print("computers, typ 'leer lijst'.\n");
+    print("Batch 6 (251-300): rekenhulpen zoals ");
+    print("bmi 91 180 en dividendnetto.\n");
     print("Een les bekijken/doen: les500 7\n");
 }
 
@@ -27855,6 +28099,7 @@ static void voer_commando_uit(const char *cmd)
         print("  bytecode: hoofdtekst, telklinkers\n");
         print("  programmasmetzeg - programma-rapport\n");
         print("  leer kernel - Alissa leert computers\n");
+        print("  bmi 91 180 - rekenhulpen\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -28267,6 +28512,8 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "lessen500") ||
                str_equal_ci(woord, "les500")) {
         lessen500_commando(arg);
+    } else if (lessen500_rekenhulp(woord, arg)) {
+        /* batch 6: rekenhulp, al uitgevoerd */
     } else if (lessen500_rapport(woord)) {
         /* batch 4: rapporten, al uitgevoerd */
     } else if (str_equal_ci(woord, "hoeken") ||
