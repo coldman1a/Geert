@@ -237,8 +237,15 @@ Na de setup begroet Alissa je:
   `bewaar` gaat de tekening (en de gekozen
   kleur) mee op schijf, zodat ze na herstart
   weer in de Teken-app staat.
+  Klik op Hallo bovenaan (of typ `alissa`) voor
+  de Alissa-chat: typ een vraag met Enter of klik
+  op een woord (TIJD, DATUM, TAKEN, GRAP) en
+  Alissa antwoordt meteen in het venster. Ze kent
+  tijd, datum, taken, agenda, boodschappen, je
+  notitie en grapjes; wat ze nog niet kent, zegt
+  ze eerlijk.
   Esc (of een toets buiten Notities, Taken,
-  Agenda en Boodschappen)
+  Agenda, Boodschappen en de Alissa-chat)
   gaat terug naar tekstmodus. Lukt
   grafisch niet (andere videokaart), dan zegt Alissa
   dat eerlijk en verwijst ze naar `bureaublad`.
@@ -644,6 +651,9 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Kalender-app grafisch bedienen: < en > om
   door maanden te bladeren, VANDAAG springt terug,
   klik een dag om die te kiezen (groen)
+- [x] Alissa-chat grafisch: klik op Hallo (of typ
+  `alissa`), typ een vraag of klik een woord en
+  Alissa antwoordt (tijd, datum, taken, grap...)
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

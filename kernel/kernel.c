@@ -20,6 +20,7 @@
  *             handtekening, ed25519, ecdsa, keten, veilig,
  *             kernel, coldcore, logo, grafisch, muis, bewaar,
  *             slot, wachtwoord, instellingen, over mij,
+ *             alissa, chat,
  *             wis, hallo, grap
  */
 
@@ -2467,6 +2468,8 @@ static const char *gfx_klik_naam(int x, int y)
         return "INSTELLINGEN";  /* logo + GEERT in menubalk */
     if (y < 26)
         return "MENUBALK";
+    if (y < 78)
+        return "ALISSA";   /* klik op Hallo: chat met Alissa */
     if (x >= 24 && x < 304) {
         if (y >= 78 && y < 190)  return "KLOK";
         if (y >= 198 && y < 274) return "TAKEN";
@@ -2563,6 +2566,168 @@ static const u32 gfx_teken_kleuren[] = {
     0x00ffffff, 0x00111111, 0x00e04040, 0x00e08030,
     0x00e0c040, 0x0040c060, 0x0040a0e0, 0x00a060e0
 };
+/* Grafische Alissa-chat (les 15 van 20): typ een vraag
+ * of klik op een woord, Alissa antwoordt in het venster.
+ * Ze kent tijd, datum, taken, agenda, boodschappen,
+ * notitie en grapjes; de rest leert ze nog, eerlijk. */
+static char gfx_chat_invoer[48];
+static char gfx_chat_vraag[64];
+static char gfx_chat_antwoord[160] =
+    "Dag! Typ een vraag of klik op een woord hieronder.";
+static int gfx_chat_grap = 0;
+static int gfx_bevat_ci(const char *tekst, const char *woord)
+{
+    for (int i = 0; tekst[i]; i++) {
+        int j = 0;
+        while (woord[j] && tekst[i + j]) {
+            char a = tekst[i + j], b = woord[j];
+            if (a >= 'A' && a <= 'Z') a = (char)(a + 32);
+            if (b >= 'A' && b <= 'Z') b = (char)(b + 32);
+            if (a != b)
+                break;
+            j++;
+        }
+        if (!woord[j])
+            return 1;
+    }
+    return 0;
+}
+static void gfx_chat_vraag_stel(const char *vraag)
+{
+    static const char *grapjes[] = {
+        "Wat zegt een nul tegen een acht? Leuke riem!",
+        "Waarom kunnen computers niet zwemmen? "
+        "Ze zinken als een harde schijf.",
+        "Ik vertelde de computer een grap over UDP. "
+        "Het maakt niet uit of je hem ontvangt.",
+        "Waarom was de programmeur verdrietig? "
+        "Hij had te veel problemen."
+    };
+    struct rtc t;
+    rtc_lees(&t);
+    kopieer_tekst(gfx_chat_vraag, vraag, sizeof(gfx_chat_vraag));
+    char *a = gfx_chat_antwoord;
+    int n = 0;
+    if (gfx_bevat_ci(vraag, "tijd") || gfx_bevat_ci(vraag, "uur") ||
+        gfx_bevat_ci(vraag, "klok")) {
+        n = voeg_toe(a, n, "Het is nu ");
+        n = voeg_twee_toe(a, n, t.hour);
+        n = voeg_toe(a, n, ":");
+        n = voeg_twee_toe(a, n, t.min);
+        n = voeg_toe(a, n, ":");
+        n = voeg_twee_toe(a, n, t.sec);
+        n = voeg_toe(a, n, ", ");
+        n = voeg_toe(a, n, gebruikersnaam);
+        n = voeg_toe(a, n, ".");
+    } else if (gfx_bevat_ci(vraag, "datum") ||
+               gfx_bevat_ci(vraag, "vandaag")) {
+        n = voeg_toe(a, n, "Vandaag is het ");
+        if (t.month >= 1 && t.month <= 12) {
+            n = voeg_toe(a, n,
+                         weekdagen[weekdag(t.year, t.month, t.day)]);
+            n = voeg_toe(a, n, " ");
+            n = voeg_getal_toe(a, n, t.day);
+            n = voeg_toe(a, n, " ");
+            n = voeg_toe(a, n, maanden[t.month - 1]);
+            n = voeg_toe(a, n, " ");
+            n = voeg_getal_toe(a, n, t.year);
+        }
+        n = voeg_toe(a, n, ".");
+    } else if (gfx_bevat_ci(vraag, "taak") ||
+               gfx_bevat_ci(vraag, "taken")) {
+        int open = 0, klaar = 0;
+        const char *eerste = 0;
+        for (int i = 0; i < aantal_taken; i++) {
+            if (taken_klaar[i])
+                klaar++;
+            else {
+                open++;
+                if (!eerste)
+                    eerste = taken_lijst[i];
+            }
+        }
+        n = voeg_toe(a, n, "Ge hebt ");
+        n = voeg_getal_toe(a, n, open);
+        n = voeg_toe(a, n, open == 1 ? " taak open en "
+                                     : " taken open en ");
+        n = voeg_getal_toe(a, n, klaar);
+        n = voeg_toe(a, n, " klaar.");
+        if (eerste) {
+            n = voeg_toe(a, n, " Eerst: ");
+            n = voeg_toe(a, n, eerste);
+            n = voeg_toe(a, n, ".");
+        }
+    } else if (gfx_bevat_ci(vraag, "agenda") ||
+               gfx_bevat_ci(vraag, "afspraak")) {
+        n = voeg_toe(a, n, "Er staan ");
+        n = voeg_getal_toe(a, n, aantal_agenda);
+        n = voeg_toe(a, n, aantal_agenda == 1
+                               ? " afspraak in je agenda."
+                               : " afspraken in je agenda.");
+        if (aantal_agenda > 0) {
+            n = voeg_toe(a, n, " Eerst: ");
+            n = voeg_toe(a, n, agenda_lijst[0]);
+            n = voeg_toe(a, n, ".");
+        }
+    } else if (gfx_bevat_ci(vraag, "boodschap")) {
+        int open = 0;
+        for (int i = 0; i < aantal_boodschappen; i++)
+            if (!boodschappen_gekocht[i])
+                open++;
+        n = voeg_toe(a, n, "Nog ");
+        n = voeg_getal_toe(a, n, open);
+        n = voeg_toe(a, n, open == 1 ? " boodschap te kopen."
+                                     : " boodschappen te kopen.");
+    } else if (gfx_bevat_ci(vraag, "notitie")) {
+        if (heeft_notitie) {
+            n = voeg_toe(a, n, "Je notitie: ");
+            n = voeg_toe(a, n, notitie_tekst);
+        } else {
+            n = voeg_toe(a, n, "Ge hebt nog geen notitie. "
+                               "Klik op NOTITIES om er een te typen.");
+        }
+    } else if (gfx_bevat_ci(vraag, "grap")) {
+        n = voeg_toe(a, n, grapjes[gfx_chat_grap]);
+        gfx_chat_grap = (gfx_chat_grap + 1) % 4;
+    } else if (gfx_bevat_ci(vraag, "muziek") ||
+               gfx_bevat_ci(vraag, "liedje")) {
+        n = voeg_toe(a, n, "Klik op MUZIEK in het dock, "
+                           "dan speel ik een liedje voor je.");
+    } else if (gfx_bevat_ci(vraag, "coldmania") ||
+               gfx_bevat_ci(vraag, "site")) {
+        n = voeg_toe(a, n, "Je site is coldmania.be. "
+                           "Typ veilig coldmania.be in tekst.");
+    } else if (gfx_bevat_ci(vraag, "weer")) {
+        n = voeg_toe(a, n, "Een weerbericht kan ik nog niet, "
+                           "eerlijk. Daarvoor moet ik eerst "
+                           "echt internet leren.");
+    } else if (gfx_bevat_ci(vraag, "wie ben") ||
+               gfx_bevat_ci(vraag, "naam")) {
+        n = voeg_toe(a, n, "Ik ben Alissa, je assistent in "
+                           "Geert. Coldcore is mijn hart.");
+    } else if (gfx_bevat_ci(vraag, "dank")) {
+        n = voeg_toe(a, n, "Graag gedaan, ");
+        n = voeg_toe(a, n, gebruikersnaam);
+        n = voeg_toe(a, n, "!");
+    } else if (gfx_bevat_ci(vraag, "help") ||
+               gfx_bevat_ci(vraag, "wat kan")) {
+        n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
+                           "taken, agenda, notitie of een grap.");
+    } else if (gfx_bevat_ci(vraag, "hallo") ||
+               gfx_bevat_ci(vraag, "dag") ||
+               gfx_bevat_ci(vraag, "hey")) {
+        n = voeg_toe(a, n, "Dag ");
+        n = voeg_toe(a, n, gebruikersnaam);
+        n = voeg_toe(a, n, "! Plezant dat ge er zijt. "
+                           "Waarmee kan ik helpen?");
+    } else {
+        n = voeg_toe(a, n, "Dat leer ik nog, ");
+        n = voeg_toe(a, n, gebruikersnaam);
+        n = voeg_toe(a, n, ". Vraag mij naar tijd, taken "
+                           "of een grap.");
+    }
+    a[n] = '\0';
+}
 static const char *gfx_start_app = 0;
 static const int gfx_sin60[60] = {
     0, 105, 208, 309, 407, 500, 588, 669, 743, 809,
@@ -2693,6 +2858,9 @@ static void gfx_onderbalk(const char *open_app)
     } else if (open_app && str_equal_ci(open_app, "SPEL")) {
         gfx_tekst(320, 448, "KLIK EEN GETAL - ALISSA ZEGT HOGER OF LAGER", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "ALISSA")) {
+        gfx_tekst(320, 448, "TYP JE VRAAG + ENTER - OF KLIK EEN WOORD", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && (str_equal_ci(open_app, "KALENDER") ||
                             str_equal_ci(open_app, "AGENDA"))) {
         gfx_tekst(320, 448, "KLIK < > = MAAND - KLIK DAG = KIEZEN", 1, 0x0090a8c8);
@@ -2809,6 +2977,7 @@ static void gfx_muis_lus(void)
                              str_equal_ci(open_app, "KALENDER") ||
                              str_equal_ci(open_app, "BOODSCHAPPEN") ||
                              str_equal_ci(open_app, "REKEN") ||
+                             str_equal_ci(open_app, "ALISSA") ||
                              str_equal_ci(open_app, "AGENDA"))) {
                 /* Typen in de grafische Notities-, Taken-
                  * of Agenda-app.
@@ -2820,7 +2989,24 @@ static void gfx_muis_lus(void)
                     c = azerty_be_shift[data];
                 else if (data < 58)
                     c = azerty_be[data];
-                if (str_equal_ci(open_app, "REKEN")) {
+                if (str_equal_ci(open_app, "ALISSA")) {
+                    /* Typen in de Alissa-chat: Enter stelt
+                     * de vraag en Alissa antwoordt meteen. */
+                    int lengte = str_len(gfx_chat_invoer);
+                    if (c == '\b') {
+                        if (lengte > 0)
+                            gfx_chat_invoer[--lengte] = '\0';
+                    } else if (c == '\n') {
+                        if (lengte > 0) {
+                            gfx_chat_vraag_stel(gfx_chat_invoer);
+                            gfx_chat_invoer[0] = '\0';
+                        }
+                    } else if (c >= ' ' && c < 127 &&
+                               lengte < (int)sizeof(gfx_chat_invoer) - 1) {
+                        gfx_chat_invoer[lengte] = c;
+                        gfx_chat_invoer[lengte + 1] = '\0';
+                    }
+                } else if (str_equal_ci(open_app, "REKEN")) {
                     /* Typen in de Rekenmachine-app (AZERTY):
                      * cijfers, + - x / en Enter als =. */
                     if (c == '\b')
@@ -3299,6 +3485,22 @@ static void gfx_muis_lus(void)
                 gfx_app_venster(open_app);
                 gfx_onderbalk(open_app);
             } else if (open_app &&
+                       str_equal_ci(open_app, "ALISSA") &&
+                       muis_x >= venster_x + 24 &&
+                       muis_x < venster_x + 24 + 4 * 104 &&
+                       muis_y >= venster_y + 184 &&
+                       muis_y < venster_y + 216 &&
+                       (muis_x - (venster_x + 24)) % 104 < 96) {
+                /* Klik op een woord: Alissa antwoordt meteen */
+                static const char *woorden[] = {
+                    "tijd", "datum", "taken", "grap"
+                };
+                gfx_chat_vraag_stel(
+                    woorden[(muis_x - (venster_x + 24)) / 104]);
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
                        muis_x >= venster_x &&
                        muis_x < venster_x + VENSTER_W &&
                        muis_y >= venster_y &&
@@ -3389,7 +3591,7 @@ static void gfx_bureaublad_teken(void)
     n = voeg_toe(regel, 0, "HALLO ");
     n = voeg_toe(regel, n, gebruikersnaam);
     gfx_tekst(320, 34, regel, 4, 0x00f2f2f5);
-    gfx_tekst(320, 66, "ALISSA STAAT KLAAR", 1, 0x0090a8c8);
+    gfx_tekst(320, 66, "KLIK HIER OM MET ALISSA TE PRATEN", 1, 0x0090a8c8);
 
     const int links = 24, rechts = 336, kaart_w = 280;
 
@@ -3983,6 +4185,83 @@ static void gfx_app_venster(const char *naam)
         gfx_tekst_links(tx, y + h - 24,
                         "HOUD MUISKNOP IN EN SLEEP OM TE TEKENEN",
                         1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "ALISSA")) {
+        /* Chat met Alissa (les 15 van 20): haar antwoord
+         * in een witte ballon, je vraag eronder, klikbare
+         * woorden en een invoerregel om te typen. */
+        gfx_vlak(tx, ty, w - 48, 88, 0x00ffffff);
+        gfx_vlak(tx, ty, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, ty + 87, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, ty, 1, 88, GFX_RAND);
+        gfx_vlak(tx + w - 49, ty, 1, 88, GFX_RAND);
+        gfx_tekst_links(tx + 12, ty + 8, "ALISSA", 1, GFX_ACCENT);
+        {
+            /* Antwoord over 3 regels, breken op spaties */
+            int pos = 0;
+            for (int i = 0; i < 3 && gfx_chat_antwoord[pos]; i++) {
+                int rest = str_len(gfx_chat_antwoord + pos);
+                int lengte = rest;
+                if (rest > 34) {
+                    lengte = 34;
+                    while (lengte > 0 &&
+                           gfx_chat_antwoord[pos + lengte] != ' ')
+                        lengte--;
+                    if (lengte == 0)
+                        lengte = 34;
+                }
+                gfx_tekst_max(tx + 12, ty + 22 + i * 22,
+                              gfx_chat_antwoord + pos,
+                              lengte, 2, GFX_TEKST);
+                pos += lengte;
+                if (gfx_chat_antwoord[pos] == ' ')
+                    pos++;
+            }
+        }
+        /* Je laatste vraag, rechts uitgelijnd zoals chat */
+        gfx_vlak(tx + 80, ty + 96, w - 128, 36, 0x00dceaf8);
+        gfx_vlak(tx + 80, ty + 96, w - 128, 1, GFX_RAND);
+        gfx_vlak(tx + 80, ty + 131, w - 128, 1, GFX_RAND);
+        if (gfx_chat_vraag[0]) {
+            n = voeg_toe(regel, 0, "JIJ: ");
+            n = voeg_toe(regel, n, gfx_chat_vraag);
+            gfx_tekst_max(tx + 92, ty + 107, regel, 30, 2,
+                          GFX_TEKST);
+        } else {
+            gfx_tekst_links(tx + 92, ty + 107, "JIJ: ...",
+                            2, GFX_ZACHT);
+        }
+        /* Klikbare woorden */
+        {
+            static const char *woorden[] = {
+                "TIJD", "DATUM", "TAKEN", "GRAP"
+            };
+            for (int i = 0; i < 4; i++) {
+                int bx = tx + i * 104;
+                gfx_vlak(bx, ty + 140, 96, 32, 0x004060e0);
+                gfx_tekst(bx + 48, ty + 149, woorden[i], 2,
+                          0x00ffffff);
+            }
+        }
+        /* Invoerregel voor je vraag */
+        gfx_vlak(tx, y + h - 66, w - 48, 26, 0x00ffffff);
+        gfx_vlak(tx, y + h - 66, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 41, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 66, 1, 26, GFX_RAND);
+        gfx_vlak(tx + w - 49, y + h - 66, 1, 26, GFX_RAND);
+        if (gfx_chat_invoer[0]) {
+            gfx_tekst_max(tx + 10, y + h - 60, gfx_chat_invoer,
+                          34, 2, GFX_TEKST);
+            int lengte = str_len(gfx_chat_invoer);
+            if (lengte < 34)
+                gfx_vlak(tx + 10 + lengte * 12, y + h - 60,
+                         10, 14, GFX_ACCENT);
+        } else {
+            gfx_tekst_links(tx + 10, y + h - 60,
+                            "TYP JE VRAAG + ENTER", 2, GFX_ZACHT);
+        }
+        gfx_tekst_links(tx, y + h - 32,
+                        "ALISSA KENT TIJD, DATUM, TAKEN, GRAP...",
+                        1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "HELP")) {
         static const char *regels[] = {
             "KLIK OP DOCK OF KAART: APP OPENT",
@@ -3998,9 +4277,9 @@ static void gfx_app_venster(const char *naam)
             "REKEN: KLIK OF TYP CIJFERS EN + - X / =",
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
+            "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
-            "TYP HELP VOOR ALLE COMMANDO'S,",
-            "BROWSER, VEILIG EN BEWAAR."
+            "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
         for (int i = 0; i < 16; i++)
             gfx_tekst_links(tx, ty + i * 16, regels[i], 2, GFX_TEKST);
@@ -4184,7 +4463,9 @@ static void grafisch(void)
         print("en in Teken kies je een kleur en sleep je\n");
         print("met de muisknop ingedrukt om te tekenen,\n");
         print("en in Kalender blader je met < en > door\n");
-        print("de maanden en klik je een dag aan.\n");
+        print("de maanden en klik je een dag aan,\n");
+        print("en klik op Hallo om met Alissa te\n");
+        print("praten: typ een vraag of klik een woord.\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
@@ -11957,6 +12238,7 @@ static void voer_commando_uit(const char *cmd)
         print("  grafisch/muis - klik apps, GEERT=instellingen\n");
         print("  kalender in grafisch: < > maand, klik een dag\n");
         print("  teken - Teken-app in grafisch bureaublad\n");
+        print("  alissa - chat met Alissa in grafisch\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
@@ -12036,6 +12318,11 @@ static void voer_commando_uit(const char *cmd)
         compliment();
     } else if (str_equal_ci(woord, "bureaublad")) {
         bureaublad();
+    } else if (str_equal_ci(woord, "alissa") ||
+               str_equal_ci(woord, "chat")) {
+        gfx_start_app = "ALISSA";
+        grafisch();
+        gfx_start_app = 0;
     } else if (str_equal_ci(woord, "teken")) {
         gfx_start_app = "TEKEN";
         grafisch();
