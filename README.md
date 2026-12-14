@@ -385,6 +385,18 @@ Na de setup begroet Alissa je:
   laatste 7 dagen. `stappen wis` wist alles. In de
   Alissa-chat kent ze ook "stappen", en het dag- en
   weekoverzicht tonen het mee.
+- `vind melk` (of `zoeken melk`) — zoeken in alles wat
+  je genoteerd hebt: notitie, taken, agenda,
+  boodschappen, herinneringen, mappen, bestanden
+  (naam en inhoud, in alle mappen), calorieen en
+  sport. Hoofdletters maken niet uit en een stuk van
+  een woord mag ook (`vind mel`). Alissa toont de
+  eerste 12 resultaten met erbij waar ze staan. In
+  de grafische Alissa-chat kan het ook: typ
+  `vind melk` (of `zoek melk`) en ze zegt hoeveel
+  resultaten er zijn en wat het eerste is. Let op:
+  `zoek` alleen blijft het DNS-commando
+  (`zoek coldmania.be`).
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
   slaap, bloeddruk, routine, planten, sport,
@@ -884,6 +896,14 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   tegen het dagdoel van 8.000 en het weekgemiddelde,
   dag- en weekoverzicht tonen het mee en `bewaar`
   zet het op schijf
+- [x] Zoeken in alles (nieuwe reeks les 10 van 20):
+  `vind melk` (of `zoeken melk`) zoekt in notitie,
+  taken, agenda, boodschappen, herinneringen,
+  mappen, bestanden (naam en inhoud), calorieen en
+  sport, zonder hoofdlettergevoeligheid en ook op
+  een stuk van een woord; de eerste 12 resultaten
+  worden getoond. In de Alissa-chat kent ze ook
+  "vind melk" en "zoek melk"
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

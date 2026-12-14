@@ -26,7 +26,7 @@
  *             bloeddruk, druk, routine, plant, planten,
  *             sport, roei, aquarium, aqua,
  *             herinnering, herinneringen, stappen, stap,
- *             wis, hallo, grap
+ *             vind, zoeken, wis, hallo, grap
  */
 
 typedef unsigned char  u8;
@@ -5424,6 +5424,46 @@ static int gfx_bevat_ci(const char *tekst, const char *woord)
     }
     return 0;
 }
+/* Zoeken in alles (nieuwe reeks les 10 van 20): de
+ * zoekfunctie zelf staat verderop, bij de bestanden,
+ * omdat ze ook in mappen en bestanden kijkt. Ze geeft
+ * het aantal resultaten en kopieert het eerste resultaat
+ * naar 'eerste' (als dat niet leeg is). */
+static int vind_resultaten(const char *term, char *eerste,
+                           int max);
+/* Begint de vraag met vind/zoek/zoeken? Dan is de rest
+ * de zoekterm. Geeft 1 als het een zoekvraag is. */
+static int gfx_zoekterm(const char *vraag, char *term, int max)
+{
+    static const char *woorden[] = { "vind", "zoeken", "zoek" };
+    term[0] = '\0';
+    for (int w = 0; w < 3; w++) {
+        int i = 0;
+        while (woorden[w][i] && vraag[i] &&
+               klein(vraag[i]) == woorden[w][i])
+            i++;
+        if (woorden[w][i])
+            continue;
+        if (vraag[i] && vraag[i] != ' ')
+            continue;
+        const char *rest = vraag + i;
+        while (*rest == ' ')
+            rest++;
+        int n = 0;
+        while (rest[n] && n < max - 1) {
+            term[n] = rest[n];
+            n++;
+        }
+        term[n] = '\0';
+        while (n > 0 && (term[n - 1] == ' ' ||
+                         term[n - 1] == '?' ||
+                         term[n - 1] == '.' ||
+                         term[n - 1] == '!'))
+            term[--n] = '\0';
+        return 1;
+    }
+    return 0;
+}
 static void gfx_chat_vraag_stel(const char *vraag)
 {
     static const char *grapjes[] = {
@@ -5440,7 +5480,37 @@ static void gfx_chat_vraag_stel(const char *vraag)
     kopieer_tekst(gfx_chat_vraag, vraag, sizeof(gfx_chat_vraag));
     char *a = gfx_chat_antwoord;
     int n = 0;
-    if (gfx_bevat_ci(vraag, "tijd") || gfx_bevat_ci(vraag, "uur") ||
+    char zoekterm[32];
+    if (gfx_zoekterm(vraag, zoekterm, sizeof(zoekterm))) {
+        if (!zoekterm[0]) {
+            n = voeg_toe(a, n, "Wat moet ik zoeken? Typ "
+                               "bijvoorbeeld: vind melk. "
+                               "Ik kijk in alles wat ge "
+                               "genoteerd hebt.");
+        } else {
+            char eerste[64];
+            int aantal = vind_resultaten(zoekterm, eerste,
+                                         sizeof(eerste));
+            if (!aantal) {
+                n = voeg_toe(a, n, "Niets gevonden voor ");
+                n = voeg_toe(a, n, zoekterm);
+                n = voeg_toe(a, n, ". Probeer een korter "
+                                   "woord, bijvoorbeeld "
+                                   "vind melk.");
+            } else {
+                n = voeg_toe(a, n, "Ik vond ");
+                n = voeg_getal_toe(a, n, aantal);
+                n = voeg_toe(a, n, aantal == 1 ?
+                    " resultaat. Eerst: " :
+                    " resultaten. Eerst: ");
+                n = voeg_toe(a, n, eerste);
+                n = voeg_toe(a, n, ". Alles: vind ");
+                n = voeg_toe(a, n, zoekterm);
+                n = voeg_toe(a, n, ".");
+            }
+        }
+    } else if (gfx_bevat_ci(vraag, "tijd") ||
+               gfx_bevat_ci(vraag, "uur") ||
         gfx_bevat_ci(vraag, "klok")) {
         n = voeg_toe(a, n, "Het is nu ");
         n = voeg_twee_toe(a, n, t.hour);
@@ -5802,7 +5872,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, "
-                           "herinneringen, vandaag, week, water, slaap, routine, planten, sport, stappen, taken, agenda, gewicht, calorieen of een grap.");
+                           "herinneringen, vandaag, week, water, slaap, routine, planten, sport, stappen, taken, agenda, gewicht, calorieen of een grap. Zoeken kan met vind melk.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -7546,7 +7616,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "TRACKERS, HERINNERING, STAPPEN: TEKST",
+            "VIND <WOORD>: ZOEK IN ALLES (TEKST)",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -15108,6 +15178,184 @@ static void wis_bestand(const char *arg)
     put_char('\n');
 }
 
+/* --- Zoeken in alles (nieuwe reeks, les 10 van 20) ---
+ * 'vind melk' (of 'zoeken melk') zoekt zonder hoofdletter-
+ * gevoeligheid in alles wat Geert genoteerd heeft: notitie,
+ * taken, agenda, boodschappen, herinneringen, mappen,
+ * bestanden (naam en inhoud, in alle mappen), calorieen
+ * en sport. Een stuk van een woord mag ook, bijvoorbeeld
+ * 'vind mel'. In tekst toont Alissa de eerste 12
+ * resultaten; in de grafische chat zegt ze hoeveel er
+ * zijn en wat het eerste resultaat is. Let op: 'zoek'
+ * blijft het DNS-commando (zoek coldmania.be). */
+#define VIND_MAX_TONEN 12
+
+static int vind_treffer(const char *regel, int toon,
+                        char *eerste, int max, int aantal)
+{
+    if (eerste && max > 0 && !eerste[0])
+        kopieer_tekst(eerste, regel, max);
+    if (toon && aantal < VIND_MAX_TONEN) {
+        print("  ");
+        print(regel);
+        put_char('\n');
+    }
+    return aantal + 1;
+}
+
+static int vind_loop(const char *term, int toon,
+                     char *eerste, int max)
+{
+    int aantal = 0;
+    char regel[176];
+    int n;
+    if (eerste && max > 0)
+        eerste[0] = '\0';
+    if (!term || !*term)
+        return 0;
+
+    if (heeft_notitie && gfx_bevat_ci(notitie_tekst, term)) {
+        n = voeg_toe(regel, 0, "Notitie: ");
+        n = voeg_toe(regel, n, notitie_tekst);
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
+    for (int i = 0; i < aantal_taken; i++) {
+        if (!gfx_bevat_ci(taken_lijst[i], term))
+            continue;
+        n = voeg_toe(regel, 0, "Taak ");
+        n = voeg_getal_toe(regel, n, i + 1);
+        n = voeg_toe(regel, n, taken_klaar[i] ? " [x]: " : " [ ]: ");
+        n = voeg_toe(regel, n, taken_lijst[i]);
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
+    for (int i = 0; i < aantal_agenda; i++) {
+        if (!gfx_bevat_ci(agenda_lijst[i], term))
+            continue;
+        n = voeg_toe(regel, 0, "Agenda ");
+        n = voeg_getal_toe(regel, n, i + 1);
+        n = voeg_toe(regel, n, ": ");
+        n = voeg_toe(regel, n, agenda_lijst[i]);
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
+    for (int i = 0; i < aantal_boodschappen; i++) {
+        if (!gfx_bevat_ci(boodschappen_lijst[i], term))
+            continue;
+        n = voeg_toe(regel, 0, "Boodschap ");
+        n = voeg_getal_toe(regel, n, i + 1);
+        n = voeg_toe(regel, n,
+                     boodschappen_gekocht[i] ? " [x]: " : " [ ]: ");
+        n = voeg_toe(regel, n, boodschappen_lijst[i]);
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
+    for (int i = 0; i < aantal_herinneringen; i++) {
+        if (!gfx_bevat_ci(herinnering_teksten[i], term) &&
+            !gfx_bevat_ci(herinnering_datums[i], term))
+            continue;
+        n = voeg_toe(regel, 0, "Herinnering ");
+        n = voeg_toe(regel, n, herinnering_datums[i]);
+        n = voeg_toe(regel, n, ": ");
+        n = voeg_toe(regel, n, herinnering_teksten[i]);
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
+    for (int i = 0; i < aantal_mappen; i++) {
+        if (!gfx_bevat_ci(map_namen[i], term))
+            continue;
+        n = voeg_toe(regel, 0, "Map: start");
+        if (i != 0) {
+            n = voeg_toe(regel, n, "/");
+            n = voeg_toe(regel, n, map_namen[i]);
+        }
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        if (!bestanden_lijst[i].actief)
+            continue;
+        if (!gfx_bevat_ci(bestanden_lijst[i].naam, term) &&
+            !gfx_bevat_ci(bestanden_lijst[i].inhoud, term) &&
+            !gfx_bevat_ci(map_namen[bestanden_lijst[i].map], term))
+            continue;
+        n = voeg_toe(regel, 0, "Bestand start");
+        if (bestanden_lijst[i].map != 0) {
+            n = voeg_toe(regel, n, "/");
+            n = voeg_toe(regel, n,
+                         map_namen[bestanden_lijst[i].map]);
+        }
+        n = voeg_toe(regel, n, "/");
+        n = voeg_toe(regel, n, bestanden_lijst[i].naam);
+        n = voeg_toe(regel, n, ": ");
+        n = voeg_toe(regel, n, bestanden_lijst[i].inhoud);
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
+    for (int i = 0; i < aantal_calorieen; i++) {
+        if (!gfx_bevat_ci(calorie_namen[i], term) &&
+            !gfx_bevat_ci(calorie_datums[i], term))
+            continue;
+        n = voeg_toe(regel, 0, "Calorie ");
+        n = voeg_toe(regel, n, calorie_datums[i]);
+        n = voeg_toe(regel, n, ": ");
+        n = voeg_getal_toe(regel, n, calorie_kcal[i]);
+        n = voeg_toe(regel, n, " kcal ");
+        n = voeg_toe(regel, n, calorie_namen[i]);
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
+    for (int i = 0; i < aantal_sport; i++) {
+        if (!gfx_bevat_ci(sport_soorten[i], term) &&
+            !gfx_bevat_ci(sport_datums[i], term))
+            continue;
+        n = voeg_toe(regel, 0, "Sport ");
+        n = voeg_toe(regel, n, sport_datums[i]);
+        n = voeg_toe(regel, n, ": ");
+        n = voeg_getal_toe(regel, n, sport_minuten[i]);
+        n = voeg_toe(regel, n, " min ");
+        n = voeg_toe(regel, n, sport_soorten[i]);
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
+    return aantal;
+}
+
+static int vind_resultaten(const char *term, char *eerste,
+                           int max)
+{
+    return vind_loop(term, 0, eerste, max);
+}
+
+static void vind(const char *arg)
+{
+    char buf[48];
+    if (!arg || !*arg) {
+        print("Waar moet ik naar zoeken? ");
+        lees_regel(buf, sizeof(buf));
+        arg = buf;
+    }
+    if (!*arg) {
+        print("Niets ingevuld. Bijvoorbeeld: vind melk\n");
+        print("Ik zoek in je notitie, taken, agenda,\n");
+        print("boodschappen, herinneringen, mappen,\n");
+        print("bestanden, calorieen en sport.\n");
+        return;
+    }
+    print("Ik zoek naar '");
+    print(arg);
+    print("' in alles wat ge genoteerd hebt, ");
+    print(gebruikersnaam);
+    print(":\n");
+    int aantal = vind_loop(arg, 1, 0, 0);
+    if (!aantal) {
+        print("Niets gevonden. Probeer een korter woord,\n");
+        print("bijvoorbeeld: vind mel\n");
+        return;
+    }
+    print("Gevonden: ");
+    print_number(aantal);
+    print(aantal == 1 ? " resultaat" : " resultaten");
+    if (aantal > VIND_MAX_TONEN) {
+        print(" (ik toon de eerste ");
+        print_number(VIND_MAX_TONEN);
+        print(")");
+    }
+    print(".\n");
+}
+
 
 /* --- Les 10 van 10: bewaren op schijf (ATA PIO) ---
  * Coldcore schrijft instellingen, notitie, taken, agenda,
@@ -16038,6 +16286,7 @@ static void voer_commando_uit(const char *cmd)
         print("  herinnering morgen <tekst> - zet klaar\n");
         print("  herinneringen - lijst, herinnering klaar 1\n");
         print("  stappen 6500 - noteer, stappen - lijst+doel\n");
+        print("  vind melk - zoek in alles wat je noteerde\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -16141,6 +16390,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "stappen") ||
                str_equal_ci(woord, "stap")) {
         stappen(arg);
+    } else if (str_equal_ci(woord, "vind") ||
+               str_equal_ci(woord, "zoeken")) {
+        vind(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();
