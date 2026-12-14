@@ -11,6 +11,7 @@
  *             coldmania, site, internet, netwerk, dns, zoek,
  *             browser, open, versleutel, ontsleutel, hash, https,
  *             toevalsgetal, willekeurig, sleutel,
+ *             geheim, ongeheim,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -3251,7 +3252,7 @@ static void browser(const char *arg)
         print(": https kan ik nog niet.\n");
         print("Daarvoor moet Geert eerst versleuteling (TLS)\n");
         print("leren (les 5: typ 'https', 'hash abc' of\n");
-        print("'versleutel hallo', 'toevalsgetal', 'sleutel').\n");
+        print("'versleutel hallo', 'sleutel', 'geheim hallo').\n");
         print("Een http-site lukt wel:\n");
         print("browser example.com\n");
         return;
@@ -3645,7 +3646,7 @@ static void hash(const char *arg)
  * wat Geert nog moet leren voor coldmania.be echt open kan. */
 static void https_uitleg(void)
 {
-    print("Internet les 5 en 6: wat doet https (TLS)?\n");
+    print("Internet les 5, 6 en 7: wat doet https (TLS)?\n");
     print("Bij http kan iedereen onderweg meelezen en zelfs\n");
     print("de pagina veranderen. Bij https spreken browser\n");
     print("en site eerst geheime sleutels af (de handshake),\n");
@@ -3658,10 +3659,13 @@ static void https_uitleg(void)
     print("'versleutel <tekst>' en 'ontsleutel', maar dat is\n");
     print("speelgoed, geen echte beveiliging. Toevals-\n");
     print("getallen en sleutels afspreken kan hij nu als\n");
-    print("oefening (typ 'toevalsgetal' en 'sleutel').\n");
+    print("oefening (typ 'toevalsgetal' en 'sleutel'), en\n");
+    print("echt versleutelen met ChaCha20 kan hij ook\n");
+    print("(typ 'geheim hallo geert' en 'ongeheim').\n");
     print("Echte https naar coldmania.be vraagt nog lessen:\n");
-    print("certificaten controleren, de TLS-handshake zelf\n");
-    print("en echte versleuteling zoals AES of ChaCha.\n");
+    print("certificaten controleren, de TLS-handshake zelf,\n");
+    print("echte sleutels (X25519) en bewaking tegen\n");
+    print("veranderingen onderweg (Poly1305).\n");
 }
 
 /* --- Internet, les 6: toevalsgetallen en sleutels afspreken ---
@@ -3832,6 +3836,12 @@ static int mod_macht(int basis, int exponent, int modulus)
     return uitkomst;
 }
 
+/* Sessiesleutel uit les 6, bewaard voor les 7 ('geheim').
+ * Eerlijk: gemaakt uit de kleine Diffie-Hellman-oefening,
+ * dus de sleutel zelf is nog zwak, ook al is ChaCha20 echt. */
+static u8 sessiesleutel[32];
+static int sessiesleutel_klaar = 0;
+
 /* Commando 'sleutel': Diffie-Hellman-oefening. Jij en de
  * site spreken een geheim af dat nooit over de lijn gaat. */
 static void sleutel(void)
@@ -3886,6 +3896,9 @@ static void sleutel(void)
     invoer[pos++] = (u8)(geheim_jij >> 24);
     u8 sessie[32];
     sha256(invoer, pos, sessie);
+    for (int i = 0; i < 32; i++)
+        sessiesleutel[i] = sessie[i];
+    sessiesleutel_klaar = 1;
     print("Sessiesleutel (SHA-256, eerste deel): ");
     for (int i = 0; i < 8; i++)
         print_hex2(sessie[i]);
@@ -3893,6 +3906,234 @@ static void sleutel(void)
     print("het geheim niet. Eerlijk: p is hier piepklein en\n");
     print("zo te kraken. Echte TLS gebruikt enorme getallen\n");
     print("(X25519) met verse toevalsgetallen per verbinding.\n");
+    print("Nu kan je echt versleutelen met deze sleutel:\n");
+    print("typ 'geheim hallo geert' (internet les 7).\n");
+}
+
+/* --- Internet, les 7: echte versleuteling met ChaCha20 ---
+ * ChaCha20 is een echte, moderne versleuteling die ook in
+ * TLS (https) gebruikt wordt, samen met Poly1305 als
+ * bewaking. Het werkt als een sleutelstroom: uit de
+ * geheime sessiesleutel (les 6), een verse nonce (een
+ * openlijk toevalsgetal dat maar een keer gebruikt wordt)
+ * en een teller maakt ChaCha20 een stroom schijnbaar
+ * willekeurige bytes. Die mengen we met XOR met de tekst:
+ * versleutelen en ontsleutelen zijn dezelfde bewerking.
+ * Zonder de sleutel is de cijfertekst niet te lezen.
+ * Eerlijk: het algoritme is echt, maar onze sessiesleutel
+ * komt nog uit de kleine Diffie-Hellman-oefening en er is
+ * nog geen Poly1305-bewaking, dus dit is nog geen https. */
+
+static u32 rotl32(u32 x, int n)
+{
+    return (x << n) | (x >> (32 - n));
+}
+
+static u32 laad32_le(const u8 *p)
+{
+    return (u32)p[0] | ((u32)p[1] << 8) |
+           ((u32)p[2] << 16) | ((u32)p[3] << 24);
+}
+
+static void bewaar32_le(u8 *p, u32 v)
+{
+    p[0] = (u8)v;
+    p[1] = (u8)(v >> 8);
+    p[2] = (u8)(v >> 16);
+    p[3] = (u8)(v >> 24);
+}
+
+/* Kwartaalronde: het hart van ChaCha20. Vier woorden worden
+ * met optellen, XOR en draaien door elkaar gemengd. */
+static void chacha20_kwartaal(u32 *a, u32 *b, u32 *c, u32 *d)
+{
+    *a += *b; *d = rotl32(*d ^ *a, 16);
+    *c += *d; *b = rotl32(*b ^ *c, 12);
+    *a += *b; *d = rotl32(*d ^ *a, 8);
+    *c += *d; *b = rotl32(*b ^ *c, 7);
+}
+
+/* Een blok van 64 sleutelstroom-bytes maken (RFC 8439). */
+static void chacha20_blok(const u8 sleutel[32],
+                          const u8 nonce[12], u32 teller,
+                          u8 uit[64])
+{
+    u32 staat[16];
+    staat[0] = 0x61707865u;   /* "expa" */
+    staat[1] = 0x3320646eu;   /* "nd 3" */
+    staat[2] = 0x79622d32u;   /* "2-by" */
+    staat[3] = 0x6b206574u;   /* "te k" */
+    for (int i = 0; i < 8; i++)
+        staat[4 + i] = laad32_le(sleutel + i * 4);
+    staat[12] = teller;
+    for (int i = 0; i < 3; i++)
+        staat[13 + i] = laad32_le(nonce + i * 4);
+
+    u32 werk[16];
+    for (int i = 0; i < 16; i++)
+        werk[i] = staat[i];
+
+    /* 20 rondes = 10 dubbele rondes: eerst de kolommen,
+     * dan de diagonalen. Vandaar de naam ChaCha20. */
+    for (int ronde = 0; ronde < 10; ronde++) {
+        chacha20_kwartaal(&werk[0], &werk[4], &werk[8], &werk[12]);
+        chacha20_kwartaal(&werk[1], &werk[5], &werk[9], &werk[13]);
+        chacha20_kwartaal(&werk[2], &werk[6], &werk[10], &werk[14]);
+        chacha20_kwartaal(&werk[3], &werk[7], &werk[11], &werk[15]);
+        chacha20_kwartaal(&werk[0], &werk[5], &werk[10], &werk[15]);
+        chacha20_kwartaal(&werk[1], &werk[6], &werk[11], &werk[12]);
+        chacha20_kwartaal(&werk[2], &werk[7], &werk[8], &werk[13]);
+        chacha20_kwartaal(&werk[3], &werk[4], &werk[9], &werk[14]);
+    }
+    for (int i = 0; i < 16; i++)
+        bewaar32_le(uit + i * 4, werk[i] + staat[i]);
+}
+
+/* Versleutelen en ontsleutelen zijn dezelfde bewerking:
+ * tekst mengen (XOR) met de sleutelstroom. */
+static void chacha20(const u8 sleutel[32], const u8 nonce[12],
+                     const u8 *in, u8 *uit, int lengte)
+{
+    u32 teller = 1;
+    int pos = 0;
+    while (pos < lengte) {
+        u8 blok[64];
+        chacha20_blok(sleutel, nonce, teller, blok);
+        teller++;
+        for (int i = 0; i < 64 && pos < lengte; i++, pos++)
+            uit[pos] = (u8)(in[pos] ^ blok[i]);
+    }
+}
+
+/* Bekende testvector: sleutel en nonce allemaal nul en
+ * teller 0 geeft deze sleutelstroom. Onze berichten starten
+ * de teller op 1, dus de zelftest roept het blok
+ * rechtstreeks aan met teller 0. */
+static const u8 chacha20_nul[32] = {
+    0x76, 0xb8, 0xe0, 0xad, 0xa0, 0xf1, 0x3d, 0x90,
+    0x40, 0x5d, 0x6a, 0xe5, 0x53, 0x86, 0xbd, 0x28,
+    0xbd, 0xd2, 0x19, 0xb8, 0xa0, 0x8d, 0xed, 0x1a,
+    0xa8, 0x36, 0xef, 0xcc, 0x8b, 0x77, 0x0d, 0xc7
+};
+
+static int chacha20_zelftest(void)
+{
+    u8 nul_sleutel[32];
+    u8 nul_nonce[12];
+    u8 blok[64];
+    for (int i = 0; i < 32; i++)
+        nul_sleutel[i] = 0;
+    for (int i = 0; i < 12; i++)
+        nul_nonce[i] = 0;
+    chacha20_blok(nul_sleutel, nul_nonce, 0, blok);
+    for (int i = 0; i < 32; i++)
+        if (blok[i] != chacha20_nul[i])
+            return 0;
+    return 1;
+}
+
+static u8 geheim_cijfertekst[96];
+static int geheim_lengte = 0;
+static u8 geheim_nonce[12];
+
+/* Commando 'geheim <tekst>': echt versleutelen met
+ * ChaCha20 en de sessiesleutel uit les 6. */
+static void geheim(const char *arg)
+{
+    if (!arg || !*arg) {
+        print("Zo versleutel je echt: geheim <tekst>\n");
+        print("Bijvoorbeeld: geheim hallo geert\n");
+        return;
+    }
+    if (!sessiesleutel_klaar) {
+        print("Eerst een sessiesleutel afspreken (les 6):\n");
+        sleutel();
+        print("\n");
+    }
+    /* Verse nonce per bericht: mag openlijk mee, maar mag
+     * nooit twee keer met dezelfde sleutel gebruikt worden. */
+    toeval_bytes(geheim_nonce, 12);
+    geheim_lengte = 0;
+    while (arg[geheim_lengte] && geheim_lengte < 95)
+        geheim_lengte++;
+    chacha20(sessiesleutel, geheim_nonce, (const u8 *)arg,
+             geheim_cijfertekst, geheim_lengte);
+
+    print("Internet les 7: echte versleuteling (ChaCha20).\n");
+    print("Klaar tekst:       ");
+    print(arg);
+    print("\nNonce (openlijk):  ");
+    for (int i = 0; i < 12; i++)
+        print_hex2(geheim_nonce[i]);
+    print("\nVersleuteld (hex): ");
+    for (int i = 0; i < geheim_lengte; i++) {
+        print_hex2(geheim_cijfertekst[i]);
+        if (i % 2 == 1 && i + 1 < geheim_lengte)
+            put_char(' ');
+    }
+    print("\nTeruglezen kan met: ongeheim\n");
+    print(chacha20_zelftest()
+          ? "Zelftest: ChaCha20 klopt met de bekende\n"
+            "testvector. Dit is dezelfde versleuteling\n"
+            "als in https (TLS), geen speelgoed meer.\n"
+          : "Zelftest: ChaCha20 klopt NIET.\n");
+    print("Eerlijk: de sleutel komt nog uit de kleine\n");
+    print("Diffie-Hellman-oefening van les 6 en bewaking\n");
+    print("tegen veranderingen (Poly1305) ontbreekt nog.\n");
+}
+
+/* Commando 'ongeheim': ontsleutelt het laatste 'geheim'.
+ * 'ongeheim <hex>' kan ook, met dezelfde sleutel en nonce. */
+static void ongeheim(const char *arg)
+{
+    u8 cijfertekst[96];
+    int lengte = 0;
+    if (!sessiesleutel_klaar || geheim_lengte == 0) {
+        print("Er is nog geen geheim, ");
+        print(gebruikersnaam);
+        print(".\nTyp eerst: geheim hallo geert\n");
+        return;
+    }
+    if (arg && *arg) {
+        int hoog = -1;
+        for (int i = 0; arg[i]; i++) {
+            if (arg[i] == ' ')
+                continue;
+            int waarde = hex_waarde(arg[i]);
+            if (waarde < 0) {
+                print("Dat is geen hex-tekst, ");
+                print(gebruikersnaam);
+                print(".\nBijvoorbeeld: ongeheim 1a 2b 3c\n");
+                print("Of typ gewoon 'ongeheim' na 'geheim'.\n");
+                return;
+            }
+            if (hoog < 0) {
+                hoog = waarde;
+            } else {
+                if (lengte < 95)
+                    cijfertekst[lengte++] =
+                        (u8)((hoog << 4) | waarde);
+                hoog = -1;
+            }
+        }
+        if (hoog >= 0) {
+            print("Hex-tekst moet een even aantal tekens hebben.\n");
+            return;
+        }
+    } else {
+        lengte = geheim_lengte;
+        for (int i = 0; i < lengte; i++)
+            cijfertekst[i] = geheim_cijfertekst[i];
+    }
+    u8 klaar[96];
+    chacha20(sessiesleutel, geheim_nonce, cijfertekst,
+             klaar, lengte);
+    print("Ontsleuteld met ChaCha20: ");
+    for (int i = 0; i < lengte; i++) {
+        char c = (char)klaar[i];
+        put_char(c >= ' ' && c < 127 ? c : '?');
+    }
+    put_char('\n');
 }
 
 static void internet(void)
@@ -4490,6 +4731,7 @@ static void voer_commando_uit(const char *cmd)
         print("  versleutel <tekst>, ontsleutel, hash <tekst>\n");
         print("  https - uitleg over TLS (nog geen echte https)\n");
         print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
+        print("  geheim <tekst>, ongeheim - ChaCha20 echt (les 7)\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
@@ -4587,6 +4829,10 @@ static void voer_commando_uit(const char *cmd)
         toevalsgetal();
     } else if (str_equal_ci(woord, "sleutel")) {
         sleutel();
+    } else if (str_equal_ci(woord, "geheim")) {
+        geheim(arg);
+    } else if (str_equal_ci(woord, "ongeheim")) {
+        ongeheim(arg);
     } else if (str_equal_ci(woord, "agenda")) {
         agenda(arg);
     } else if (str_equal_ci(woord, "koop")) {

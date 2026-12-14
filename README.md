@@ -193,8 +193,9 @@ Na de setup begroet de assistent je:
   met hashes als bewaking tegen veranderingen onderweg.
   Eerlijk: echte https naar coldmania.be kan nog niet;
   daarvoor zijn nog lessen nodig (certificaten
-  controleren, de TLS-handshake zelf en echte
-  versleuteling zoals AES of ChaCha).
+  controleren, de TLS-handshake zelf, echte sleutels
+  zoals X25519 en Poly1305-bewaking). Echte
+  versleuteling met ChaCha20 kan hij sinds les 7 wel.
 - `toevalsgetal` (of `willekeurig`) — internet les 6:
   verse toevalsbytes, getoond als hex en als getal.
   Heeft de processor RDRAND, dan komt het toeval uit de
@@ -210,7 +211,22 @@ Na de setup begroet de assistent je:
   daarvan wordt met SHA-256 een sessiesleutel gemaakt.
   Een meekijker ziet alleen p, g, A en B. Eerlijk: p is
   hier piepklein en zo te kraken; echte TLS gebruikt
-  enorme getallen (X25519).
+  enorme getallen (X25519). De sessiesleutel wordt
+  bewaard voor les 7.
+- `geheim hallo geert` — internet les 7: echte
+  versleuteling met ChaCha20, dezelfde versleuteling
+  als in https (TLS). Hij gebruikt de sessiesleutel
+  uit les 6 (die spreekt hij eerst zelf af als dat nog
+  niet gebeurd is) en een verse nonce per bericht, en
+  toont de cijfertekst als hex. De zelftest controleert
+  ChaCha20 tegen de bekende testvector (sleutel en
+  nonce nul: `76b8e0ad...8b770dc7`). Eerlijk: het
+  algoritme is echt, maar de sleutel komt nog uit de
+  kleine Diffie-Hellman-oefening en bewaking tegen
+  veranderingen onderweg (Poly1305) ontbreekt nog.
+- `ongeheim` — ontsleutelt het laatste `geheim` weer
+  (`ongeheim <hex>` kan ook, met dezelfde sleutel en
+  nonce).
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten
@@ -255,6 +271,7 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Internet les 5: versleuteling-oefening + SHA-256
 - [x] Internet les 6: toevalsgetallen + sleutel
   afspreken (Diffie-Hellman-oefening)
+- [x] Internet les 7: echte versleuteling met ChaCha20
 - [ ] https (TLS), zodat coldmania.be echt open kan
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
