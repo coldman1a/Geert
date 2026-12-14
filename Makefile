@@ -9,7 +9,7 @@ LD     := ld
 OBJCOPY := objcopy
 QEMU   := qemu-system-i386
 
-CFLAGS := -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -fno-unwind-tables -nostdlib -Wall -Wextra -O2
+CFLAGS := -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -fno-unwind-tables -nostdlib -Wall -Wextra -Os
 
 all: geert.img
 

@@ -79,7 +79,8 @@
  *             widgetlabel, patroondikte, cursorkleur, hovergrootte, dockletter, vastlabelkleur, onderbalkstijl,
  *             kortstecode, alfabetischcode, draaiallecode, wisallecode, telalleprogrammas,
  *             gemiddeldeprogramma, meesteinstructies, minsteinstructies, vindnaamprogramma, totaalrapport,
- *             preset, lessen500, les500 (500-lessenreeks)
+ *             preset, lessen500, les500 (500-lessenreeks),
+ *             lessen1000, les1000 (lessen 501-1000)
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -638,6 +639,7 @@ static const char *const commando_namen[] = {
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
     "preset", "presets", "lessen500", "les500", "leer", "veiligcheck", "alissakent",
+    "lessen1000", "les1000",
     "aantalmappen",
     "aantalbestandenalle",
     "bestandenpermap",
@@ -24405,7 +24407,7 @@ static void uiterlijk_commando(int idx, const char *arg)
  * (de losse keuzes en de presetnaam). Het echte
  * Coldmania-logo blijft altijd dik zwart met
  * gevuld klavertjevier. */
-#define AANTAL_PRESETS 100
+#define AANTAL_PRESETS 150
 static const char *const preset_namen[AANTAL_PRESETS] = {
     "oceaanrust","oceaanvuur","oceaanlicht","oceaandroom","oceaankracht",
     "metalrust","metalvuur","metallicht","metaldroom","metalkracht",
@@ -24426,7 +24428,17 @@ static const char *const preset_namen[AANTAL_PRESETS] = {
     "turkooismetal","turkooislicht","turkooisdonker","turkooiszacht","turkooisfel",
     "goudmetal","goudlicht","gouddonker","goudzacht","goudfel",
     "zilvermetal","zilverlicht","zilverdonker","zilverzacht","zilverfel",
-    "zwartmetal","zwartlicht","zwartdonker","zwartzacht","zwartfel"
+    "zwartmetal","zwartlicht","zwartdonker","zwartzacht","zwartfel",
+    "bergrust","bergvuur","berglicht","bergdroom","bergkracht",
+    "rivierrust","riviervuur","rivierlicht","rivierdroom","rivierkracht",
+    "woestijnrust","woestijnvuur","woestijnlicht","woestijndroom","woestijnkracht",
+    "junglerust","junglevuur","junglelicht","jungledroom","junglekracht",
+    "poolrust","poolvuur","poollicht","pooldroom","poolkracht",
+    "vulkaanrust","vulkaanvuur","vulkaanlicht","vulkaandroom","vulkaankracht",
+    "eilandrust","eilandvuur","eilandlicht","eilanddroom","eilandkracht",
+    "stadrust","stadvuur","stadlicht","staddroom","stadkracht",
+    "dorprust","dorpvuur","dorplicht","dorpdroom","dorpkracht",
+    "ruimterust","ruimtevuur","ruimtelicht","ruimtedroom","ruimtekracht"
 };
 static int preset_huidig = -1;
 static void preset_zet(int idx)
@@ -24498,6 +24510,38 @@ static void preset_zet(int idx)
         uiterlijk[65] = kleur % 4;
         uiterlijk[69] = (kleur + stijl) % 4;
     }
+    if (idx >= 100) {
+        /* Tweede 500-reeks, batch 1 (501-550):
+         * berg tot ruimte. Thema, accent,
+         * achtergrond en widget wisselen mee. */
+        int thema2 = (idx - 100) / 5;
+        int soort2 = (idx - 100) % 5;
+        thema_zet(thema2 == 4 || thema2 == 5 || thema2 == 9
+                  ? 1 : soort2 == 1 ? 2 : 0);
+        accent_zet((thema2 + soort2 + 2) % 6);
+        achtergrond_thema = (thema2 + soort2) % 6;
+        widget_mode = 1 + ((idx + 1) % 4);
+        uiterlijk[0] = (thema2 + soort2) % 3;
+        uiterlijk[1] = soort2 % 3;
+        uiterlijk[4] = (thema2 + 1) % 4;
+        uiterlijk[8] = soort2 % 3;
+        uiterlijk[13] = (thema2 + soort2) % 3;
+        uiterlijk[14] = soort2 == 0 ? 0 : 1 + (thema2 % 3);
+        uiterlijk[15] = (thema2 + 2) % 4;
+        uiterlijk[18] = (soort2 + 2) % 3;
+        uiterlijk[19] = thema2 == 5 ? 2 : soort2 == 3 ? 1 : 0;
+        uiterlijk[20] = (thema2 + soort2) % 3;
+        uiterlijk[21] = soort2 % 3;
+        uiterlijk[26] = (thema2 + soort2 + 1) % 4;
+        uiterlijk[39] = (thema2 + 1) % 4;
+        uiterlijk[40] = (soort2 + 2) % 4;
+        uiterlijk[41] = (thema2 + soort2) % 4;
+        uiterlijk[48] = (soort2 + 1) % 3;
+        uiterlijk[49] = thema2 % 4;
+        uiterlijk[54] = (thema2 + soort2) % 4;
+        uiterlijk[65] = (thema2 + 3) % 4;
+        uiterlijk[69] = soort2 % 4;
+    }
     preset_huidig = idx;
 }
 static void preset_commando(const char *arg)
@@ -24505,7 +24549,8 @@ static void preset_commando(const char *arg)
     char woord[24];
     eerste_woord(arg ? arg : "", woord, sizeof(woord));
     if (!*woord || str_equal_ci(woord, "lijst")) {
-        print("100 uiterlijk-presets (lessen 1-50 en 351-400):\n");
+        print_number(AANTAL_PRESETS);
+        print(" uiterlijk-presets (lessen 1-50, 351-400 en 501-550):\n");
         for (int i = 0; i < AANTAL_PRESETS; i++) {
             print_number(i + 1);
             print(" ");
@@ -24533,13 +24578,15 @@ static void preset_commando(const char *arg)
     if (idx < 0) {
         print("Die preset ken ik niet, ");
         print(gebruikersnaam);
-        print(".\nTyp 'preset lijst' voor alle 100.\n");
+        print(".\nTyp 'preset lijst' voor ze allemaal.\n");
         return;
     }
     preset_zet(idx);
     print("Preset ");
     print_number(idx + 1);
-    print(" van 100 staat aan: ");
+    print(" van ");
+    print_number(AANTAL_PRESETS);
+    print(" staat aan: ");
     print(preset_namen[idx]);
     print("\nThema ");
     print(thema_namen[thema_mode]);
@@ -25931,6 +25978,58 @@ static void alissakent_commando(const char *arg)
     print(gebruikersnaam);
     print(".\nTyp 'alissakent lijst'.\n");
 }
+/*LESSEN1000-BEGIN*/
+/* Overzicht van de tweede 500-lessenreeks
+ * (lessen 501-1000): hoeveel er echt af zijn
+ * groeit per batch van 50. */
+static int lessen1000_klaar(void) { return 550; }
+static void lessen1000_commando(const char *arg)
+{
+    char woord[24];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    if (*woord) {
+        int nr = 0, ok = 1;
+        for (int i = 0; woord[i]; i++) {
+            if (woord[i] < '0' || woord[i] > '9') ok = 0;
+            else nr = nr * 10 + (woord[i] - '0');
+        }
+        if (!ok || nr < 501 || nr > 1000) {
+            print("Kies een les van 501 tot 1000, ");
+            print(gebruikersnaam);
+            print(".\nBijvoorbeeld: les1000 507\n");
+            print("Lessen 1 tot 500: les500 7\n");
+            return;
+        }
+        if (nr > lessen1000_klaar()) {
+            print("Les ");
+            print_number(nr);
+            print(" is nog niet gebouwd. Er zijn er ");
+            print_number(lessen1000_klaar());
+            print(" van 1000 af.\n");
+            return;
+        }
+        if (nr <= 550) {
+            print("Les "); print_number(nr);
+            print(" van 1000: preset ");
+            print(preset_namen[100 + nr - 501]);
+            print("\nIk zet hem meteen voor je aan.\n");
+            preset_zet(100 + nr - 501);
+            print("Zie het in 'grafisch'. ");
+            bewaar_tip();
+            return;
+        }
+    }
+    print("1000-lessenreeks: ");
+    print_number(lessen1000_klaar());
+    print(" van 1000 af.\n");
+    print("Lessen 1-500 staan in 'lessen500'.\n");
+    print("Batch 1 (501-550): preset bergvuur - 50 nieuwe presets.\n");
+    print("Nog 450 lessen te gaan, ");
+    print(gebruikersnaam);
+    print(".\n");
+    print("Een les bekijken/doen: les1000 507\n");
+}
+/*LESSEN1000-EIND*/
 /* Overzicht van de 500-lessenreeks: hoeveel er
  * echt af zijn groeit per batch van 50. */
 static int lessen500_klaar(void) { return 500; }
@@ -28716,6 +28815,8 @@ static void voer_commando_uit(const char *cmd)
         print("  preset roodmetal - kleur-presets\n");
         print("  veiligcheck phishing - veiligheid\n");
         print("  alissakent coldmania - Alissa kent je\n");
+        print("  preset bergvuur - 50 nieuwe presets erbij\n");
+        print("  lessen1000, les1000 507 - lessen 501-1000\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -29132,6 +29233,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "lessen500") ||
                str_equal_ci(woord, "les500")) {
         lessen500_commando(arg);
+    } else if (str_equal_ci(woord, "lessen1000") ||
+               str_equal_ci(woord, "les1000")) {
+        lessen1000_commando(arg);
     } else if (lessen500_bestand(woord, arg)) {
         /* batch 7: bestandenrapport */
     } else if (lessen500_rekenhulp(woord, arg)) {

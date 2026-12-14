@@ -2476,3 +2476,82 @@ en coldmania.be echt openen komen later.
 
 Alle 500 lessen zijn gebouwd, getest in QEMU
 (AZERTY Belgie) en per batch van 50 gepusht.
+
+## Nog eens 500 lessen (501-1000)
+
+Voortbouwen op de eerste 500, in batches van 50.
+
+### Batch 1 (lessen 501-550): 50 nieuwe uiterlijk-presets
+
+- [x] Les 501: Preset `bergrust`
+- [x] Les 502: Preset `bergvuur`
+- [x] Les 503: Preset `berglicht`
+- [x] Les 504: Preset `bergdroom`
+- [x] Les 505: Preset `bergkracht`
+- [x] Les 506: Preset `rivierrust`
+- [x] Les 507: Preset `riviervuur`
+- [x] Les 508: Preset `rivierlicht`
+- [x] Les 509: Preset `rivierdroom`
+- [x] Les 510: Preset `rivierkracht`
+- [x] Les 511: Preset `woestijnrust`
+- [x] Les 512: Preset `woestijnvuur`
+- [x] Les 513: Preset `woestijnlicht`
+- [x] Les 514: Preset `woestijndroom`
+- [x] Les 515: Preset `woestijnkracht`
+- [x] Les 516: Preset `junglerust`
+- [x] Les 517: Preset `junglevuur`
+- [x] Les 518: Preset `junglelicht`
+- [x] Les 519: Preset `jungledroom`
+- [x] Les 520: Preset `junglekracht`
+- [x] Les 521: Preset `poolrust`
+- [x] Les 522: Preset `poolvuur`
+- [x] Les 523: Preset `poollicht`
+- [x] Les 524: Preset `pooldroom`
+- [x] Les 525: Preset `poolkracht`
+- [x] Les 526: Preset `vulkaanrust`
+- [x] Les 527: Preset `vulkaanvuur`
+- [x] Les 528: Preset `vulkaanlicht`
+- [x] Les 529: Preset `vulkaandroom`
+- [x] Les 530: Preset `vulkaankracht`
+- [x] Les 531: Preset `eilandrust`
+- [x] Les 532: Preset `eilandvuur`
+- [x] Les 533: Preset `eilandlicht`
+- [x] Les 534: Preset `eilanddroom`
+- [x] Les 535: Preset `eilandkracht`
+- [x] Les 536: Preset `stadrust`
+- [x] Les 537: Preset `stadvuur`
+- [x] Les 538: Preset `stadlicht`
+- [x] Les 539: Preset `staddroom`
+- [x] Les 540: Preset `stadkracht`
+- [x] Les 541: Preset `dorprust`
+- [x] Les 542: Preset `dorpvuur`
+- [x] Les 543: Preset `dorplicht`
+- [x] Les 544: Preset `dorpdroom`
+- [x] Les 545: Preset `dorpkracht`
+- [x] Les 546: Preset `ruimterust`
+- [x] Les 547: Preset `ruimtevuur`
+- [x] Les 548: Preset `ruimtelicht`
+- [x] Les 549: Preset `ruimtedroom`
+- [x] Les 550: Preset `ruimtekracht`
+
+### Open-source stukken en ideeën (bronnen en licenties)
+
+Geert kopieert geen heel ander besturingssysteem en geen
+gesloten Windows- of macOS-code. Waar een echt stuk
+nuttig is, bouwen we het zelf in Coldcore na, op basis
+van openbare specificaties en vrij te gebruiken
+algoritmes, met bronvermelding hier en in de code:
+
+- PCI-configuratie, ATA-schijf, PS/2-toetsenbord/muis
+  en VGA-framebuffer: nagebouwd naar de openbare
+  hardware-specificaties (PCI-SIG, ATA/ATAPI, IBM PS/2,
+  VGA), eigen code in `kernel/kernel.c`.
+- SHA-256 (FIPS 180-4), ChaCha20-Poly1305 (RFC 8439),
+  X25519 (RFC 7748), Ed25519 (RFC 8032), DNS (RFC 1035),
+  TCP (RFC 793) en TLS 1.3 (RFC 8446): algoritmes en
+  testvectoren uit de IETF/NIST-publicaties, eigen
+  implementatie in Coldcore.
+- Nieuwe lessen voegen alleen stukken toe waarvan de
+  licentie dat toelaat (publiek domein, BSD/MIT-achtig
+  of een openbare specificatie), altijd aangepast aan
+  Coldcore en hier gedocumenteerd.
