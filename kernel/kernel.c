@@ -1704,8 +1704,8 @@ static void coldmania_app(void)
                  64, MAC_TEKST);
     print_at_max(8, 13, "Geert: Welkom op Coldmania!", 64, MAC_TEKST);
     print_at(8, 15, "De echte site openen kan versleuteld:", MAC_ZACHT);
-    print_at(8, 16, "typ 'veilig coldmania.be' (TLS, les 11).", MAC_ZACHT);
-    print_at(8, 17, "Eerlijk: certificaat controleren nog niet.", MAC_ZACHT);
+    print_at(8, 16, "typ 'veilig coldmania.be' (TLS, les 15).", MAC_ZACHT);
+    print_at(8, 17, "Certificaat controleert Alissa nu echt.", MAC_ZACHT);
 
     teken_dock();
     print_centered(24, "Druk op een toets om terug te gaan", attr_soft);
@@ -1725,9 +1725,10 @@ static void site_info(void)
     print("Typ 'coldmania' voor de Coldmania-app in Geert.\n");
     print("Open hem versleuteld met: veilig coldmania.be\n");
     print("Dan doet Geert de TLS-handshake echt over TCP\n");
-    print("(les 11). Eerlijk: het certificaat van de site\n");
-    print("controleren kan hij nog niet, dus aanmelden\n");
-    print("lukt nog niet. Http lukt ook: browser example.com\n");
+    print("en controleert Alissa het certificaat (les 15).\n");
+    print("Eerlijk: alleen tot haar ingebouwde oefen-\n");
+    print("root; aanmelden lukt nog niet. Http lukt ook:\n");
+    print("browser example.com\n");
 }
 
 /* --- Internet, les 1: netwerkkaart herkennen via PCI ---
@@ -3262,8 +3263,7 @@ static void browser(const char *arg)
         print("veilig ");
         print(rest + 8);
         print("\nDan doe ik de TLS-handshake echt over TCP\n");
-        print("(les 11). Eerlijk: het certificaat van de\n");
-        print("site controleren kan ik nog niet.\n");
+        print("en controleer ik het certificaat (les 15).\n");
         return;
     }
     if (begint_met_ci(rest, "http://"))
@@ -3407,7 +3407,7 @@ static void browser(const char *arg)
         print("De site stuurt door naar https. Probeer:\n");
         print("veilig ");
         print(host);
-        print("\nEerlijk: certificaat controleren kan nog niet.\n");
+        print("\nDan controleer ik ook het certificaat.\n");
     }
     print("Waarmee kan ik helpen?\n");
 }
@@ -3656,7 +3656,7 @@ static void hash(const char *arg)
  * wat Geert nog moet leren voor coldmania.be echt open kan. */
 static void https_uitleg(void)
 {
-    print("Internet les 5 tot 11: wat doet https (TLS)?\n");
+    print("Internet les 5 tot 15: wat doet https (TLS)?\n");
     print("Bij http kan iedereen onderweg meelezen en zelfs\n");
     print("de pagina veranderen. Bij https spreken browser\n");
     print("en site eerst geheime sleutels af (de handshake),\n");
@@ -3667,9 +3667,11 @@ static void https_uitleg(void)
     print("veranderd is onderweg.\n");
     print("Sinds les 11 kan Geert de handshake echt over\n");
     print("TCP doen en versleuteld praten: typ\n");
-    print("'veilig coldmania.be'. Eerlijk: het\n");
-    print("certificaat van een echte site controleren\n");
-    print("kan hij nog niet helemaal. Oefenen kan met\n");
+    print("'veilig coldmania.be', en sinds les 15\n");
+    print("controleert Alissa daar het certificaat:\n");
+    print("keten, naam, datum en CertificateVerify.\n");
+    print("Eerlijk: alleen tot haar ene ingebouwde\n");
+    print("oefen-root. Oefenen kan met\n");
     print("'versleutel <tekst>' en 'ontsleutel', maar dat is\n");
     print("speelgoed, geen echte beveiliging. Toevals-\n");
     print("getallen en sleutels afspreken kan hij nu als\n");
@@ -3690,9 +3692,10 @@ static void https_uitleg(void)
     print("certificaat lezen kan sinds les 12\n");
     print("('certificaat lees') en de ECDSA-\n");
     print("handtekening controleren sinds les 13\n");
-    print("(typ 'ecdsa'). Eerlijk: dat alles in\n");
-    print("'veilig' inbouwen, met een echte root-lijst,\n");
-    print("moet nog gebeuren. De handshake over TCP kan\n");
+    print("(typ 'ecdsa'). Dat alles zit sinds les 15\n");
+    print("in 'veilig'; een echte root-lijst voor\n");
+    print("echte sites moet nog komen. De handshake\n");
+    print("over TCP kan\n");
     print("sinds les 11: typ 'veilig coldmania.be'.\n");
 }
 
@@ -4468,8 +4471,11 @@ static void certificaat_uitleg(void)
     print("(zoals Let's Encrypt). De browser controleert\n");
     print("de handtekening, de naam en de vervaldatum.\n");
     print("Klopt iets niet, dan waarschuwt hij je.\n");
-    print("Eerlijk: Geert kan site-certificaten nog\n");
-    print("niet helemaal controleren. Handtekeningen\n");
+    print("Sinds les 15 controleert Alissa het\n");
+    print("certificaat echt in 'veilig': keten, naam,\n");
+    print("datum en CertificateVerify. Eerlijk: alleen\n");
+    print("tot haar ingebouwde oefen-root. Hand-\n");
+    print("tekeningen\n");
     print("tekenen en controleren kan hij sinds les 10\n");
     print("wel met Ed25519: typ 'handtekening'. Echte\n");
     print("certificaten gebruiken meestal ECDSA of RSA\n");
@@ -4481,9 +4487,9 @@ static void certificaat_uitleg(void)
     print("De TLS-handshake naspelen\n");
     print("kan hij sinds les 9 (typ 'handshake') en\n");
     print("echt over TCP sinds les 11 (typ\n");
-    print("'veilig coldmania.be'); stuurt een echte\n");
-    print("site een certificaat mee, dan stopt hij\n");
-    print("eerlijk. Bewaking tegen knoeien kan\n");
+    print("'veilig coldmania.be'); klopt het\n");
+    print("certificaat niet, dan weigert Alissa.\n");
+    print("Bewaking tegen knoeien kan\n");
     print("ook: typ 'bewaak hallo geert', 'knoei' en\n");
     print("'controleer'.\n");
 }
@@ -5615,9 +5621,8 @@ static void ecdsa(void)
     print("De hele keten volgen tot een vertrouwde\n");
     print("root, met naam en datum, kan sinds les 14\n");
     print("(typ 'keten'). CertificateVerify nakijken\n");
-    print("en dat in 'veilig' inbouwen kan nog niet,\n");
-    print("dus 'veilig'\n");
-    print("stopt nog eerlijk bij een echt certificaat.\n");
+    print("in 'veilig' kan sinds les 15: typ\n");
+    print("'veilig coldmania.be'.\n");
 }
 
 
@@ -6173,8 +6178,10 @@ static void keten(void)
     print(!cert_handtekening_klopt(&site, root.sleutel)
           ? "geweigerd.\n" : "FOUT: aanvaard.\n");
     print("Eerlijk: oefenketen met 1 ingebouwde root.\n");
-    print("Echte sites vragen een root-lijst, controle\n");
-    print("op intrekking en inbouw in 'veilig'.\n");
+    print("In 'veilig' controleert Alissa deze keten\n");
+    print("sinds les 15 echt over het netwerk. Echte\n");
+    print("sites vragen nog een root-lijst en controle\n");
+    print("op ingetrokken certificaten.\n");
 }
 
 /* --- Internet, les 9: X25519 + TLS-handshake-oefening ---
@@ -6706,9 +6713,9 @@ static void handshake(void)
     print("nu klaar voor 'geheim' en 'bewaak'.\n");
     print("Eerlijk: dit was een oefening in Geert zelf.\n");
     print("De handshake echt over TCP kan sinds les 11:\n");
-    print("typ 'veilig coldmania.be'. Het X.509-\n");
-    print("certificaat lezen kan sinds les 12 en de\n");
-    print("ECDSA-handtekening controleren sinds les 13.\n");
+    print("typ 'veilig coldmania.be'. Daar controleert\n");
+    print("Alissa sinds les 15 ook het certificaat en\n");
+    print("CertificateVerify echt.\n");
 }
 
 /* --- Internet, les 10: handtekeningen controleren ---
@@ -7591,15 +7598,19 @@ static int tls_stuur_versleuteld(const u8 sleutel[32],
 
 /* Transcript: alle handshake-berichten achter elkaar,
  * voor de hashes in de sleutelafleiding. */
-static u8 tls_transcript[2048];
+static u8 tls_transcript[8192];
 static int tls_transcript_lengte;
+static int tls_transcript_vol;
 
 static void tls_transcript_voeg(const u8 *bericht, int lengte)
 {
-    for (int i = 0; i < lengte &&
-         tls_transcript_lengte < (int)sizeof(tls_transcript);
-         i++)
+    for (int i = 0; i < lengte; i++) {
+        if (tls_transcript_lengte >= (int)sizeof(tls_transcript)) {
+            tls_transcript_vol = 1;
+            return;
+        }
         tls_transcript[tls_transcript_lengte++] = bericht[i];
+    }
 }
 
 static void tls_transcript_hash(u8 uit[32])
@@ -7761,6 +7772,189 @@ static void tls_sluit(void)
     tcp_verbonden = 0;
 }
 
+
+/* --- Internet, les 15: certificaatcontrole in 'veilig' ---
+ * De server stuurt in de versleutelde handshake een
+ * Certificate-bericht (keten: site -> tussen-CA -> root)
+ * en daarna CertificateVerify: een handtekening met de
+ * geheime sleutel van de site over alles wat tot dan
+ * gezegd is. Alissa controleert nu echt:
+ *  - de keten tot de ingebouwde vertrouwde root van
+ *    les 14 (vingerafdruk), elke ECDSA-handtekening en
+ *    uitgever-naam, CA-rechten en geldigheid (datum);
+ *  - dat de gevraagde naam in subjectAltName staat;
+ *  - CertificateVerify (ECDSA P-256, schema 0x0403) over
+ *    64 spaties + "TLS 1.3, server CertificateVerify" +
+ *    nulbyte + transcript-hash, zoals RFC 8446 vraagt.
+ * Klopt iets niet, dan weigert ze met een duidelijke
+ * melding en een TLS-alert, en praat ze niet verder.
+ * Eerlijk: alleen ECDSA P-256-ketens tot onze ene
+ * ingebouwde oefen-root. Echte sites vragen een hele
+ * root-lijst, RSA/Ed25519, controle op ingetrokken
+ * certificaten en grotere records; dat moet nog. */
+static int lees24be(const u8 *p)
+{
+    return (p[0] << 16) | (p[1] << 8) | p[2];
+}
+
+static cert_info tls_certs[6];
+static cert_info tls_root;
+
+/* Certificate-bericht controleren. Geeft 0 als de keten
+ * klopt, anders een korte reden in het Nederlands.
+ * site_sleutel krijgt de openbare sleutel van de site. */
+static const char *tls_keten_controleer(const u8 *msg, int lengte,
+                                        const char *host, int is_ip,
+                                        u8 site_sleutel[65],
+                                        int *aantal_uit)
+{
+    if (is_ip)
+        return "een IP-naam in het certificaat kan ik "
+               "nog niet controleren";
+    if (lengte < 4 + 1 + 3)
+        return "het Certificate-bericht is te kort";
+    int pos = 4;
+    int context_lengte = msg[pos++];
+    if (context_lengte != 0)
+        return "het Certificate-bericht heeft een "
+               "onbekende context";
+    int lijst_lengte = lees24be(msg + pos);
+    pos += 3;
+    if (pos + lijst_lengte != lengte)
+        return "de certificaatlijst heeft een foute lengte";
+    int einde = pos + lijst_lengte;
+    int aantal = 0;
+    while (pos < einde) {
+        if (aantal >= 6)
+            return "de keten is te lang voor mij";
+        if (pos + 3 > einde)
+            return "een certificaat in de lijst is afgekapt";
+        int cert_lengte = lees24be(msg + pos);
+        pos += 3;
+        if (cert_lengte < 1 || pos + cert_lengte + 2 > einde)
+            return "een certificaat in de lijst is afgekapt";
+        const u8 *der = msg + pos;
+        pos += cert_lengte;
+        int ext_lengte = lees16be(msg + pos);
+        pos += 2;
+        if (pos + ext_lengte > einde)
+            return "certificaat-extensies zijn afgekapt";
+        pos += ext_lengte;
+        if (!cert_parse(der, cert_lengte, &tls_certs[aantal]))
+            return "een certificaat is geen ECDSA "
+                   "P-256 X.509 dat ik kan lezen";
+        aantal++;
+    }
+    if (pos != einde || aantal < 1)
+        return "de certificaatlijst klopt niet";
+    *aantal_uit = aantal;
+    int nu;
+    if (!nu_minuten(&nu))
+        return "de klok van de computer klopt niet";
+    if (!cert_naam_klopt(&tls_certs[0], host))
+        return "de naam in het certificaat is niet "
+               "de site die je vroeg";
+    if (cert_is_ca(&tls_certs[0]))
+        return "het site-certificaat doet alsof het "
+               "een CA is";
+    for (int i = 0; i < aantal; i++)
+        if (!cert_geldig_op(&tls_certs[i], nu))
+            return "een certificaat in de keten is "
+                   "verlopen of nog niet geldig";
+    for (int i = 0; i + 1 < aantal; i++) {
+        if (!cert_is_ca(&tls_certs[i + 1]))
+            return "een uitgever in de keten mag geen "
+                   "CA zijn";
+        if (!cert_naam_zelfde(&tls_certs[i].uitgever,
+                              &tls_certs[i + 1].onderwerp))
+            return "de uitgever-naam klopt niet met "
+                   "het certificaat erboven";
+        if (!cert_handtekening_klopt(&tls_certs[i],
+                                     tls_certs[i + 1].sleutel))
+            return "een handtekening in de keten "
+                   "klopt niet";
+    }
+    /* Laatste schakel: tot de ingebouwde vertrouwde root. */
+    if (!cert_parse(keten_root_der,
+                    (int)sizeof(keten_root_der), &tls_root))
+        return "mijn ingebouwde root is kapot";
+    cert_info *laatste = &tls_certs[aantal - 1];
+    u8 vingerafdruk[32];
+    sha256(laatste->der, laatste->der_lengte, vingerafdruk);
+    int is_root = 1;
+    for (int i = 0; i < 32; i++)
+        if (vingerafdruk[i] != keten_root_vingerafdruk[i])
+            is_root = 0;
+    if (is_root) {
+        if (!cert_is_ca(laatste) ||
+            !cert_naam_zelfde(&laatste->uitgever,
+                              &laatste->onderwerp) ||
+            !cert_handtekening_klopt(laatste, laatste->sleutel))
+            return "de root in de keten klopt niet";
+    } else {
+        if (!cert_naam_zelfde(&laatste->uitgever,
+                              &tls_root.onderwerp) ||
+            !cert_handtekening_klopt(laatste, tls_root.sleutel))
+            return "de keten eindigt niet bij een "
+                   "root die ik vertrouw";
+    }
+    for (int i = 0; i < 65; i++)
+        site_sleutel[i] = tls_certs[0].sleutel[i];
+    return 0;
+}
+
+/* CertificateVerify controleren: bewijs dat de server de
+ * geheime sleutel van het certificaat echt heeft. */
+static const char *tls_verify_controleer(
+    const u8 *msg, int lengte, const u8 site_sleutel[65],
+    const u8 transcript_hash[32])
+{
+    if (lengte < 4 + 2 + 2)
+        return "het CertificateVerify-bericht is te kort";
+    if (lees16be(msg + 4) != 0x0403)
+        return "CertificateVerify gebruikt geen "
+               "ECDSA P-256 met SHA-256";
+    int sig_lengte = lees16be(msg + 6);
+    if (8 + sig_lengte != lengte)
+        return "de CertificateVerify-handtekening "
+               "heeft een foute lengte";
+    der_doos sig, r_doos, s_doos;
+    const u8 *cursor = msg + 8;
+    const u8 *einde = cursor + sig_lengte;
+    if (!der_volgende(&cursor, einde, &sig) || sig.tag != 0x30 ||
+        cursor != einde)
+        return "de CertificateVerify-handtekening "
+               "is kapot";
+    cursor = sig.inhoud;
+    einde = cursor + sig.inhoud_lengte;
+    u8 r[32], s[32];
+    if (!der_volgende(&cursor, einde, &r_doos) ||
+        !der_volgende(&cursor, einde, &s_doos) ||
+        cursor != einde ||
+        !ecdsa_der_getal(&r_doos, r) ||
+        !ecdsa_der_getal(&s_doos, s))
+        return "de CertificateVerify-handtekening "
+               "is kapot";
+    static const char context[] =
+        "TLS 1.3, server CertificateVerify";
+    u8 inhoud[64 + 40 + 1 + 32];
+    int pos = 0;
+    for (int i = 0; i < 64; i++)
+        inhoud[pos++] = ' ';
+    for (int i = 0; context[i]; i++)
+        inhoud[pos++] = (u8)context[i];
+    inhoud[pos++] = 0;
+    for (int i = 0; i < 32; i++)
+        inhoud[pos++] = transcript_hash[i];
+    u8 hash[32];
+    sha256(inhoud, pos, hash);
+    if (!ecdsa_p256_controleer(site_sleutel, hash, r, s))
+        return "CertificateVerify klopt niet: de "
+               "server heeft de sleutel van het "
+               "certificaat niet";
+    return 0;
+}
+
 /* Commando 'veilig <adres>': TLS-handshake echt over TCP,
  * daarna een versleuteld HTTP-verzoek. Zonder adres
  * probeert hij coldmania.be (poort 443). */
@@ -7826,7 +8020,8 @@ static void veilig(const char *arg)
     if (!is_ip)
         kopieer_tekst(host, schoon, sizeof(host));
 
-    print("Internet les 11: TLS-handshake echt over TCP.\n");
+    print("Internet les 15: veilig met certificaat-\n");
+    print("controle (handshake over TCP: les 11).\n");
     print("Dag ");
     print(gebruikersnaam);
     print(", plezant! Seffens praten we versleuteld\n");
@@ -7879,6 +8074,7 @@ static void veilig(const char *arg)
     int hello_lengte = tls_client_hello(host, is_ip, client_toeval,
                                         client_openbaar, hello_msg);
     tls_transcript_lengte = 0;
+    tls_transcript_vol = 0;
     tls_transcript_voeg(hello_msg, hello_lengte);
     if (!tls_stuur_record(22, hello_msg, hello_lengte)) {
         print("ClientHello versturen lukte niet.\n");
@@ -7955,12 +8151,138 @@ static void veilig(const char *arg)
     print_hex_kort(vingerafdruk, 8);
     print("\n   Handshake-sleutels afgeleid met HKDF.\n");
 
-    /* Versleutelde handshake van de server: Finished
-     * controleren. Certificaat = eerlijk stoppen. */
+    /* Versleutelde handshake van de server, les 15:
+     * EncryptedExtensions, Certificate (keten controleren),
+     * CertificateVerify (handtekening over de handshake)
+     * en Finished. Berichten mogen over records verdeeld
+     * of samen in een record zitten; we verzamelen ze. */
+    static u8 hs_buf[8192];
+    int hs_lengte = 0, hs_pos = 0;
     u32 server_hs_seq = 0;
-    int finished_ok = 0;
-    int certificaat_gezien = 0;
-    while (!finished_ok && !certificaat_gezien) {
+    int cert_ok = 0, verify_ok = 0, finished_ok = 0;
+    int cert_aantal = 0;
+    u8 site_sleutel[65];
+    while (!finished_ok) {
+        /* Eerst volledige berichten uit de buffer halen. */
+        while (hs_pos + 4 <= hs_lengte) {
+            int bericht_type = hs_buf[hs_pos];
+            int bericht_lengte = lees24be(hs_buf + hs_pos + 1);
+            if (hs_pos + 4 + bericht_lengte > hs_lengte)
+                break;              /* nog niet compleet */
+            const u8 *bericht = hs_buf + hs_pos;
+            int totaal = 4 + bericht_lengte;
+            if (bericht_type == 8) {       /* EncryptedExtensions */
+                if (cert_ok) {
+                    print("EncryptedExtensions te laat.\n");
+                    tls_sluit();
+                    return;
+                }
+                tls_transcript_voeg(bericht, totaal);
+            } else if (bericht_type == 11) {   /* Certificate */
+                if (cert_ok) {
+                    print("Tweede Certificate-bericht.\n");
+                    tls_sluit();
+                    return;
+                }
+                const char *fout = tls_keten_controleer(
+                    bericht, totaal, host, is_ip,
+                    site_sleutel, &cert_aantal);
+                if (fout) {
+                    static const u8 alert[2] = { 2, 42 };
+                    tls_stuur_versleuteld(c_hs_sleutel, c_hs_iv,
+                                          0, 21, alert, 2);
+                    print("4. Certificaat GEWEIGERD:\n   ");
+                    print(fout);
+                    print(".\nAlissa: hop, ik praat niet verder "
+                          "met\n");
+                    print("een site die ik niet kan vertrouwen.\n");
+                    tls_sluit();
+                    return;
+                }
+                cert_ok = 1;
+                tls_transcript_voeg(bericht, totaal);
+                print("4. Certificaatketen klopt: ");
+                print_number(cert_aantal);
+                print(" certificaten in de keten,\n");
+                print("   naam ");
+                print(host);
+                print(", datum geldig,\n");
+                print("   tot de ingebouwde vertrouwde root.\n");
+            } else if (bericht_type == 15) {  /* CertificateVerify */
+                if (!cert_ok || verify_ok) {
+                    print("CertificateVerify zonder geldig\n");
+                    print("certificaat ervoor. Geweigerd.\n");
+                    tls_sluit();
+                    return;
+                }
+                tls_transcript_hash(transcript_hash);
+                const char *fout = tls_verify_controleer(
+                    bericht, totaal, site_sleutel,
+                    transcript_hash);
+                if (fout) {
+                    static const u8 alert[2] = { 2, 42 };
+                    tls_stuur_versleuteld(c_hs_sleutel, c_hs_iv,
+                                          0, 21, alert, 2);
+                    print("5. CertificateVerify GEWEIGERD:\n   ");
+                    print(fout);
+                    print(".\nAlissa: ik stop de verbinding.\n");
+                    tls_sluit();
+                    return;
+                }
+                verify_ok = 1;
+                tls_transcript_voeg(bericht, totaal);
+                print("5. CertificateVerify klopt: de server\n");
+                print("   heeft echt de sleutel van het\n");
+                print("   certificaat. Plezant!\n");
+            } else if (bericht_type == 20) {          /* Finished */
+                if (!cert_ok || !verify_ok) {
+                    print("De server stuurt geen (geldig)\n");
+                    print("certificaat met CertificateVerify.\n");
+                    print("Eerlijk: zonder dat bewijs praat ik\n");
+                    print("niet verder. Verbinding gestopt.\n");
+                    tls_sluit();
+                    return;
+                }
+                if (bericht_lengte != 32) {
+                    print("Finished van de server klopt niet.\n");
+                    tls_sluit();
+                    return;
+                }
+                u8 finished_sleutel[32], verwacht[32];
+                hkdf_expand_label(s_hs_geheim, "finished",
+                                  nul32, 0, finished_sleutel, 32);
+                tls_transcript_hash(transcript_hash);
+                hmac_sha256(finished_sleutel, 32,
+                            transcript_hash, 32, verwacht);
+                int verschil = 0;
+                for (int j = 0; j < 32; j++)
+                    verschil |= verwacht[j] ^ bericht[4 + j];
+                if (verschil != 0 || tls_transcript_vol) {
+                    print("Finished van de server klopt NIET!\n");
+                    print("Eerlijk: ik stop de verbinding.\n");
+                    tls_sluit();
+                    return;
+                }
+                tls_transcript_voeg(bericht, totaal);
+                finished_ok = 1;
+            } else {
+                print("Onbekend handshake-bericht van server.\n");
+                tls_sluit();
+                return;
+            }
+            hs_pos += totaal;
+            if (finished_ok)
+                break;
+        }
+        if (finished_ok)
+            break;
+        if (hs_pos > 0) {          /* buffer opschuiven */
+            int rest = hs_lengte - hs_pos;
+            for (int j = 0; j < rest; j++)
+                hs_buf[j] = hs_buf[hs_pos + j];
+            hs_lengte = rest;
+            hs_pos = 0;
+        }
         record_lengte = tls_lees_record(&type, kop, 8000);
         if (record_lengte < 0) {
             print("Geen versleutelde handshake ontvangen.\n");
@@ -7995,69 +8317,17 @@ static void veilig(const char *arg)
             return;
         }
         int inhoud_lengte = einde - 1;
-        int pos = 0;
-        while (pos + 4 <= inhoud_lengte) {
-            int bericht_type = tls_klaar[pos];
-            int bericht_lengte = (tls_klaar[pos + 1] << 16) |
-                                 (tls_klaar[pos + 2] << 8) |
-                                 tls_klaar[pos + 3];
-            if (pos + 4 + bericht_lengte > inhoud_lengte) {
-                print("Handshake-bericht is afgekapt.\n");
-                tls_sluit();
-                return;
-            }
-            if (bericht_type == 11 || bericht_type == 15) {
-                certificaat_gezien = 1;
-                break;
-            }
-            if (bericht_type == 20) {      /* Finished */
-                if (bericht_lengte != 32) {
-                    print("Finished van de server klopt niet.\n");
-                    tls_sluit();
-                    return;
-                }
-                u8 finished_sleutel[32], verwacht[32];
-                hkdf_expand_label(s_hs_geheim, "finished",
-                                  nul32, 0, finished_sleutel, 32);
-                tls_transcript_hash(transcript_hash);
-                hmac_sha256(finished_sleutel, 32,
-                            transcript_hash, 32, verwacht);
-                int verschil = 0;
-                for (int j = 0; j < 32; j++)
-                    verschil |= verwacht[j] ^ tls_klaar[pos + 4 + j];
-                if (verschil != 0) {
-                    print("Finished van de server klopt NIET!\n");
-                    print("Eerlijk: ik stop de verbinding.\n");
-                    tls_sluit();
-                    return;
-                }
-                tls_transcript_voeg(tls_klaar + pos,
-                                    4 + bericht_lengte);
-                finished_ok = 1;
-            } else if (bericht_type == 8) {
-                /* EncryptedExtensions: mee in transcript */
-                tls_transcript_voeg(tls_klaar + pos,
-                                    4 + bericht_lengte);
-            } else {
-                print("Onbekend handshake-bericht van server.\n");
-                tls_sluit();
-                return;
-            }
-            pos += 4 + bericht_lengte;
+        if (hs_lengte + inhoud_lengte > (int)sizeof(hs_buf)) {
+            print("Handshake van de server is te groot\n");
+            print("voor mij. Eerlijk: ik stop.\n");
+            tls_sluit();
+            return;
         }
+        for (int j = 0; j < inhoud_lengte; j++)
+            hs_buf[hs_lengte++] = tls_klaar[j];
     }
-    if (certificaat_gezien) {
-        print("4. De server stuurt een certificaat mee.\n");
-        print("Eerlijk: dat kan ik nog niet helemaal\n");
-        print("controleren in 'veilig' (ECDSA kan sinds\n");
-        print("les 13 en de keten als oefening sinds\n");
-        print("les 14, typ 'keten'), dus ik stop hier\n");
-        print("in plaats van te doen alsof het klopt.\n");
-        tls_sluit();
-        return;
-    }
-    print("4. Finished van de server klopt: hij heeft\n");
-    print("   dezelfde sleutels als wij. Plezant!\n");
+    print("6. Finished van de server klopt: hij heeft\n");
+    print("   dezelfde sleutels als wij.\n");
 
     /* Applicatie-sleutels afleiden */
     u8 master_geheim[32], c_app_geheim[32], s_app_geheim[32];
@@ -8094,7 +8364,7 @@ static void veilig(const char *arg)
         tls_sluit();
         return;
     }
-    print("5. Ons Finished versleuteld gestuurd.\n");
+    print("7. Ons Finished versleuteld gestuurd.\n");
     print("   Applicatie-sleutels klaar (HKDF).\n");
 
     /* HTTP-verzoek versleuteld sturen */
@@ -8120,7 +8390,7 @@ static void veilig(const char *arg)
         return;
     }
     client_app_seq++;
-    print("6. HTTP GET ");
+    print("8. HTTP GET ");
     print(pad);
     print(" versleuteld gestuurd.\n");
 
@@ -8173,7 +8443,7 @@ static void veilig(const char *arg)
         tls_sluit();
         return;
     }
-    print("7. Antwoord ontsleuteld: ");
+    print("9. Antwoord ontsleuteld: ");
     print_number(antwoord_lengte);
     print(" bytes, zegels klopten.\n");
 
@@ -8203,13 +8473,12 @@ static void veilig(const char *arg)
     print(gebruikersnaam);
     print(". ");
     print(http_status);
-    print("\nVersleuteld gepraat met TLS 1.3-achtige\n");
-    print("handshake over TCP. Eerlijk: het certificaat\n");
-    print("van de site is nog niet gecontroleerd\n");
-    print("(keten als oefening: typ 'keten'),\n");
-    print("dus dat\n");
-    print("de site echt is wie hij zegt, is nog niet\n");
-    print("bewezen. Waarmee kan ik helpen?\n");
+    print("\nVersleuteld gepraat, en het certificaat\n");
+    print("is echt gecontroleerd: keten, naam, datum\n");
+    print("en CertificateVerify (les 15). Eerlijk: dat\n");
+    print("kan nu alleen tot mijn ene ingebouwde\n");
+    print("oefen-root; echte sites vragen een hele\n");
+    print("root-lijst. Waarmee kan ik helpen?\n");
 }
 
 
@@ -8292,7 +8561,8 @@ static void internet(void)
     print("les 4 (TCP + browser) een http-site:\n");
     print("browser example.com\n");
     print("Versleuteld kan ook: veilig coldmania.be\n");
-    print("Eerlijk: certificaat controleren nog niet.\n");
+    print("Alissa controleert dan ook het certificaat\n");
+    print("(les 15, tot haar ingebouwde oefen-root).\n");
 }
 
 static int grap_index = 0;
@@ -8809,9 +9079,9 @@ static void voer_commando_uit(const char *cmd)
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP opzoeken\n");
         print("  browser <adres> - http-site openen\n");
-        print("  veilig <adres> - TLS over TCP, versleuteld (les 11)\n");
+        print("  veilig <adres> - TLS + certificaatcontrole (les 15)\n");
         print("  versleutel <tekst>, ontsleutel, hash <tekst>\n");
-        print("  https, certificaat [lees], ecdsa, keten - les 14\n");
+        print("  https, certificaat [lees], ecdsa, keten - les 15\n");
         print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
         print("  geheim <tekst>, ongeheim - ChaCha20 echt (les 7)\n");
         print("  bewaak <tekst>, controleer, knoei - Poly1305\n");
