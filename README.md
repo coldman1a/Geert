@@ -965,6 +965,18 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   er een, bestaande commando's overschrijven kan
   niet, Tab vult ze mee aan en `bewaar` zet ze
   op schijf
+- [x] Aandelen en dividend (nieuwe reeks les 14
+  van 20): `aandeel proximus 5862 0,30` noteert
+  een positie (koers erbij kan ook, dan rekent
+  Alissa de waarde uit; dezelfde naam opnieuw
+  werkt bij), `aandelen` toont de lijst met
+  bruto en netto dividend per jaar (netto na
+  30% Belgische dividendbelasting) en het
+  gemiddelde per maand, `aandeel wis <naam>`
+  wist er een, Alissa kent in de chat ook
+  "dividend", `vind` zoekt erin en `bewaar`
+  zet het op schijf. Alissa koopt of verkoopt
+  niets en verwacht dividend is geen garantie
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

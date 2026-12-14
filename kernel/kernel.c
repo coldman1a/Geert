@@ -27,7 +27,8 @@
  *             sport, roei, aquarium, aqua,
  *             herinnering, herinneringen, stappen, stap,
  *             vind, zoeken, geschiedenis, historiek,
- *             snel, alias, wis, hallo, grap
+ *             snel, alias, aandeel, aandelen,
+ *             dividend, dividenden, wis, hallo, grap
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -510,7 +511,8 @@ static const char *const commando_namen[] = {
     "plant", "planten", "sport", "roei", "roeien",
     "aquarium", "aqua", "herinnering", "herinneringen",
     "stappen", "stap", "vind", "zoeken", "geschiedenis",
-    "historiek", "snel", "alias", "vandaag",
+    "historiek", "snel", "alias", "aandeel",
+    "aandelen", "dividend", "dividenden", "vandaag",
     "dagoverzicht", "week",
     "weekoverzicht", "weer", "muziek", "kalender",
     "timer", "tekening", "dobbelsteen", "munt", "klok",
@@ -3752,6 +3754,426 @@ static void stappen(const char *arg)
           "het\nop schijf.\n");
 }
 
+
+/* --- Aandelen en dividend (nieuwe reeks, les 14) ---
+ * 'aandeel proximus 5862 0,30' noteert een positie:
+ * naam, aantal stuks en het verwachte dividend per
+ * aandeel per jaar in euro. Een koers mag erbij:
+ * 'aandeel proximus 5862 0,30 6,44', dan rekent
+ * Alissa ook de waarde uit. Dezelfde naam opnieuw
+ * noteren werkt de positie bij. 'aandelen' (of
+ * 'dividend') toont de lijst met bruto en netto
+ * dividend per jaar; netto is na 30% Belgische
+ * dividendbelasting. 'aandeel wis proximus' wist
+ * een positie, 'aandeel wis' wist alles. Alissa
+ * koopt of verkoopt niets en verwacht dividend is
+ * geen garantie. 'bewaar' zet het mee op schijf. */
+#define MAX_AANDELEN 12
+#define AANDEEL_NAAM_LENGTE 24
+static char aandeel_namen[MAX_AANDELEN][AANDEEL_NAAM_LENGTE];
+static int aandeel_aantallen[MAX_AANDELEN];
+static int aandeel_dividend_cent[MAX_AANDELEN];
+static int aandeel_koers_cent[MAX_AANDELEN];
+static int aantal_aandelen = 0;
+
+/* Getal als tekst met punten als duizendtalscheiding,
+ * zoals 5.862. Geeft de nieuwe lengte terug. */
+static int aandelen_getal_tekst(char *buf, int n, int waarde)
+{
+    char omgekeerd[16];
+    int m = 0;
+    if (!waarde)
+        omgekeerd[m++] = '0';
+    while (waarde > 0) {
+        omgekeerd[m++] = (char)('0' + waarde % 10);
+        waarde /= 10;
+    }
+    for (int i = m - 1; i >= 0; i--) {
+        buf[n++] = omgekeerd[i];
+        if (i > 0 && i % 3 == 0)
+            buf[n++] = '.';
+    }
+    buf[n] = '\0';
+    return n;
+}
+
+/* Centen als eurotekst, zoals 1.758,60. */
+static void aandelen_euro_tekst(char *buf, int centen)
+{
+    int n = aandelen_getal_tekst(buf, 0, centen / 100);
+    buf[n++] = ',';
+    buf[n++] = (char)('0' + (centen / 10) % 10);
+    buf[n++] = (char)('0' + centen % 10);
+    buf[n] = '\0';
+}
+
+static void aandelen_print_euro(int centen)
+{
+    char buf[24];
+    aandelen_euro_tekst(buf, centen);
+    print(buf);
+    print(" euro");
+}
+
+/* Netto na 30% belasting, afgerond op de cent.
+ * In stukjes gerekend zodat grote bedragen niet
+ * over de rand van een int gaan. */
+static int aandelen_netto(int bruto_cent)
+{
+    return (bruto_cent / 10) * 7 +
+           ((bruto_cent % 10) * 7 + 5) / 10;
+}
+
+static int aandelen_bruto_totaal(void)
+{
+    int totaal = 0;
+    for (int i = 0; i < aantal_aandelen; i++)
+        totaal += aandeel_aantallen[i] *
+                  aandeel_dividend_cent[i];
+    return totaal;
+}
+
+static int aandelen_waarde_totaal(void)
+{
+    int totaal = 0;
+    for (int i = 0; i < aantal_aandelen; i++)
+        totaal += aandeel_aantallen[i] *
+                  aandeel_koers_cent[i];
+    return totaal;
+}
+
+static int aandelen_zoek(const char *naam)
+{
+    for (int i = 0; i < aantal_aandelen; i++)
+        if (str_equal_ci(naam, aandeel_namen[i]))
+            return i;
+    return -1;
+}
+
+static int aandelen_naam_ok(const char *naam)
+{
+    int lengte = str_len(naam);
+    if (lengte < 2 || lengte >= AANDEEL_NAAM_LENGTE)
+        return 0;
+    for (int i = 0; naam[i]; i++) {
+        char c = naam[i];
+        if (!((c >= 'a' && c <= 'z') ||
+              (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '-'))
+            return 0;
+    }
+    return !str_equal_ci(naam, "wis");
+}
+
+/* Zet een positie in de lijst (nieuw of bijwerken).
+ * Geeft 1 als het lukte, 0 als de lijst vol is en
+ * -1 als de bedragen te groot worden om netjes
+ * mee te rekenen. */
+static int aandelen_zet(const char *naam, int aantal,
+                        int dividend_cent, int koers_cent,
+                        int *bestond)
+{
+    if (dividend_cent > 0 &&
+        aantal > 500000000 / dividend_cent)
+        return -1;
+    if (koers_cent > 0 &&
+        aantal > 1500000000 / koers_cent)
+        return -1;
+    int plek = aandelen_zoek(naam);
+    if (bestond)
+        *bestond = plek >= 0;
+    int bruto_totaal = 0, waarde_totaal = 0;
+    for (int i = 0; i < aantal_aandelen; i++) {
+        if (i == plek)
+            continue;
+        bruto_totaal += aandeel_aantallen[i] *
+                        aandeel_dividend_cent[i];
+        waarde_totaal += aandeel_aantallen[i] *
+                         aandeel_koers_cent[i];
+    }
+    if (bruto_totaal + aantal * dividend_cent >
+            1500000000 ||
+        waarde_totaal + aantal * koers_cent >
+            1500000000)
+        return -1;
+    if (plek < 0) {
+        if (aantal_aandelen >= MAX_AANDELEN)
+            return 0;
+        plek = aantal_aandelen++;
+        kopieer_tekst(aandeel_namen[plek], naam,
+                      AANDEEL_NAAM_LENGTE);
+    }
+    aandeel_aantallen[plek] = aantal;
+    aandeel_dividend_cent[plek] = dividend_cent;
+    aandeel_koers_cent[plek] = koers_cent;
+    return 1;
+}
+
+static void aandelen_lijst(void)
+{
+    if (!aantal_aandelen) {
+        print("Nog geen aandelen genoteerd, ");
+        print(gebruikersnaam);
+        print(".\nNoteer met: aandeel proximus 5862 0,30\n");
+        print("Koers erbij kan ook: aandeel proximus "
+              "5862 0,30 6,44\n");
+        return;
+    }
+    print("Je aandelen en verwacht dividend per jaar, ");
+    print(gebruikersnaam);
+    print(":\n");
+    for (int i = 0; i < aantal_aandelen; i++) {
+        char aantal_tekst[20];
+        aandelen_getal_tekst(aantal_tekst, 0,
+                             aandeel_aantallen[i]);
+        int bruto = aandeel_aantallen[i] *
+                    aandeel_dividend_cent[i];
+        print("  ");
+        print(aandeel_namen[i]);
+        print(": ");
+        print(aantal_tekst);
+        print(" x, dividend ");
+        aandelen_print_euro(aandeel_dividend_cent[i]);
+        print("/aandeel\n    bruto ");
+        aandelen_print_euro(bruto);
+        print(", netto ");
+        aandelen_print_euro(aandelen_netto(bruto));
+        print("\n");
+        if (aandeel_koers_cent[i] > 0) {
+            print("    koers ");
+            aandelen_print_euro(aandeel_koers_cent[i]);
+            print(", waarde ");
+            aandelen_print_euro(aandeel_aantallen[i] *
+                                aandeel_koers_cent[i]);
+            print("\n");
+        }
+    }
+    int bruto = aandelen_bruto_totaal();
+    int netto = aandelen_netto(bruto);
+    print("Totaal per jaar: bruto ");
+    aandelen_print_euro(bruto);
+    print(", netto ");
+    aandelen_print_euro(netto);
+    print("\n  (netto is na 30% Belgische "
+          "dividendbelasting)\n");
+    print("Gemiddeld netto ");
+    aandelen_print_euro((netto + 6) / 12);
+    print(" per maand.\n");
+    int waarde = aandelen_waarde_totaal();
+    if (waarde > 0) {
+        print("Waarde van je posities met koers: ");
+        aandelen_print_euro(waarde);
+        print(".\n");
+    }
+    print("Verwacht dividend is geen garantie; ik koop "
+          "of verkoop niets.\n");
+    print("Noteer: aandeel <naam> <aantal> <dividend> "
+          "[koers]\n");
+    print("Wissen: aandeel wis <naam>. Bewaar zet het "
+          "op schijf.\n");
+}
+
+/* Lees een aantal stuks; een punt als
+ * duizendtalscheiding mag, zoals 5.862. */
+static int aandelen_parse_aantal(const char **pp, int *uit)
+{
+    const char *p = *pp;
+    while (*p == ' ')
+        p++;
+    int aantal = 0, cijfers = 0;
+    while ((*p >= '0' && *p <= '9') ||
+           (*p == '.' && cijfers &&
+            p[1] >= '0' && p[1] <= '9')) {
+        if (*p != '.') {
+            aantal = aantal * 10 + (*p - '0');
+            if (aantal > 100000)
+                return 0;
+            cijfers++;
+        }
+        p++;
+    }
+    if (!cijfers || aantal < 1 || (*p && *p != ' '))
+        return 0;
+    *pp = p;
+    *uit = aantal;
+    return 1;
+}
+
+/* Lees een eurobedrag als centen: 0,30 of 2.43 of 5.
+ * Hoogstens twee cijfers na de komma. */
+static int aandelen_parse_euro(const char **pp, int *uit,
+                               int max_cent)
+{
+    const char *p = *pp;
+    while (*p == ' ')
+        p++;
+    int euro = 0, cijfers = 0;
+    while (*p >= '0' && *p <= '9') {
+        euro = euro * 10 + (*p - '0');
+        if (euro > max_cent / 100)
+            return 0;
+        cijfers++;
+        p++;
+    }
+    if (!cijfers)
+        return 0;
+    int centen = euro * 100;
+    if (*p == ',' || *p == '.') {
+        p++;
+        if (*p < '0' || *p > '9')
+            return 0;
+        centen += (*p - '0') * 10;
+        p++;
+        if (*p >= '0' && *p <= '9') {
+            centen += *p - '0';
+            p++;
+        }
+    }
+    if (centen > max_cent || (*p && *p != ' '))
+        return 0;
+    *pp = p;
+    *uit = centen;
+    return 1;
+}
+
+static void aandelen_uitleg(void)
+{
+    print("Zo noteer je een aandeel, ");
+    print(gebruikersnaam);
+    print(":\naandeel proximus 5862 0,30\n");
+    print("Koers erbij kan ook: aandeel proximus "
+          "5862 0,30 6,44\n");
+    print("Typ 'aandelen' voor de lijst met bruto "
+          "en netto.\n");
+}
+
+static void aandelen(const char *arg)
+{
+    if (!arg || !*arg) {
+        aandelen_lijst();
+        return;
+    }
+    char naam[AANDEEL_NAAM_LENGTE];
+    int i = 0;
+    while (arg[i] && arg[i] != ' ' &&
+           i < AANDEEL_NAAM_LENGTE - 1) {
+        naam[i] = arg[i];
+        i++;
+    }
+    naam[i] = '\0';
+    if (arg[i] && arg[i] != ' ') {
+        aandelen_uitleg();
+        return;
+    }
+    const char *rest = arg + i;
+    while (*rest == ' ')
+        rest++;
+    if (str_equal_ci(naam, "wis")) {
+        if (!*rest) {
+            int oud = aantal_aandelen;
+            aantal_aandelen = 0;
+            print_number(oud);
+            print(oud == 1 ? " aandeel gewist.\n"
+                           : " aandelen gewist.\n");
+            return;
+        }
+        char wis_naam[AANDEEL_NAAM_LENGTE];
+        int j = 0;
+        while (rest[j] && rest[j] != ' ' &&
+               j < AANDEEL_NAAM_LENGTE - 1) {
+            wis_naam[j] = rest[j];
+            j++;
+        }
+        wis_naam[j] = '\0';
+        const char *staart = rest + j;
+        while (*staart == ' ')
+            staart++;
+        int plek = *staart ? -1 : aandelen_zoek(wis_naam);
+        if (plek < 0) {
+            print("Aandeel '");
+            print(wis_naam);
+            print("' vind ik niet. Typ 'aandelen' "
+                  "voor de lijst.\n");
+            return;
+        }
+        for (int k = plek + 1; k < aantal_aandelen; k++) {
+            kopieer_tekst(aandeel_namen[k - 1],
+                          aandeel_namen[k],
+                          AANDEEL_NAAM_LENGTE);
+            aandeel_aantallen[k - 1] = aandeel_aantallen[k];
+            aandeel_dividend_cent[k - 1] =
+                aandeel_dividend_cent[k];
+            aandeel_koers_cent[k - 1] =
+                aandeel_koers_cent[k];
+        }
+        aantal_aandelen--;
+        print("Aandeel '");
+        print(wis_naam);
+        print("' gewist.\n");
+        return;
+    }
+    if (!aandelen_naam_ok(naam)) {
+        aandelen_uitleg();
+        return;
+    }
+    int aantal, dividend_cent, koers_cent = 0;
+    const char *p = rest;
+    if (!aandelen_parse_aantal(&p, &aantal) ||
+        !aandelen_parse_euro(&p, &dividend_cent, 10000)) {
+        aandelen_uitleg();
+        return;
+    }
+    while (*p == ' ')
+        p++;
+    if (*p && !aandelen_parse_euro(&p, &koers_cent, 100000)) {
+        aandelen_uitleg();
+        return;
+    }
+    while (*p == ' ')
+        p++;
+    if (*p) {
+        aandelen_uitleg();
+        return;
+    }
+    int bestond = 0;
+    int uitkomst = aandelen_zet(naam, aantal,
+                                dividend_cent, koers_cent,
+                                &bestond);
+    if (uitkomst == 0) {
+        print("Je lijst zit vol (");
+        print_number(MAX_AANDELEN);
+        print(" aandelen). Wis er eerst een met "
+              "aandeel wis <naam>.\n");
+        return;
+    }
+    if (uitkomst < 0) {
+        print("Dat bedrag wordt te groot om netjes "
+              "mee te rekenen, ");
+        print(gebruikersnaam);
+        print(".\n");
+        return;
+    }
+    int bruto = aantal * dividend_cent;
+    char aantal_tekst[20];
+    aandelen_getal_tekst(aantal_tekst, 0, aantal);
+    print(bestond ? "Aandeel bijgewerkt, "
+                  : "Aandeel genoteerd, ");
+    print(gebruikersnaam);
+    print(": ");
+    print(naam);
+    print(", ");
+    print(aantal_tekst);
+    print(" x, dividend ");
+    aandelen_print_euro(dividend_cent);
+    print("/aandeel.\nVerwacht per jaar: bruto ");
+    aandelen_print_euro(bruto);
+    print(", netto ");
+    aandelen_print_euro(aandelen_netto(bruto));
+    print(" na 30% belasting.\n");
+    print("Typ 'aandelen' voor de lijst, 'bewaar' zet "
+          "het op schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -6483,6 +6905,33 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, ". Typ routine in tekst "
                                "om af te vinken.");
         }
+    } else if (gfx_bevat_ci(vraag, "dividend") ||
+               gfx_bevat_ci(vraag, "aandeel")) {
+        if (!aantal_aandelen) {
+            n = voeg_toe(a, n, "Nog geen aandelen "
+                               "genoteerd. Typ in tekst: "
+                               "aandeel proximus 5862 0,30.");
+        } else {
+            char bruto_tekst[24], netto_tekst[24];
+            char maand_tekst[24];
+            int bruto = aandelen_bruto_totaal();
+            int netto = aandelen_netto(bruto);
+            aandelen_euro_tekst(bruto_tekst, bruto);
+            aandelen_euro_tekst(netto_tekst, netto);
+            aandelen_euro_tekst(maand_tekst,
+                                (netto + 6) / 12);
+            n = voeg_toe(a, n, "Je verwacht netto ");
+            n = voeg_toe(a, n, netto_tekst);
+            n = voeg_toe(a, n, " euro dividend per jaar "
+                               "(bruto ");
+            n = voeg_toe(a, n, bruto_tekst);
+            n = voeg_toe(a, n, " euro, na 30% belasting). "
+                               "Gemiddeld ");
+            n = voeg_toe(a, n, maand_tekst);
+            n = voeg_toe(a, n, " euro per maand. Typ "
+                               "aandelen in tekst voor "
+                               "de lijst.");
+        }
     } else if (gfx_bevat_ci(vraag, "week")) {
         n = voeg_toe(a, n, "Typ week in tekst voor je "
                            "laatste 7 dagen: calorieen en "
@@ -8294,8 +8743,8 @@ static void gfx_app_venster(const char *naam)
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "VIND <WOORD>: ZOEK IN ALLES (TEKST)",
             "PIJLTJE OMHOOG: VORIG COMMANDO (TEKST)",
-            "TAB: COMMANDO AANVULLEN (TEKST)",
-            "SNEL OCHTEND = VANDAAG: EIGEN COMMANDO",
+            "TAB AANVULLEN - SNEL = EIGEN COMMANDO",
+            "AANDEEL PROXIMUS 5862 0,30: DIVIDEND",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -15989,6 +16438,25 @@ static int vind_loop(const char *term, int toon,
         n = voeg_toe(regel, n, sport_soorten[i]);
         aantal = vind_treffer(regel, toon, eerste, max, aantal);
     }
+    for (int i = 0; i < aantal_aandelen; i++) {
+        if (!gfx_bevat_ci(aandeel_namen[i], term) &&
+            !gfx_bevat_ci("aandeel dividend", term))
+            continue;
+        char aantal_tekst[20], netto_tekst[24];
+        aandelen_getal_tekst(aantal_tekst, 0,
+                             aandeel_aantallen[i]);
+        aandelen_euro_tekst(netto_tekst,
+            aandelen_netto(aandeel_aantallen[i] *
+                           aandeel_dividend_cent[i]));
+        n = voeg_toe(regel, 0, "Aandeel ");
+        n = voeg_toe(regel, n, aandeel_namen[i]);
+        n = voeg_toe(regel, n, ": ");
+        n = voeg_toe(regel, n, aantal_tekst);
+        n = voeg_toe(regel, n, " x, netto ");
+        n = voeg_toe(regel, n, netto_tekst);
+        n = voeg_toe(regel, n, " euro dividend/jaar");
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
     return aantal;
 }
 
@@ -16010,7 +16478,7 @@ static void vind(const char *arg)
         print("Niets ingevuld. Bijvoorbeeld: vind melk\n");
         print("Ik zoek in je notitie, taken, agenda,\n");
         print("boodschappen, herinneringen, mappen,\n");
-        print("bestanden, calorieen en sport.\n");
+        print("bestanden, calorieen, sport en aandelen.\n");
         return;
     }
     print("Ik zoek naar '");
@@ -16415,6 +16883,35 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("snel", waarde);
     }
+    /* Nieuwe reeks les 14: ook de aandelen mee op
+     * schijf, als naam|aantal|dividendcent|koerscent,
+     * bijvoorbeeld aandeel=proximus|5862|30|644. */
+    for (int i = 0; i < aantal_aandelen; i++) {
+        char waarde[64];
+        int n = 0;
+        for (int j = 0; aandeel_namen[i][j] && n < 60; j++)
+            waarde[n++] = aandeel_namen[i][j];
+        int getallen[3];
+        getallen[0] = aandeel_aantallen[i];
+        getallen[1] = aandeel_dividend_cent[i];
+        getallen[2] = aandeel_koers_cent[i];
+        for (int g = 0; g < 3; g++) {
+            waarde[n++] = '|';
+            int v = getallen[g];
+            char omgekeerd[12];
+            int m = 0;
+            if (!v)
+                omgekeerd[m++] = '0';
+            while (v > 0) {
+                omgekeerd[m++] = (char)('0' + v % 10);
+                v /= 10;
+            }
+            while (m > 0 && n < 62)
+                waarde[n++] = omgekeerd[--m];
+        }
+        waarde[n] = '\0';
+        opslag_regel("aandeel", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -16522,6 +17019,7 @@ static int opslag_laden(void)
     aantal_herinneringen = 0;       /* nieuwe reeks les 8 */
     aantal_stappendagen = 0;        /* nieuwe reeks les 9 */
     aantal_snel = 0;                /* nieuwe reeks les 13 */
+    aantal_aandelen = 0;            /* nieuwe reeks les 14 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -16797,6 +17295,39 @@ static int opslag_laden(void)
                     p + 1, sizeof(stappen_datums[0]));
                 aantal_stappendagen++;
             }
+        } else if (opslag_begint(regel, "aandeel")) {
+            /* naam|aantal|dividendcent|koerscent */
+            char naam[AANDEEL_NAAM_LENGTE];
+            int j = 0;
+            while (waarde[j] && waarde[j] != '|' &&
+                   j < AANDEEL_NAAM_LENGTE - 1) {
+                naam[j] = waarde[j];
+                j++;
+            }
+            naam[j] = '\0';
+            const char *p = waarde + j;
+            int getallen[3] = { 0, 0, 0 };
+            int ok = *p == '|' && aandelen_naam_ok(naam);
+            for (int g = 0; ok && g < 3; g++) {
+                p++;            /* de | overslaan */
+                int v = 0, cijfers = 0;
+                while (*p >= '0' && *p <= '9') {
+                    v = v * 10 + (*p - '0');
+                    if (v > 1000000)
+                        ok = 0;
+                    p++;
+                    cijfers++;
+                }
+                ok = ok && cijfers &&
+                     (g == 2 ? *p == '\0' : *p == '|');
+                getallen[g] = v;
+            }
+            if (ok && getallen[0] >= 1 &&
+                getallen[0] <= 100000 &&
+                getallen[1] <= 10000 &&
+                getallen[2] <= 100000)
+                aandelen_zet(naam, getallen[0],
+                             getallen[1], getallen[2], 0);
         } else if (opslag_begint(regel, "snel")) {
             /* naam|commando */
             char naam[SNEL_NAAM_LENGTE];
@@ -16955,6 +17486,12 @@ static void bewaar(void)
         print(aantal_snel == 1 ? " snelcommando"
                                : " snelcommando's");
     }
+    if (aantal_aandelen > 0) {
+        print(", ");
+        print_number(aantal_aandelen);
+        print(aantal_aandelen == 1 ? " aandeel"
+                                   : " aandelen");
+    }
     if (routine_gedaan) {
         print(", je routine (");
         print_number(routine_klaar_aantal());
@@ -17007,6 +17544,8 @@ static void voer_commando_uit(const char *cmd)
         print("  Tab - commando aanvullen (ges + Tab)\n");
         print("  geschiedenis - lijst, opnieuw/!! - herhaal\n");
         print("  snel ochtend = vandaag - eigen commando\n");
+        print("  aandeel proximus 5862 0,30 - dividend\n");
+        print("  aandelen - lijst bruto/netto (30% belasting)\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -17119,6 +17658,11 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "snel") ||
                str_equal_ci(woord, "alias")) {
         snel_commando(arg);
+    } else if (str_equal_ci(woord, "aandeel") ||
+               str_equal_ci(woord, "aandelen") ||
+               str_equal_ci(woord, "dividend") ||
+               str_equal_ci(woord, "dividenden")) {
+        aandelen(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();
