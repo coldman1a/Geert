@@ -36,7 +36,8 @@
  *             winkel, appstore, programmawinkel,
  *             installeer, verwijder, bibliotheek, mijnapps,
  *             studio, zet, variabelen, herhaal,
- *             groot, venster
+ *             groot, venster, centrum,
+ *             bedieningspaneel
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -549,7 +550,8 @@ static const char *const commando_namen[] = {
     "programmawinkel", "installeer", "verwijder",
     "verwijderprogramma", "bibliotheek", "mijnapps",
     "studio", "zet", "variabelen", "herhaal",
-    "groot", "venster", 0
+    "groot", "venster", "centrum",
+    "bedieningspaneel", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6764,6 +6766,8 @@ static const char *gfx_klik_naam(int x, int y)
         return "ZOEK";          /* Spotlight (les 18) */
     if (y < 26 && x >= 460 && x < 512)
         return "STUDIO";        /* Alissa Studio (les 2) */
+    if (y < 26 && x >= 512)
+        return "CENTRUM";       /* datum/klok: Bedieningspaneel */
     if (y < 26)
         return "MENUBALK";
     if (y < 78)
@@ -7308,6 +7312,15 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, ". Typ routine in tekst "
                                "om af te vinken.");
         }
+    } else if (gfx_bevat_ci(vraag, "centrum") ||
+               gfx_bevat_ci(vraag, "bediening")) {
+        n = voeg_toe(a, n, "Klik op de datum en klok "
+                           "rechts boven: dan opent het "
+                           "Bedieningspaneel met kleur, "
+                           "muziek, grapjes en stem als "
+                           "schakelaars en programma's "
+                           "om meteen te starten. In "
+                           "tekst kan het ook: centrum.");
     } else if (gfx_bevat_ci(vraag, "venster") ||
                gfx_bevat_ci(vraag, "groot")) {
         n = voeg_toe(a, n, "Klik de groene knop "
@@ -7607,6 +7620,16 @@ static char gfx_bibliotheek_melding[64];
 static int gfx_studio = 0;
 static int gfx_studio_keuze = 0;
 static char gfx_studio_melding[64];
+/* Bedieningspaneel (nieuwe reeks les 4 van 10):
+ * klik op de datum/klok rechts in de menubalk
+ * (of typ 'centrum') en er schuift een frosted
+ * paneel over het bureaublad, zoals op een iMac:
+ * kleur, muziek, grapjes en stem als schakelaars
+ * en vier programma's om meteen te starten.
+ * Zelfde instellingen als in de setup, dus
+ * 'bewaar' neemt ze mee op schijf. */
+static int gfx_centrum = 0;
+static char gfx_centrum_melding[64];
 static const char *const winkel_namen[AANTAL_WINKEL] = {
     "ochtend", "avond", "gezondheid",
     "planten", "geld", "focus"
@@ -7817,7 +7840,10 @@ static void gfx_onderbalk(const char *open_app)
     }
     gfx_rond_vlak(42, 443, 556, 34, 12, 0x00081018);
     gfx_rond_vlak(40, 441, 560, 34, 12, 0x00182844);
-    if (gfx_studio) {
+    if (gfx_centrum) {
+        gfx_tekst(320, 448, "BEDIENINGSPANEEL: KLIK EEN SCHAKELAAR OF PROGRAMMA", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
+    } else if (gfx_studio) {
         gfx_tekst(320, 448, "STUDIO: KLIK EEN PROGRAMMA - DRAAI VOERT UIT", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
     } else if (gfx_bibliotheek) {
@@ -7934,7 +7960,7 @@ static void gfx_muis_lus(void)
     const char *open_app = (gfx_launchpad || gfx_missie ||
                             gfx_spotlight || gfx_monitor ||
                             gfx_winkel || gfx_bibliotheek ||
-                            gfx_studio)
+                            gfx_studio || gfx_centrum)
                                ? 0 : gfx_start_app;
     if (open_app) {
         gfx_app_venster(open_app);
@@ -8005,7 +8031,7 @@ static void gfx_muis_lus(void)
                 if (gfx_launchpad || gfx_missie ||
                     gfx_spotlight || gfx_monitor ||
                     gfx_winkel || gfx_bibliotheek ||
-                    gfx_studio) {
+                    gfx_studio || gfx_centrum) {
                     gfx_launchpad = 0;
                     gfx_missie = 0;
                     gfx_spotlight = 0;
@@ -8013,6 +8039,7 @@ static void gfx_muis_lus(void)
                     gfx_winkel = 0;
                     gfx_bibliotheek = 0;
                     gfx_studio = 0;
+                    gfx_centrum = 0;
                     muis_cursor_wis();
                     gfx_bureaublad_teken();
                     gfx_onderbalk(0);
@@ -8244,7 +8271,8 @@ static void gfx_muis_lus(void)
                 }
                 continue;
             }
-            if (gfx_winkel || gfx_bibliotheek || gfx_studio)
+            if (gfx_winkel || gfx_bibliotheek || gfx_studio ||
+                gfx_centrum)
                 continue;   /* alleen klikken en Esc hier */
             break;                          /* andere toets = terug */
         }
@@ -8333,7 +8361,76 @@ static void gfx_muis_lus(void)
         if (klik) {
             const char *naam = gfx_klik_naam(muis_x, muis_y);
             muis_cursor_wis();
-            if (gfx_studio) {
+            if (gfx_centrum) {
+                /* Klik in het Bedieningspaneel (les 4):
+                 * schakelaar klapt om, tegel start een
+                 * programma, buiten klikken sluit. */
+                static const char *snel[] = {
+                    "REKEN", "TAKEN", "KALENDER", "ALISSA"
+                };
+                if (muis_x >= 364 && muis_x < 608 &&
+                    muis_y >= 118 && muis_y < 118 + 4 * 44 &&
+                    (muis_y - 118) % 44 < 36) {
+                    int rij = (muis_y - 118) / 44;
+                    if (rij == 0) {
+                        static const char *kleuren[] = {
+                            "zwart", "blauw", "groen", "cyaan",
+                            "rood", "paars", "bruin"
+                        };
+                        int nu = 0;
+                        for (int i = 0; i < 7; i++)
+                            if (str_equal_ci(kleur_naam,
+                                             kleuren[i]))
+                                nu = i;
+                        int volgende = (nu + 1) % 7;
+                        attr_bg = (u8)(volgende << 4);
+                        attr_text = (u8)(attr_bg | 0x0f);
+                        attr_soft = (u8)(attr_bg | 0x07);
+                        kopieer_tekst(kleur_naam,
+                                      kleuren[volgende],
+                                      sizeof(kleur_naam));
+                        kopieer_tekst(gfx_centrum_melding,
+                                      "KLEUR AANGEPAST",
+                                      sizeof(gfx_centrum_melding));
+                    } else if (rij == 1) {
+                        wil_muziek = !wil_muziek;
+                        kopieer_tekst(gfx_centrum_melding,
+                            wil_muziek ? "MUZIEK STAAT AAN"
+                                       : "MUZIEK STAAT UIT",
+                            sizeof(gfx_centrum_melding));
+                    } else if (rij == 2) {
+                        wil_grapjes = !wil_grapjes;
+                        kopieer_tekst(gfx_centrum_melding,
+                            wil_grapjes ? "GRAPJES STAAN AAN"
+                                        : "GRAPJES STAAN UIT",
+                            sizeof(gfx_centrum_melding));
+                    } else {
+                        vrouwenstem = !vrouwenstem;
+                        kopieer_tekst(gfx_centrum_melding,
+                            vrouwenstem ? "STEM: VROUW"
+                                        : "STEM: MAN",
+                            sizeof(gfx_centrum_melding));
+                    }
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else if (muis_x >= 360 && muis_x < 360 + 4 * 66 &&
+                           muis_y >= 304 && muis_y < 352 &&
+                           (muis_x - 360) % 66 < 58) {
+                    open_app = snel[(muis_x - 360) / 66];
+                    gfx_centrum = 0;
+                    gfx_bureaublad_teken();
+                    gfx_app_venster(open_app);
+                    gfx_onderbalk(open_app);
+                } else if (muis_x < 348 || muis_x >= 624 ||
+                           muis_y < 32 || muis_y >= 364) {
+                    gfx_centrum = 0;
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else {
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                }
+            } else if (gfx_studio) {
                 /* Klik in Alissa Studio (les 2): links een
                  * programma kiezen, DRAAI voert het uit in
                  * tekst, VOORBEELD maakt 'groet' met zet,
@@ -9007,6 +9104,14 @@ static void gfx_muis_lus(void)
                 sleept = 1;
                 sleep_dx = muis_x - venster_x;
                 sleep_dy = muis_y - venster_y;
+            } else if (naam && str_equal_ci(naam, "CENTRUM")) {
+                /* Datum/klok rechts in de menubalk:
+                 * Bedieningspaneel met schakelaars. */
+                gfx_centrum = 1;
+                gfx_centrum_melding[0] = '\0';
+                open_app = 0;
+                gfx_bureaublad_teken();
+                gfx_onderbalk(0);
             } else if (naam && str_equal_ci(naam, "BIBLIOTHEEK")) {
                 /* MIJN APPS in de menubalk: bibliotheek
                  * met je eigen programma's als kaarten. */
@@ -10065,6 +10170,96 @@ static void gfx_bureaublad_teken(void)
         }
     }
 
+    if (gfx_centrum) {
+        /* Bedieningspaneel (les 4): frosted paneel
+         * rechts over het bureaublad, zoals op een
+         * iMac, met het echte Coldmania-logo,
+         * schakelaars en snelstart-tegels. */
+        static const char *rijen[] = {
+            "KLEUR", "MUZIEK", "GRAPJES", "STEM"
+        };
+        static const u32 rij_kleuren[] = {
+            0x0040a0e0, 0x00a060e0, 0x00e0c040, 0x00e040a0
+        };
+        static const char *snel[] = {
+            "REKEN", "TAKEN", "KALEND", "ALISSA"
+        };
+        static const u32 snel_kleuren[] = {
+            0x00208040, 0x0040c060, 0x00e04040, 0x004060e0
+        };
+        gfx_rond_vlak(354, 40, 276, 332, 18, 0x00040810);
+        gfx_rond_vlak(347, 31, 278, 334, 19, GFX_RAND);
+        gfx_rond_vlak(348, 32, 276, 332, 18, 0x00eef1f6);
+        gfx_rond_vlak(348, 32, 276, 54, 18, 0x00f8fafc);
+        gfx_vlak(348, 68, 276, 18, 0x00f8fafc);
+        {
+            static const u32 strip[] = {
+                0x00e04040, 0x00e08030, 0x00e0c040,
+                0x0040c060, 0x0040a0e0, 0x007040c0
+            };
+            for (int i = 0; i < 6; i++)
+                gfx_vlak(348 + i * 46, 86, 46, 4, strip[i]);
+        }
+        gfx_logo_teken(378, 59, 16, 2, 0x00111111,
+                       0x00f8fafc);
+        gfx_tekst_links(404, 44, "BEDIENINGS-", 2, GFX_TEKST);
+        gfx_tekst_links(404, 62, "PANEEL", 2, GFX_TEKST);
+        if (gfx_centrum_melding[0]) {
+            gfx_rond_vlak(364, 94, 244, 16, 8, 0x00dff2df);
+            gfx_tekst(486, 98, gfx_centrum_melding, 1,
+                      0x001c5c2e);
+        } else {
+            n = voeg_getal_toe(regel, 0, gfx_aantal_draait());
+            n = voeg_toe(regel, n, " DRAAIEN - ");
+            n = voeg_getal_toe(regel, n, gfx_eigen_aantal());
+            n = voeg_toe(regel, n, " EIGEN PROGRAMMA'S");
+            gfx_tekst(486, 98, regel, 1, GFX_ZACHT);
+        }
+        for (int i = 0; i < 4; i++) {
+            int ry = 118 + i * 44;
+            int aan = i == 0 ? 1 : i == 1 ? wil_muziek
+                    : i == 2 ? wil_grapjes : vrouwenstem;
+            const char *waarde = i == 0 ? kleur_naam
+                : i == 3 ? (vrouwenstem ? "vrouw" : "man")
+                : aan ? "aan" : "uit";
+            gfx_rond_vlak(364, ry, 244, 36, 12, 0x00ffffff);
+            gfx_rond_vlak(372, ry + 6, 24, 24, 7,
+                          rij_kleuren[i]);
+            gfx_rond_vlak(374, ry + 8, 20, 9, 4,
+                          gfx_lichter(rij_kleuren[i], 55));
+            {
+                char letter[2] = { rijen[i][0], '\0' };
+                gfx_tekst(384, ry + 11, letter, 1,
+                          0x00ffffff);
+            }
+            gfx_tekst_links(406, ry + 7, rijen[i], 1,
+                            GFX_TEKST);
+            gfx_tekst_links(406, ry + 20, waarde, 1,
+                            GFX_ZACHT);
+            /* Schakelaar: groen aan, grijs uit */
+            gfx_rond_vlak(548, ry + 9, 48, 18, 9,
+                          aan ? 0x0040c060 : 0x00b8bcc6);
+            gfx_schijf(aan ? 587 : 557, ry + 18, 7,
+                       0x00ffffff);
+        }
+        gfx_tekst_links(364, 292, "SNEL STARTEN", 1,
+                        GFX_ZACHT);
+        for (int i = 0; i < 4; i++) {
+            int tx = 360 + i * 66;
+            gfx_rond_vlak(tx, 304, 58, 48, 12,
+                          snel_kleuren[i]);
+            gfx_rond_vlak(tx + 3, 307, 52, 18, 8,
+                          gfx_lichter(snel_kleuren[i], 55));
+            {
+                char letter[2] = { snel[i][0], '\0' };
+                gfx_tekst(tx + 29, 314, letter, 2,
+                          0x00ffffff);
+            }
+            gfx_tekst(tx + 29, 338, snel[i], 1,
+                      0x00ffffff);
+        }
+    }
+
 }
 
 /* Gewicht in tienden als tekst, zoals 91,1 */
@@ -10750,7 +10945,7 @@ static void gfx_app_venster(const char *naam)
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "ZOEK = SPOTLIGHT - MONITOR = STOPPEN",
-            "MIJN APPS = BIBLIOTHEEK - WINKEL = NIEUW",
+            "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "TAB AANVULLEN - SNEL = EIGEN COMMANDO",
             "AANDEEL/KOST: DIVIDEND EN MAANDKOSTEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
@@ -10959,6 +11154,9 @@ static void grafisch(void)
         print("praten: typ een vraag of klik een woord,\n");
         print("en typ 'grafiek' voor je gewichten als\n");
         print("staven met een rode doellijn op 85,0 kg.\n");
+        print("Klik op de datum/klok rechts boven voor\n");
+        print("het Bedieningspaneel (centrum): kleur,\n");
+        print("muziek, grapjes, stem en snel starten.\n");
         print("Klik STUDIO om een programma regel voor\n");
         print("regel te zien, met zet/$naam/herhaal.\n");
         print("Klik MIJN APPS voor je eigen programma's\n");
@@ -11010,6 +11208,10 @@ static void programma_lijst(void)
     print("programma's zoals ochtend en gezondheid.\n");
     print("Je eigen programma's bij elkaar zie je met\n");
     print("'bibliotheek' of MIJN APPS in de menubalk.\n");
+    print("Klik op de datum/klok rechts boven voor\n");
+    print("het Bedieningspaneel ('centrum'): kleur,\n");
+    print("muziek, grapjes en stem als schakelaars\n");
+    print("en programma's om meteen te starten.\n");
     print("In Alissa Studio ('studio' of STUDIO) zie je\n");
     print("een programma regel voor regel; nieuw zijn\n");
     print("variabelen (zet naam = Geert, zeg Hallo\n");
@@ -18592,6 +18794,7 @@ static int eigen_commando_ok(const char *cmd)
         "zoekprogramma", "monitor", "activiteit",
         "taakbeheer", "winkel", "appstore",
         "bibliotheek", "mijnapps", "studio",
+        "centrum", "bedieningspaneel",
         "programmawinkel", "installeer", "verwijder",
         "verwijderprogramma", "browser", "open", "veilig",
         "internet", "netwerk", "dns", "zoek", "spel",
@@ -20490,6 +20693,7 @@ static void voer_commando_uit(const char *cmd)
         print("  bibliotheek/mijnapps - je programma's als kaarten\n");
         print("  studio - programma regel voor regel, STUDIO-knop\n");
         print("  groot reken - programma groot starten\n");
+        print("  centrum - Bedieningspaneel, of klik klok\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -20791,6 +20995,30 @@ static void voer_commando_uit(const char *cmd)
             grafisch();
             gfx_start_app = 0;
             venster_zet_groot(0);
+        }
+    } else if (str_equal_ci(woord, "centrum") ||
+               str_equal_ci(woord, "bedieningspaneel")) {
+        char tweede[24];
+        eerste_woord(arg, tweede, sizeof(tweede));
+        if (str_equal_ci(tweede, "lijst")) {
+            print("Bedieningspaneel van Alissa:\n");
+            print("  kleur: ");
+            print(kleur_naam);
+            print("\n  muziek: ");
+            print(wil_muziek ? "aan" : "uit");
+            print("\n  grapjes: ");
+            print(wil_grapjes ? "aan" : "uit");
+            print("\n  stem: ");
+            print(vrouwenstem ? "vrouw" : "man");
+            print("\nKlik op de datum/klok rechts boven\n");
+            print("in het grafische bureaublad, of typ\n");
+            print("'centrum' voor het paneel zelf.\n");
+            print("'bewaar' zet je keuzes op schijf.\n");
+        } else {
+            gfx_centrum = 1;
+            gfx_centrum_melding[0] = '\0';
+            grafisch();
+            gfx_centrum = 0;
         }
     } else if (str_equal_ci(woord, "bibliotheek") ||
                str_equal_ci(woord, "mijnapps")) {

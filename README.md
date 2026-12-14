@@ -1155,6 +1155,26 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   programma's zelf zijn nog steeds ingebouwd of
   reeksen commando's die Alissa uitvoert, geen
   losse machinecode
+- [x] Bedieningspaneel (nieuwe reeks les 4 van 10):
+  klik op de datum/klok rechts boven in de
+  menubalk van het grafische bureaublad (of typ
+  `centrum`) en er schuift een frosted paneel
+  rechts over het bureaublad, zoals op een iMac,
+  met het echte Coldmania-logo en een
+  regenboogstrip. Kleur, muziek, grapjes en stem
+  zijn schakelaars: klikken klapt ze om (kleur
+  gaat naar de volgende). Dat zijn dezelfde
+  instellingen als in de setup, dus `bewaar`
+  neemt ze mee op schijf en na herstart staan ze
+  er nog. Bovenaan zie je hoeveel programma's er
+  draaien en hoeveel eigen programma's je hebt.
+  Onderaan start je met een klik meteen Reken,
+  Taken, Kalender of Alissa. Esc of buiten het
+  paneel klikken sluit het weer. In tekst toont
+  `centrum lijst` je keuzes. Eerlijk: de
+  programma's zelf zijn nog steeds ingebouwd of
+  reeksen commando's die Alissa uitvoert, geen
+  losse machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
