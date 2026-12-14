@@ -371,14 +371,28 @@ Na de setup begroet Alissa je:
   `herinnering wis` wist alles. In de Alissa-chat kent
   ze ook "herinneringen", en het dag- en weekoverzicht
   tonen ze mee.
+- `stappen 6500` — het aantal stappen van vandaag
+  noteren (`6.500` met punt kan ook). Een oude dag
+  kan met datum erbij, bijvoorbeeld
+  `stappen 7200 13-12-2026`; dezelfde dag opnieuw
+  noteren werkt het dagtotaal bij en de lijst blijft
+  op datum gesorteerd, tot 60 dagen. Een datum in
+  de toekomst en meer dan 60.000 stappen weigert
+  Alissa netjes.
+- `stappen` (of `stap`) — je laatste 7 dagen met
+  balkje tegen het dagdoel van 8.000 stappen, het
+  totaal van vandaag en het gemiddelde van de
+  laatste 7 dagen. `stappen wis` wist alles. In de
+  Alissa-chat kent ze ook "stappen", en het dag- en
+  weekoverzicht tonen het mee.
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
   slaap, bloeddruk, routine, planten, sport,
-  aquarium, herinneringen, taken,
+  stappen, aquarium, herinneringen, taken,
   agenda, boodschappen en je notitie.
 - `week` (of `weekoverzicht`) — de laatste 7 dagen
   naast elkaar: calorieen per dag met balkje, gewicht,
-  slaap, bloeddruk, sport en aquarium als er die
+  slaap, bloeddruk, sport, stappen en aquarium als er die
   dag iets
   genoteerd was, gemiddelden, gewichtsverschil
   over de week en je herinneringen tot en met
@@ -713,7 +727,7 @@ Na de setup begroet Alissa je:
   je calorieen, je waterdagen, je slaapdagen, je
   bloeddrukmetingen, je routine van vandaag, je
   plantendagen, je sport, je aquariummetingen, je
-  herinneringen en je tekening uit de
+  herinneringen, je stappendagen en je tekening uit de
   Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
@@ -863,6 +877,13 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   vandaag/morgen/te laat, `herinnering klaar 1`
   haalt er een weg, dag- en weekoverzicht tonen
   ze mee en `bewaar` zet ze op schijf
+- [x] Stappen bijhouden (nieuwe reeks les 9 van 20):
+  `stappen 6500` noteert het dagtotaal (oude dag
+  met datum erbij kan ook, dezelfde dag werkt bij),
+  `stappen` toont de laatste dagen met balkje
+  tegen het dagdoel van 8.000 en het weekgemiddelde,
+  dag- en weekoverzicht tonen het mee en `bewaar`
+  zet het op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

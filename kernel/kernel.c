@@ -25,7 +25,7 @@
  *             week, weekoverzicht, water, drink, slaap,
  *             bloeddruk, druk, routine, plant, planten,
  *             sport, roei, aquarium, aqua,
- *             herinnering, herinneringen,
+ *             herinnering, herinneringen, stappen, stap,
  *             wis, hallo, grap
  */
 
@@ -2830,6 +2830,252 @@ static void herinnering(const char *arg)
     print("ze op schijf.\n");
 }
 
+/* --- Stappen bijhouden (nieuwe reeks, les 9 van 20) ---
+ * 'stappen 6500' noteert het totaal van vandaag
+ * (6.500 met punt kan ook); een oude dag kan met
+ * datum erbij, zoals 'stappen 7200 13-12-2026'.
+ * Dezelfde dag opnieuw noteren werkt het totaal bij.
+ * 'stappen' toont de laatste dagen met balkje tegen
+ * het dagdoel van 8.000 stappen en het gemiddelde
+ * van de laatste 7 dagen. 'stappen wis' wist alles.
+ * 'bewaar' zet het mee op schijf. */
+#define MAX_STAPPEN 60
+#define STAPPEN_DOEL 8000       /* stappen per dag */
+static int stappen_aantallen[MAX_STAPPEN];
+static char stappen_datums[MAX_STAPPEN][12];
+static int aantal_stappendagen = 0;
+
+static int stappen_op_datum(const char *datum)
+{
+    for (int i = 0; i < aantal_stappendagen; i++)
+        if (str_equal_ci(stappen_datums[i], datum))
+            return stappen_aantallen[i];
+    return 0;
+}
+
+static int stappen_vandaag(void)
+{
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    return stappen_op_datum(vandaag);
+}
+
+/* Totaal en aantal genoteerde dagen in laatste 7 dagen */
+static void stappen_week(int *totaal, int *dagen,
+                         int *doeldagen)
+{
+    *totaal = 0;
+    *dagen = 0;
+    *doeldagen = 0;
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    if (!datum_sleutel(vandaag))
+        return;
+    int nu = planten_dagnummer(vandaag);
+    for (int i = 0; i < aantal_stappendagen; i++) {
+        int geleden = nu - planten_dagnummer(stappen_datums[i]);
+        if (geleden >= 0 && geleden < 7) {
+            *totaal += stappen_aantallen[i];
+            (*dagen)++;
+            if (stappen_aantallen[i] >= STAPPEN_DOEL)
+                (*doeldagen)++;
+        }
+    }
+}
+
+static void stappen_lijst(void)
+{
+    if (!aantal_stappendagen) {
+        print("Nog geen stappen genoteerd, ");
+        print(gebruikersnaam);
+        print(".\nNoteer met: stappen 6500\n");
+        print("Oude dag kan ook: stappen 7200 "
+              "13-12-2026\n");
+        return;
+    }
+    int begin = aantal_stappendagen > 7 ?
+                aantal_stappendagen - 7 : 0;
+    print("Je stappen (doel ");
+    print_number(STAPPEN_DOEL);
+    print(" per dag):\n");
+    for (int i = begin; i < aantal_stappendagen; i++) {
+        print("  ");
+        print(stappen_datums[i]);
+        print("  ");
+        print_number(stappen_aantallen[i]);
+        print(" stappen ");
+        int balk = stappen_aantallen[i] / 400;
+        if (balk > 20) balk = 20;
+        for (int b = 0; b < 20; b++)
+            put_char(b < balk ? '#' : '.');
+        if (stappen_aantallen[i] >= STAPPEN_DOEL)
+            print(" doel!");
+        put_char('\n');
+    }
+    int vandaag = stappen_vandaag();
+    print("Vandaag: ");
+    print_number(vandaag);
+    print(" van ");
+    print_number(STAPPEN_DOEL);
+    print(" stappen");
+    if (vandaag >= STAPPEN_DOEL)
+        print(" (doel bereikt!). Knap, ");
+    else {
+        print(" (nog ");
+        print_number(STAPPEN_DOEL - vandaag);
+        print(" te gaan). Ge kunt dat, ");
+    }
+    print(gebruikersnaam);
+    print("!\n");
+    int totaal, dagen, doeldagen;
+    stappen_week(&totaal, &dagen, &doeldagen);
+    if (dagen > 0) {
+        print("Laatste 7 dagen: gemiddeld ");
+        print_number(totaal / dagen);
+        print(" stappen per genoteerde dag, ");
+        print_number(doeldagen);
+        print(doeldagen == 1 ? " dag" : " dagen");
+        print(" op doel.\n");
+    }
+    print("Noteer met: stappen 6500\n");
+}
+
+/* Noteer een dagtotaal; dezelfde dag werkt bij en de
+ * lijst blijft op datum gesorteerd. */
+static void stappen_noteer(int aantal, const char *datum)
+{
+    for (int i = 0; i < aantal_stappendagen; i++) {
+        if (str_equal_ci(stappen_datums[i], datum)) {
+            stappen_aantallen[i] = aantal;
+            return;
+        }
+    }
+    if (aantal_stappendagen >= MAX_STAPPEN) {
+        for (int i = 1; i < aantal_stappendagen; i++) {
+            stappen_aantallen[i - 1] = stappen_aantallen[i];
+            kopieer_tekst(stappen_datums[i - 1],
+                          stappen_datums[i],
+                          sizeof(stappen_datums[0]));
+        }
+        aantal_stappendagen--;
+    }
+    int sleutel = datum_sleutel(datum);
+    int plek = aantal_stappendagen;
+    while (plek > 0 &&
+           datum_sleutel(stappen_datums[plek - 1]) > sleutel) {
+        stappen_aantallen[plek] = stappen_aantallen[plek - 1];
+        kopieer_tekst(stappen_datums[plek],
+                      stappen_datums[plek - 1],
+                      sizeof(stappen_datums[0]));
+        plek--;
+    }
+    stappen_aantallen[plek] = aantal;
+    kopieer_tekst(stappen_datums[plek], datum,
+                  sizeof(stappen_datums[0]));
+    aantal_stappendagen++;
+}
+
+static void stappen(const char *arg)
+{
+    if (!arg || !*arg) {
+        stappen_lijst();
+        return;
+    }
+    if (str_equal_ci(arg, "wis")) {
+        aantal_stappendagen = 0;
+        print("Alle stappen gewist.\n");
+        return;
+    }
+    /* Eerst het aantal; een punt als duizendtalscheiding
+     * mag, zoals 6.500. */
+    const char *p = arg;
+    int aantal = 0, cijfers = 0;
+    while ((*p >= '0' && *p <= '9') ||
+           (*p == '.' && cijfers &&
+            p[1] >= '0' && p[1] <= '9')) {
+        if (*p != '.') {
+            aantal = aantal * 10 + (*p - '0');
+            cijfers++;
+        }
+        p++;
+    }
+    if (!cijfers || aantal < 1 || aantal > 60000 ||
+        (*p && *p != ' ')) {
+        print("Zo noteer je stappen: stappen 6500\n");
+        print("Oude dag kan ook: stappen 7200 "
+              "13-12-2026\n");
+        print("Typ 'stappen' voor de lijst.\n");
+        return;
+    }
+    while (*p == ' ')
+        p++;
+    char datum[12];
+    vandaag_datum(datum);
+    if (*p) {
+        char woord[16];
+        int i = 0;
+        while (p[i] && p[i] != ' ' && i < 15) {
+            woord[i] = p[i] == '/' ? '-' : p[i];
+            i++;
+        }
+        woord[i] = '\0';
+        if ((p[i] && p[i] != ' ') || !datum_sleutel(woord)) {
+            print("Zo noteer je stappen: stappen 6500\n");
+            print("Oude dag kan ook: stappen 7200 "
+                  "13-12-2026\n");
+            return;
+        }
+        int sleutel = datum_sleutel(woord);
+        int dag = sleutel % 100;
+        int maand = (sleutel / 100) % 100;
+        int jaar = sleutel / 10000;
+        datum[0] = (char)('0' + dag / 10);
+        datum[1] = (char)('0' + dag % 10);
+        datum[2] = '-';
+        datum[3] = (char)('0' + maand / 10);
+        datum[4] = (char)('0' + maand % 10);
+        datum[5] = '-';
+        datum[6] = (char)('0' + (jaar / 1000) % 10);
+        datum[7] = (char)('0' + (jaar / 100) % 10);
+        datum[8] = (char)('0' + (jaar / 10) % 10);
+        datum[9] = (char)('0' + jaar % 10);
+        datum[10] = '\0';
+        p += i;
+        while (*p == ' ')
+            p++;
+        if (*p) {
+            print("Zo noteer je stappen: stappen 6500\n");
+            return;
+        }
+    }
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    if (datum_sleutel(datum) > datum_sleutel(vandaag)) {
+        print("Die datum ligt in de toekomst, ");
+        print(gebruikersnaam);
+        print(". Dat kan ik nog niet noteren.\n");
+        return;
+    }
+    stappen_noteer(aantal, datum);
+    print("Genoteerd, ");
+    print(gebruikersnaam);
+    print(": ");
+    print_number(aantal);
+    print(" stappen op ");
+    print(datum);
+    if (aantal >= STAPPEN_DOEL)
+        print(" (dagdoel bereikt!)");
+    else {
+        print(" (nog ");
+        print_number(STAPPEN_DOEL - aantal);
+        print(" tot je doel van ");
+        print_number(STAPPEN_DOEL);
+        print(")");
+    }
+    print(".\nTyp 'stappen' voor de lijst, 'bewaar' zet "
+          "het\nop schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -3547,6 +3793,24 @@ static void dagoverzicht(void)
         print("nog niet genoteerd (sport 20 roeien)");
     }
     put_char('\n');
+    print("  Stappen: ");
+    if (aantal_stappendagen > 0) {
+        int st = stappen_vandaag();
+        print_number(st);
+        print(" van ");
+        print_number(STAPPEN_DOEL);
+        print(" vandaag");
+        if (st >= STAPPEN_DOEL)
+            print(" (doel bereikt!)");
+        else {
+            print(" (nog ");
+            print_number(STAPPEN_DOEL - st);
+            print(" te gaan)");
+        }
+    } else {
+        print("nog niet genoteerd (stappen 6500)");
+    }
+    put_char('\n');
     print("  Aquarium: ");
     if (aantal_aquarium > 0) {
         print_graden(aquarium_tienden[aantal_aquarium - 1]);
@@ -3669,6 +3933,8 @@ static void weekoverzicht(void)
     int totaal_slaap = 0, slaap_dagen = 0;
     int bd_tb = 0, bd_to = 0, bd_tp = 0, bd_n = 0, bd_np = 0;
     int aqua_totaal = 0, aqua_n = 0;
+    int stappen_totaal = 0, stappen_dagen = 0;
+    int stappen_doeldagen = 0;
     for (int i = 0; i < 7; i++) {
         char datum[12];
         datum[0] = (char)('0' + dag[i] / 10);
@@ -3743,6 +4009,15 @@ static void weekoverzicht(void)
             print("  sport ");
             print_number(sport_dag);
             print(" min");
+        }
+        int stappen_dag = stappen_op_datum(datum);
+        if (stappen_dag > 0) {
+            print("  stappen ");
+            print_number(stappen_dag);
+            stappen_totaal += stappen_dag;
+            stappen_dagen++;
+            if (stappen_dag >= STAPPEN_DOEL)
+                stappen_doeldagen++;
         }
         int aqua_dag = -1;
         for (int k = 0; k < aantal_aquarium; k++)
@@ -3833,6 +4108,16 @@ static void weekoverzicht(void)
         print_number(aqua_n);
         print(aqua_n == 1 ? " meting, richtlijn rond 23,0).\n"
                           : " metingen, richtlijn rond 23,0).\n");
+    }
+    if (stappen_dagen > 0) {
+        print("Stappen deze week: gemiddeld ");
+        print_number(stappen_totaal / stappen_dagen);
+        print(" per genoteerde dag (doel ");
+        print_number(STAPPEN_DOEL);
+        print("), ");
+        print_number(stappen_doeldagen);
+        print(stappen_doeldagen == 1 ? " dag" : " dagen");
+        print(" op doel.\n");
     }
     int herinneringen_week = herinnering_week_aantal();
     if (herinneringen_week > 0) {
@@ -5386,6 +5671,22 @@ static void gfx_chat_vraag_stel(const char *vraag)
             else
                 n = voeg_toe(a, n, ".");
         }
+    } else if (gfx_bevat_ci(vraag, "stappen") ||
+               gfx_bevat_ci(vraag, "wandelen")) {
+        int st = stappen_vandaag();
+        n = voeg_toe(a, n, "Vandaag ");
+        n = voeg_getal_toe(a, n, st);
+        n = voeg_toe(a, n, " van ");
+        n = voeg_getal_toe(a, n, STAPPEN_DOEL);
+        n = voeg_toe(a, n, " stappen");
+        if (st >= STAPPEN_DOEL)
+            n = voeg_toe(a, n, ". Dagdoel bereikt, knap!");
+        else {
+            n = voeg_toe(a, n, ", nog ");
+            n = voeg_getal_toe(a, n, STAPPEN_DOEL - st);
+            n = voeg_toe(a, n, " te gaan. Typ stappen 6500 "
+                               "in tekst om te noteren.");
+        }
     } else if (gfx_bevat_ci(vraag, "sport") ||
                gfx_bevat_ci(vraag, "roei") ||
                gfx_bevat_ci(vraag, "beweging")) {
@@ -5501,7 +5802,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, "
-                           "herinneringen, vandaag, week, water, slaap, routine, planten, sport, taken, agenda, gewicht, calorieen of een grap.");
+                           "herinneringen, vandaag, week, water, slaap, routine, planten, sport, stappen, taken, agenda, gewicht, calorieen of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -7245,7 +7546,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "TRACKERS + HERINNERING: VIA TEKST",
+            "TRACKERS, HERINNERING, STAPPEN: TEKST",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -15150,6 +15451,27 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("herinnering", waarde);
     }
+    /* Nieuwe reeks les 9: ook de stappen mee op
+     * schijf, als aantal|datum, bijvoorbeeld
+     * stappen=6500|14-12-2026. */
+    for (int i = 0; i < aantal_stappendagen; i++) {
+        char waarde[24];
+        int n = 0;
+        int v = stappen_aantallen[i];
+        char omgekeerd[8];
+        int m = 0;
+        while (v > 0) {
+            omgekeerd[m++] = (char)('0' + v % 10);
+            v /= 10;
+        }
+        while (m > 0)
+            waarde[n++] = omgekeerd[--m];
+        waarde[n++] = '|';
+        for (int j = 0; stappen_datums[i][j] && n < 22; j++)
+            waarde[n++] = stappen_datums[i][j];
+        waarde[n] = '\0';
+        opslag_regel("stappen", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -15255,6 +15577,7 @@ static int opslag_laden(void)
     aantal_sport = 0;               /* nieuwe reeks les 6 */
     aantal_aquarium = 0;            /* nieuwe reeks les 7 */
     aantal_herinneringen = 0;       /* nieuwe reeks les 8 */
+    aantal_stappendagen = 0;        /* nieuwe reeks les 9 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -15512,6 +15835,24 @@ static int opslag_laden(void)
                     sizeof(herinnering_teksten[0]));
                 aantal_herinneringen++;
             }
+        } else if (opslag_begint(regel, "stappen") &&
+                   aantal_stappendagen < MAX_STAPPEN) {
+            /* aantal|datum */
+            int v = 0, cijfers = 0;
+            const char *p = waarde;
+            while (*p >= '0' && *p <= '9') {
+                v = v * 10 + (*p - '0');
+                p++;
+                cijfers++;
+            }
+            if (cijfers && v >= 1 && v <= 60000 &&
+                *p == '|' && datum_sleutel(p + 1)) {
+                stappen_aantallen[aantal_stappendagen] = v;
+                kopieer_tekst(
+                    stappen_datums[aantal_stappendagen],
+                    p + 1, sizeof(stappen_datums[0]));
+                aantal_stappendagen++;
+            }
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -15644,6 +15985,12 @@ static void bewaar(void)
         print(aantal_herinneringen == 1 ? " herinnering"
                                         : " herinneringen");
     }
+    if (aantal_stappendagen > 0) {
+        print(", ");
+        print_number(aantal_stappendagen);
+        print(aantal_stappendagen == 1 ? " stappendag"
+                                       : " stappendagen");
+    }
     if (routine_gedaan) {
         print(", je routine (");
         print_number(routine_klaar_aantal());
@@ -15690,6 +16037,7 @@ static void voer_commando_uit(const char *cmd)
         print("  aquarium 23,1 - noteer, aquarium - lijst\n");
         print("  herinnering morgen <tekst> - zet klaar\n");
         print("  herinneringen - lijst, herinnering klaar 1\n");
+        print("  stappen 6500 - noteer, stappen - lijst+doel\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -15790,6 +16138,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "herinnering") ||
                str_equal_ci(woord, "herinneringen")) {
         herinnering(arg);
+    } else if (str_equal_ci(woord, "stappen") ||
+               str_equal_ci(woord, "stap")) {
+        stappen(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();
