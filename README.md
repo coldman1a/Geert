@@ -84,6 +84,19 @@ Na het Hallo-scherm druk je op Enter. De assistent begroet je:
   en nog eens om te stoppen
 - `steen-papier-schaar` — spel tegen de computer
 - `compliment` — de assistent geeft je een compliment
+- `bureaublad` — bureaublad met kaarten: klok, datum,
+  kalender-mini, taken, notitie, agenda en boodschappen;
+  druk op een toets om terug te gaan
+- `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
+  zet een afspraak in je agenda (tijdens de sessie)
+- `koop melk` — iets op de boodschappenlijst zetten
+- `boodschappen` — je boodschappenlijst tonen
+- `gekocht 1` — boodschap afvinken
+- `slot 1234` — scherm vergrendelen met een zelfgekozen
+  code; daarna moet je de code intypen om te ontgrendelen.
+  `slot` alleen vergrendelt opnieuw, `slot wis` haalt het
+  slot weg. Dit is speelgoed-beveiliging tijdens de sessie,
+  geen echte beveiliging; na herstart is de code weg.
 - `herstart` — computer opnieuw opstarten
 - `wis` — scherm leegmaken
 - `hallo` — zeg hallo tegen de assistent

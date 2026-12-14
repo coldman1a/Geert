@@ -6,7 +6,8 @@
  *             notitie, taak, taken, klaar, weer, muziek, herstart,
  *             kalender, timer, tekening, dobbelsteen, munt,
  *             klok, stopwatch, steen-papier-schaar, compliment,
- *             wis, hallo, grap
+ *             bureaublad, agenda, koop, boodschappen, gekocht,
+ *             slot, wachtwoord, wis, hallo, grap
  */
 
 typedef unsigned char  u8;
@@ -1142,6 +1143,430 @@ static void compliment(void)
     put_char('\n');
 }
 
+/* --- Les 6: bureaublad, agenda, boodschappen, slot --- */
+
+#define MAX_AGENDA 8
+static char agenda_lijst[MAX_AGENDA][48];
+static int aantal_agenda = 0;
+
+#define MAX_BOODSCHAPPEN 10
+static char boodschappen_lijst[MAX_BOODSCHAPPEN][48];
+static int boodschappen_gekocht[MAX_BOODSCHAPPEN];
+static int aantal_boodschappen = 0;
+
+static void agenda(const char *arg)
+{
+    if (arg && *arg) {
+        if (aantal_agenda >= MAX_AGENDA) {
+            print("Je agenda is vol (");
+            print_number(MAX_AGENDA);
+            print(" afspraken).\n");
+            return;
+        }
+        kopieer_tekst(agenda_lijst[aantal_agenda], arg,
+                      sizeof(agenda_lijst[aantal_agenda]));
+        aantal_agenda++;
+        print("In je agenda gezet, ");
+        print(gebruikersnaam);
+        print(": ");
+        print(agenda_lijst[aantal_agenda - 1]);
+        put_char('\n');
+        return;
+    }
+    if (aantal_agenda == 0) {
+        print("Je agenda is leeg, ");
+        print(gebruikersnaam);
+        print(".\nVoeg een afspraak toe met: agenda <tekst>\n");
+        print("Bijvoorbeeld: agenda tandarts om 10 uur\n");
+        return;
+    }
+    print("Je agenda:\n");
+    for (int i = 0; i < aantal_agenda; i++) {
+        print("  ");
+        print_number(i + 1);
+        print(". ");
+        print(agenda_lijst[i]);
+        put_char('\n');
+    }
+}
+
+static void koop(const char *arg)
+{
+    char buf[48];
+    if (!arg || !*arg) {
+        print("Wat moet er op de boodschappenlijst? ");
+        lees_regel(buf, sizeof(buf));
+        arg = buf;
+    }
+    if (!*arg) {
+        print("Niets ingevuld.\n");
+        return;
+    }
+    if (aantal_boodschappen >= MAX_BOODSCHAPPEN) {
+        print("Je boodschappenlijst is vol (");
+        print_number(MAX_BOODSCHAPPEN);
+        print(" dingen).\n");
+        return;
+    }
+    kopieer_tekst(boodschappen_lijst[aantal_boodschappen], arg,
+                  sizeof(boodschappen_lijst[aantal_boodschappen]));
+    boodschappen_gekocht[aantal_boodschappen] = 0;
+    aantal_boodschappen++;
+    print("Op de lijst gezet: ");
+    print(boodschappen_lijst[aantal_boodschappen - 1]);
+    put_char('\n');
+}
+
+static void boodschappen(void)
+{
+    if (aantal_boodschappen == 0) {
+        print("Je boodschappenlijst is leeg, ");
+        print(gebruikersnaam);
+        print(".\nZet er iets op met: koop <ding>\n");
+        print("Bijvoorbeeld: koop melk\n");
+        return;
+    }
+    print("Boodschappen:\n");
+    for (int i = 0; i < aantal_boodschappen; i++) {
+        print("  ");
+        print_number(i + 1);
+        print(boodschappen_gekocht[i] ? ". [x] " : ". [ ] ");
+        print(boodschappen_lijst[i]);
+        put_char('\n');
+    }
+    print("Afvinken kan met: gekocht <nummer>\n");
+}
+
+static void gekocht(const char *arg)
+{
+    const char *p = arg;
+    int nummer;
+    if (!arg || !lees_getal(&p, &nummer) ||
+        nummer < 1 || nummer > aantal_boodschappen) {
+        print("Wat heb je gekocht? Bijvoorbeeld: gekocht 1\n");
+        if (aantal_boodschappen > 0)
+            print("Typ 'boodschappen' om de nummers te zien.\n");
+        return;
+    }
+    if (boodschappen_gekocht[nummer - 1]) {
+        print("Dat was al afgevinkt: ");
+        print(boodschappen_lijst[nummer - 1]);
+        put_char('\n');
+        return;
+    }
+    boodschappen_gekocht[nummer - 1] = 1;
+    print("Afgevinkt: ");
+    print(boodschappen_lijst[nummer - 1]);
+    print(". Goed bezig, ");
+    print(gebruikersnaam);
+    print("!\n");
+}
+
+/* --- Slot: simpele vergrendeling tijdens de sessie ---
+ * Let op: dit is speelgoed-beveiliging, geen echte beveiliging.
+ * De code staat alleen in het geheugen en is weg na herstart. */
+static char slot_code[32];
+static int heeft_slot = 0;
+
+static int str_equal(const char *a, const char *b)
+{
+    int i = 0;
+    while (a[i] && b[i]) {
+        if (a[i] != b[i])
+            return 0;
+        i++;
+    }
+    return a[i] == b[i];
+}
+
+/* Lees een regel, maar toon sterretjes in plaats van de tekens */
+static void lees_regel_verborgen(char *buf, int max)
+{
+    int lengte = 0;
+    for (;;) {
+        char c = keyboard_read();
+        if (c == '\n') {
+            put_char('\n');
+            break;
+        } else if (c == '\b') {
+            if (lengte > 0) {
+                lengte--;
+                put_char('\b');
+            }
+        } else if (c >= ' ' && c < 127 && lengte < max - 1) {
+            buf[lengte++] = c;
+            put_char('*');
+        }
+    }
+    buf[lengte] = '\0';
+}
+
+static void vergrendel(void)
+{
+    for (;;) {
+        char poging[32];
+        clear_screen();
+        print_centered(8, "Vergrendeld", attr_text);
+        print_centered(10, "Voer je code in om te ontgrendelen",
+                       attr_soft);
+        cursor_x = 34;
+        cursor_y = 12;
+        print("Code: ");
+        lees_regel_verborgen(poging, sizeof(poging));
+        if (str_equal(poging, slot_code))
+            break;
+        print_centered(14, "Foute code, probeer opnieuw.", attr_soft);
+        speaker_noot(220, 200);
+        wacht_ms(800);
+    }
+    clear_screen();
+    print("Welkom terug, ");
+    print(gebruikersnaam);
+    print("! Ontgrendeld.\n");
+}
+
+static void slot(const char *arg)
+{
+    char buf[32];
+    if (arg && *arg && str_equal_ci(arg, "wis")) {
+        if (!heeft_slot) {
+            print("Er staat nog geen slot op.\n");
+            return;
+        }
+        heeft_slot = 0;
+        slot_code[0] = '\0';
+        print("Slot verwijderd.\n");
+        return;
+    }
+    if (arg && *arg) {
+        kopieer_tekst(slot_code, arg, sizeof(slot_code));
+        heeft_slot = 1;
+        print("Slot ingesteld. Ik vergrendel nu, ");
+        print(gebruikersnaam);
+        print("...\n");
+        wacht_ms(600);
+        vergrendel();
+        return;
+    }
+    if (heeft_slot) {
+        vergrendel();
+        return;
+    }
+    print("Kies een code voor het slot: ");
+    lees_regel_verborgen(buf, sizeof(buf));
+    if (!*buf) {
+        print("Geen code ingevuld, geen slot gezet.\n");
+        return;
+    }
+    kopieer_tekst(slot_code, buf, sizeof(slot_code));
+    heeft_slot = 1;
+    print("Slot ingesteld. Ik vergrendel nu...\n");
+    wacht_ms(600);
+    vergrendel();
+}
+
+/* --- Bureaublad: kaarten in tekstmodus --- */
+
+static void print_at(int x, int y, const char *s, u8 attr)
+{
+    for (int i = 0; s[i]; i++)
+        put_at(x + i, y, s[i], attr);
+}
+
+/* Print hoogstens max tekens, zodat tekst in de kaart blijft */
+static void print_at_max(int x, int y, const char *s, int max, u8 attr)
+{
+    for (int i = 0; s[i] && i < max; i++)
+        put_at(x + i, y, s[i], attr);
+}
+
+static int voeg_toe(char *buf, int n, const char *s)
+{
+    while (*s)
+        buf[n++] = *s++;
+    buf[n] = '\0';
+    return n;
+}
+
+static int voeg_getal_toe(char *buf, int n, int waarde)
+{
+    char tmp[12];
+    int i = 0;
+    if (waarde == 0) {
+        buf[n++] = '0';
+        buf[n] = '\0';
+        return n;
+    }
+    if (waarde < 0) {
+        buf[n++] = '-';
+        waarde = -waarde;
+    }
+    while (waarde > 0) {
+        tmp[i++] = (char)('0' + waarde % 10);
+        waarde /= 10;
+    }
+    while (i > 0)
+        buf[n++] = tmp[--i];
+    buf[n] = '\0';
+    return n;
+}
+
+static int voeg_twee_toe(char *buf, int n, int waarde)
+{
+    buf[n++] = (char)('0' + (waarde / 10) % 10);
+    buf[n++] = (char)('0' + waarde % 10);
+    buf[n] = '\0';
+    return n;
+}
+
+/* Kaart met rand tekenen; titel komt op de eerste regel erin */
+static void teken_kaart(int x, int y, int breedte, int hoogte,
+                        const char *titel)
+{
+    for (int rij = 0; rij < hoogte; rij++)
+        for (int kol = 0; kol < breedte; kol++)
+            put_at(x + kol, y + rij, ' ', attr_text);
+    put_at(x, y, (char)0xda, attr_soft);                 /* hoek linksboven */
+    put_at(x + breedte - 1, y, (char)0xbf, attr_soft);   /* rechtsboven */
+    put_at(x, y + hoogte - 1, (char)0xc0, attr_soft);    /* linksonder */
+    put_at(x + breedte - 1, y + hoogte - 1, (char)0xd9, attr_soft);
+    for (int kol = 1; kol < breedte - 1; kol++) {
+        put_at(x + kol, y, (char)0xc4, attr_soft);
+        put_at(x + kol, y + hoogte - 1, (char)0xc4, attr_soft);
+    }
+    for (int rij = 1; rij < hoogte - 1; rij++) {
+        put_at(x, y + rij, (char)0xb3, attr_soft);
+        put_at(x + breedte - 1, y + rij, (char)0xb3, attr_soft);
+    }
+    print_at(x + 2, y + 1, titel, attr_text);
+}
+
+static void bureaublad(void)
+{
+    static const int dagen_per_maand[] = {
+        31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+    };
+    struct rtc t;
+    rtc_lees(&t);
+    clear_screen();
+
+    /* Kop: Hallo <naam> + datum */
+    char regel[64];
+    int n = voeg_toe(regel, 0, "Hallo ");
+    n = voeg_toe(regel, n, gebruikersnaam);
+    print_centered(1, regel, attr_text);
+    if (t.month >= 1 && t.month <= 12) {
+        n = voeg_toe(regel, 0, weekdagen[weekdag(t.year, t.month, t.day)]);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_getal_toe(regel, n, t.day);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_toe(regel, n, maanden[t.month - 1]);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_getal_toe(regel, n, t.year);
+        print_centered(2, regel, attr_soft);
+    }
+
+    /* Linkerkolom: klok, taken, notitie */
+    teken_kaart(2, 4, 36, 5, "Klok");
+    n = voeg_twee_toe(regel, 0, t.hour);
+    n = voeg_toe(regel, n, ":");
+    n = voeg_twee_toe(regel, n, t.min);
+    n = voeg_toe(regel, n, ":");
+    n = voeg_twee_toe(regel, n, t.sec);
+    print_at(2 + (36 - str_len(regel)) / 2, 6, regel, attr_text);
+    n = voeg_twee_toe(regel, 0, t.day);
+    n = voeg_toe(regel, n, "/");
+    n = voeg_twee_toe(regel, n, t.month);
+    n = voeg_toe(regel, n, "/");
+    n = voeg_getal_toe(regel, n, t.year);
+    print_at(2 + (36 - str_len(regel)) / 2, 7, regel, attr_soft);
+
+    int open_taken = 0, klaar_taken = 0;
+    const char *eerste_taak = 0;
+    for (int i = 0; i < aantal_taken; i++) {
+        if (taken_klaar[i])
+            klaar_taken++;
+        else {
+            open_taken++;
+            if (!eerste_taak)
+                eerste_taak = taken_lijst[i];
+        }
+    }
+    teken_kaart(2, 10, 36, 5, "Taken");
+    n = voeg_getal_toe(regel, 0, open_taken);
+    n = voeg_toe(regel, n, open_taken == 1 ? " taak open, " : " taken open, ");
+    n = voeg_getal_toe(regel, n, klaar_taken);
+    n = voeg_toe(regel, n, " klaar");
+    print_at(4, 12, regel, attr_soft);
+    print_at_max(4, 13, eerste_taak ? eerste_taak : "Alles klaar. Goed bezig!",
+                 32, attr_text);
+
+    teken_kaart(2, 16, 36, 5, "Notitie");
+    if (heeft_notitie) {
+        print_at_max(4, 18, notitie_tekst, 32, attr_text);
+        if (str_len(notitie_tekst) > 32)
+            print_at_max(4, 19, notitie_tekst + 32, 32, attr_text);
+    } else {
+        print_at(4, 18, "Nog geen notitie.", attr_soft);
+        print_at(4, 19, "Typ: notitie <tekst>", attr_soft);
+    }
+
+    /* Rechterkolom: kalender-mini, agenda en boodschappen */
+    teken_kaart(42, 4, 36, 11, "Kalender");
+    if (t.month >= 1 && t.month <= 12) {
+        int dagen = dagen_per_maand[t.month - 1];
+        if (t.month == 2 && schrikkeljaar(t.year))
+            dagen = 29;
+        n = voeg_toe(regel, 0, maanden[t.month - 1]);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_getal_toe(regel, n, t.year);
+        print_at(44, 6, regel, attr_soft);
+        print_at(44, 7, "ma di wo do vr za zo", attr_soft);
+        int kolom = (weekdag(t.year, t.month, 1) + 6) % 7;
+        int rij = 8;
+        for (int dag = 1; dag <= dagen; dag++) {
+            int x = 44 + kolom * 3;
+            if (dag == t.day) {
+                put_at(x, rij, '[', attr_text);
+                put_at(x + 1, rij, (char)('0' + dag / 10), attr_text);
+                put_at(x + 2, rij, (char)('0' + dag % 10), attr_text);
+            } else {
+                if (dag >= 10)
+                    put_at(x + 1, rij, (char)('0' + dag / 10), attr_soft);
+                put_at(x + 2, rij, (char)('0' + dag % 10), attr_soft);
+            }
+            kolom++;
+            if (kolom == 7) {
+                kolom = 0;
+                rij++;
+            }
+        }
+    }
+
+    int open_boodschappen = 0;
+    for (int i = 0; i < aantal_boodschappen; i++)
+        if (!boodschappen_gekocht[i])
+            open_boodschappen++;
+    teken_kaart(42, 16, 36, 5, "Agenda en boodschappen");
+    n = voeg_getal_toe(regel, 0, aantal_agenda);
+    n = voeg_toe(regel, n, aantal_agenda == 1 ? " afspraak, "
+                                               : " afspraken, ");
+    n = voeg_getal_toe(regel, n, open_boodschappen);
+    n = voeg_toe(regel, n, " boodschappen open");
+    print_at_max(44, 18, regel, 32, attr_soft);
+    if (aantal_agenda > 0)
+        print_at_max(44, 19, agenda_lijst[0], 32, attr_text);
+    else
+        print_at(44, 19, "Agenda is leeg.", attr_soft);
+
+    print_centered(22, "Druk op een toets om terug te gaan", attr_soft);
+    wacht_op_toets();
+    clear_screen();
+    print("Terug bij je assistent, ");
+    print(gebruikersnaam);
+    print(". Waarmee kan ik helpen?\n");
+}
+
 static int grap_index = 0;
 static const char *grappen[] = {
     "Waarom kunnen computers niet zwemmen? Ze zinken als een baksteen... euh, als een harde schijf.\n",
@@ -1168,33 +1593,17 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  help   - deze lijst\n");
-        print("  over   - info over Geert\n");
-        print("  tijd   - hoe laat het is\n");
-        print("  datum  - welke dag het vandaag is\n");
-        print("  reken  - rekenmachine, bijv. reken 5+3\n");
-        print("  kleur  - schermkleur, bijv. kleur groen\n");
-        print("  naam   - vertel mij je naam\n");
-        print("  spel   - raad het getal van 1 tot 10\n");
-        print("  notitie- notitie bewaren/lezen, bijv. notitie melk kopen\n");
-        print("  taak   - taak toevoegen, bijv. taak brood bakken\n");
-        print("  taken  - je takenlijst tonen\n");
-        print("  klaar  - taak afvinken, bijv. klaar 1\n");
-        print("  weer   - het weer vragen\n");
-        print("  muziek - ik speel een liedje\n");
-        print("  kalender - maandkalender met vandaag\n");
-        print("  timer  - aftellen, bijv. timer 10\n");
-        print("  tekening - ik teken iets, bijv. tekening hart\n");
-        print("  dobbelsteen - gooi een dobbelsteen\n");
-        print("  munt   - kop of munt\n");
-        print("  klok   - grote klok, toets om te stoppen\n");
-        print("  stopwatch - start/stop met een toets\n");
-        print("  steen-papier-schaar - spel tegen mij\n");
-        print("  compliment - ik geef je een compliment\n");
-        print("  herstart - computer opnieuw opstarten\n");
-        print("  wis    - scherm leegmaken\n");
-        print("  hallo  - zeg hallo tegen mij\n");
-        print("  grap   - ik vertel een grap\n");
+        print("  bureaublad - kaarten met klok, kalender en meer\n");
+        print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
+        print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
+        print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
+        print("  slot <code> - vergrendelen, slot wis = slot weg\n");
+        print("  tijd, datum, klok, kalender, stopwatch, timer 10\n");
+        print("  notitie <tekst>, taak <tekst>, taken, klaar 1\n");
+        print("  reken 5+3, kleur groen, naam, weer, muziek\n");
+        print("  spel, steen-papier-schaar, dobbelsteen, munt\n");
+        print("  tekening hart, compliment, grap, hallo, over\n");
+        print("  wis - scherm leeg, herstart - opnieuw opstarten\n");
     } else if (str_equal_ci(woord, "over")) {
         print("Ik ben de assistent van Geert, het eigen\n");
         print("besturingssysteem van Geert. Vanaf nul gebouwd:\n");
@@ -1242,6 +1651,19 @@ static void voer_commando_uit(const char *cmd)
         steen_papier_schaar();
     } else if (str_equal_ci(woord, "compliment")) {
         compliment();
+    } else if (str_equal_ci(woord, "bureaublad")) {
+        bureaublad();
+    } else if (str_equal_ci(woord, "agenda")) {
+        agenda(arg);
+    } else if (str_equal_ci(woord, "koop")) {
+        koop(arg);
+    } else if (str_equal_ci(woord, "boodschappen")) {
+        boodschappen();
+    } else if (str_equal_ci(woord, "gekocht")) {
+        gekocht(arg);
+    } else if (str_equal_ci(woord, "slot") ||
+               str_equal_ci(woord, "wachtwoord")) {
+        slot(arg);
     } else if (str_equal_ci(woord, "herstart")) {
         herstart();
     } else if (str_equal_ci(woord, "wis")) {
