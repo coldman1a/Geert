@@ -38,7 +38,7 @@
  *             studio, zet, variabelen, herhaal,
  *             groot, venster, centrum,
  *             bedieningspaneel, achtergrond,
- *             als, anders, vraag
+ *             als, anders, vraag, zolang
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -555,7 +555,7 @@ static const char *const commando_namen[] = {
     "studio", "zet", "variabelen", "herhaal",
     "groot", "venster", "centrum",
     "bedieningspaneel", "achtergrond", "als",
-    "anders", "vraag", 0
+    "anders", "vraag", "zolang", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6734,6 +6734,8 @@ static const char *gfx_eigen_naam(int nth);
 static int gfx_eigen_wis(int nth);
 static const char *gfx_eigen_inhoud(int nth);
 static int gfx_studio_voorbeeld(void);
+static const char *eerste_woord(const char *arg, char *woord,
+                                int max);
 /* Programmawinkel (les 20): catalogus verderop,
  * installeren/verwijderen bij de eigen programma's. */
 static int gfx_winkel_geinstalleerd(int i);
@@ -7379,7 +7381,8 @@ static void gfx_chat_vraag_stel(const char *vraag)
                gfx_bevat_ci(vraag, "keuze") ||
                gfx_bevat_ci(vraag, "rekenen") ||
                gfx_bevat_ci(vraag, "groter") ||
-               gfx_bevat_ci(vraag, "vraag")) {
+               gfx_bevat_ci(vraag, "vraag") ||
+               gfx_bevat_ci(vraag, "zolang")) {
         n = voeg_toe(a, n, "Klik STUDIO in de "
                            "menubalk: daar zie je je "
                            "programma regel voor regel. "
@@ -7390,8 +7393,10 @@ static void gfx_chat_vraag_stel(const char *vraag)
                            "anders zeg Jammer. Rekenen "
                            "kan ook: zet score = 5 + 3 "
                            "en als $score > 5 zeg Goed. Vragen "
-                           "kan ook: vraag naam Hoe heet je? In "
-                           "tekst kan het ook: studio.");
+                           "kan ook: vraag naam Hoe heet je? "
+                           "Doorgaan kan met zolang $score < 3 "
+                           "zet score = $score + 1. In tekst "
+                           "kan het ook: studio.");
     } else if (gfx_bevat_ci(vraag, "bibliotheek") ||
                gfx_bevat_ci(vraag, "mijn apps") ||
                gfx_bevat_ci(vraag, "mijn programma")) {
@@ -9431,7 +9436,7 @@ static void gfx_bureaublad_teken(void)
                           56, 1, 0x001c5c2e);
         } else {
             gfx_tekst(320, 104,
-                      "VARIABELEN, HERHAAL, ALS, REKENEN EN VRAAG",
+                      "VARIABELEN, HERHAAL, ALS, VRAAG EN ZOLANG",
                       1, GFX_ZACHT);
         }
         /* Links: je programma's als pillen */
@@ -9498,9 +9503,28 @@ static void gfx_bureaublad_teken(void)
                         nr[m] = '\0';
                         gfx_tekst_links(252, 152 + lijn * 22,
                                         nr, 1, 0x0040c060);
+                        /* Kleur per soort regel (les 9),
+                         * zoals in echte codeprogramma's. */
+                        char eerste[24];
+                        eerste_woord(regel, eerste,
+                                     sizeof(eerste));
+                        u32 regelkleur = 0x00e8f0ff;
+                        if (str_equal_ci(eerste, "zet"))
+                            regelkleur = 0x0060b0ff;
+                        else if (str_equal_ci(eerste, "zeg"))
+                            regelkleur = 0x0060e090;
+                        else if (str_equal_ci(eerste, "herhaal"))
+                            regelkleur = 0x00ffb060;
+                        else if (str_equal_ci(eerste, "als") ||
+                                 str_equal_ci(eerste, "anders"))
+                            regelkleur = 0x00c090ff;
+                        else if (str_equal_ci(eerste, "vraag"))
+                            regelkleur = 0x00ff90c0;
+                        else if (str_equal_ci(eerste, "zolang"))
+                            regelkleur = 0x00ffe060;
                         gfx_tekst_max(282, 152 + lijn * 22,
                                       regel, 44, 1,
-                                      0x00e8f0ff);
+                                      regelkleur);
                         lijn++;
                     }
                     if (!einde)
@@ -9519,7 +9543,7 @@ static void gfx_bureaublad_teken(void)
         gfx_rond_vlak(398, 330, 162, 36, 12, GFX_ACCENT);
         gfx_tekst(479, 344, "VOORBEELD", 1, 0x00ffffff);
         gfx_tekst(320, 396,
-                  "VRAAG NAAM HOE HEET JE? - ZEG HALLO $NAAM",
+                  "ZOLANG $SCORE < 3 ZET SCORE = $SCORE + 1",
                   1, GFX_ZACHT);
         return;
     }
@@ -11055,7 +11079,7 @@ static void gfx_app_venster(const char *naam)
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "ZOEK = SPOTLIGHT - MONITOR = STOPPEN",
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
-            "STUDIO: ZET SCORE = 5+3, ALS > 5",
+            "STUDIO: ZET, ALS, VRAAG, ZOLANG",
             "AANDEEL/KOST: DIVIDEND EN MAANDKOSTEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
@@ -11268,7 +11292,8 @@ static void grafisch(void)
         print("muziek, grapjes, stem, achtergrond en\n");
         print("snel starten.\n");
         print("Klik STUDIO om een programma regel voor\n");
-        print("regel te zien, met zet/$naam/herhaal/als.\n");
+        print("regel te zien, met zet/herhaal/als/zolang\n");
+        print("in kleur per soort regel.\n");
         print("Klik MIJN APPS voor je eigen programma's\n");
         print("als kaarten, of WINKEL in de menubalk om\n");
         print("te installeren, te draaien en te verwijderen.\n");
@@ -11334,6 +11359,9 @@ static void programma_lijst(void)
     print("als $1 = ja zeg Goed; anders zeg Jammer.\n");
     print("Rekenen kan ook: zet score = 5 + 3 en\n");
     print("als $score > 5 zeg Goed; anders zeg Jammer.\n");
+    print("Vragen: vraag naam Hoe heet je?; zeg Hallo $naam\n");
+    print("Doorgaan: zet score = 0; zolang $score < 3\n");
+    print("zet score = $score + 1 (maximaal 10 keer).\n");
 }
 
 static void programma_start(const char *arg)
@@ -19233,7 +19261,8 @@ static int als_commando_ok(const char *cmd)
     return *woord && eigen_commando_ok(cmd) &&
            !str_equal_ci(woord, "als") &&
            !str_equal_ci(woord, "anders") &&
-           !str_equal_ci(woord, "herhaal");
+           !str_equal_ci(woord, "herhaal") &&
+           !str_equal_ci(woord, "zolang");
 }
 static void als_uitleg(void)
 {
@@ -19247,11 +19276,16 @@ static void als_uitleg(void)
     print("als $1 = ja zeg Goed zo; anders zeg Jammer\n");
     print("Daarna: draai keuze ja  of  draai keuze nee\n");
 }
-static void als_commando(const char *arg)
+/* Voorwaarde lezen en uitrekenen, gedeeld door
+ * 'als' (les 6) en 'zolang' (les 9):
+ *   $score < 3 <commando>
+ * Geeft 1 als het klopt, 0 als het niet klopt,
+ * -1 bij een foute regel en -2 als groter/kleiner
+ * met woorden in plaats van getallen geprobeerd
+ * wordt. Het commando erachter komt in *rest. */
+static int voorwaarde_evalueer(const char *uitgebreid,
+                               const char **rest)
 {
-    char uitgebreid[96];
-    variabele_uitbreiden(arg ? arg : "", uitgebreid,
-                         sizeof(uitgebreid));
     /* Links, teken (= > < >= <= of groter/kleiner
      * dan) en rechts eruit halen; spaties rond het
      * teken mogen, maar hoeven niet. */
@@ -19304,16 +19338,34 @@ static void als_commando(const char *arg)
     rechts[n] = '\0';
     while (*p == ' ')
         p++;
-    const char *rest = p;
-    if (!*links || !*rechts || !als_commando_ok(rest)) {
-        als_laatste = -1;
-        als_uitleg();
-        return;
-    }
+    *rest = p;
+    if (!*links || !*rechts || !*p)
+        return -1;
     int lgetal, rgetal;
     int beide_getal = tekst_is_getal(links, &lgetal) &&
                       tekst_is_getal(rechts, &rgetal);
-    if (teken && !beide_getal) {
+    if (teken && !beide_getal)
+        return -2;
+    if (teken == 1)
+        return lgetal > rgetal;
+    if (teken == 2)
+        return lgetal < rgetal;
+    if (teken == 3)
+        return lgetal >= rgetal;
+    if (teken == 4)
+        return lgetal <= rgetal;
+    if (beide_getal)
+        return lgetal == rgetal;
+    return str_equal_ci(links, rechts) ? 1 : 0;
+}
+static void als_commando(const char *arg)
+{
+    char uitgebreid[96];
+    variabele_uitbreiden(arg ? arg : "", uitgebreid,
+                         sizeof(uitgebreid));
+    const char *rest;
+    int uitkomst = voorwaarde_evalueer(uitgebreid, &rest);
+    if (uitkomst == -2) {
         als_laatste = -1;
         print("Groter/kleiner kan alleen met getallen, ");
         print(gebruikersnaam);
@@ -19321,18 +19373,12 @@ static void als_commando(const char *arg)
         als_uitleg();
         return;
     }
-    if (teken == 1)
-        als_laatste = lgetal > rgetal;
-    else if (teken == 2)
-        als_laatste = lgetal < rgetal;
-    else if (teken == 3)
-        als_laatste = lgetal >= rgetal;
-    else if (teken == 4)
-        als_laatste = lgetal <= rgetal;
-    else if (beide_getal)
-        als_laatste = lgetal == rgetal;
-    else
-        als_laatste = str_equal_ci(links, rechts) ? 1 : 0;
+    if (uitkomst < 0 || !als_commando_ok(rest)) {
+        als_laatste = -1;
+        als_uitleg();
+        return;
+    }
+    als_laatste = uitkomst;
     if (als_laatste)
         voer_commando_uit(rest);
 }
@@ -19356,6 +19402,72 @@ static void anders_commando(const char *arg)
     }
     if (doen)
         voer_commando_uit(uitgebreid);
+}
+
+/* --- Doorgaan met zolang (les 9 van 10) ---
+ * Een programma kan nu doorgaan zolang iets
+ * klopt, zoals echte programma's:
+ *   maak programma tel zet sc = 0;
+ *     zolang $sc < 3 zet sc = $sc + 1; zeg Klaar: $sc
+ *   draai tel  -> sc wordt 1, 2 en 3.
+ * Los in tekst kan het ook. Maximaal 10 keer,
+ * zodat een programma nooit eindeloos blijft
+ * draaien; daarna stopt Alissa en zegt ze dat.
+ * Geen verboden commando en geen opnieuw
+ * zolang/herhaal/als/anders erin. */
+static void zolang_uitleg(void)
+{
+    print("Zo gaat een programma door zolang iets klopt:\n");
+    print("zet score = 0\n");
+    print("zolang $score < 3 zet score = $score + 1\n");
+    print("Ook =, >, >= en <= kunnen, of groter/kleiner\n");
+    print("dan. Maximaal 10 keer, daarna stopt Alissa.\n");
+    print("In een programma: maak programma tel\n");
+    print("zet sc = 0; zolang $sc < 3 zet sc = $sc + 1;\n");
+    print("zeg Klaar: $sc\n");
+    print("Daarna: draai tel\n");
+}
+static void zolang_commando(const char *arg)
+{
+    int gedaan = 0;
+    for (;;) {
+        /* Elke keer opnieuw invullen: $score is
+         * intussen misschien veranderd. */
+        char uitgebreid[96];
+        variabele_uitbreiden(arg ? arg : "", uitgebreid,
+                             sizeof(uitgebreid));
+        const char *rest;
+        int uitkomst = voorwaarde_evalueer(uitgebreid,
+                                           &rest);
+        if (uitkomst == -2) {
+            print("Groter/kleiner kan alleen met "
+                  "getallen, ");
+            print(gebruikersnaam);
+            print(".\n");
+            zolang_uitleg();
+            return;
+        }
+        if (uitkomst < 0 || !als_commando_ok(rest)) {
+            zolang_uitleg();
+            return;
+        }
+        if (!uitkomst)
+            break;
+        if (gedaan >= 10) {
+            print("Stop: zolang deed het al 10 keer en\n");
+            print("het klopt nog altijd, ");
+            print(gebruikersnaam);
+            print(".\nZo blijft een programma nooit\n");
+            print("eindeloos draaien.\n");
+            return;
+        }
+        voer_commando_uit(rest);
+        gedaan++;
+    }
+    print("Zolang klaar: ");
+    print_number(gedaan);
+    print(gedaan == 1 ? " keer gedaan.\n"
+                      : " keer gedaan.\n");
 }
 
 /* --- Programma's vragen iets (les 8 van 10) ---
@@ -19620,11 +19732,15 @@ static void eigen_programma_draai(const char *arg)
                 print(uitgebreid);
                 print("\n");
                 char eerste[24];
-                const char *rest = eerste_woord(
-                    uitgebreid, eerste, sizeof(eerste));
-                if (str_equal_ci(eerste, "herhaal") &&
-                    eigen_commando_ok(uitgebreid)) {
-                    herhaal_commando(rest);
+                eerste_woord(regel, eerste, sizeof(eerste));
+                if ((str_equal_ci(eerste, "herhaal") ||
+                     str_equal_ci(eerste, "zolang")) &&
+                    eigen_commando_ok(regel)) {
+                    /* Ruw doorgeven (les 9): herhaal en
+                     * zolang vullen $score elke keer
+                     * opnieuw in, anders telt een
+                     * teller maar een keer. */
+                    voer_commando_uit(regel);
                     gedaan++;
                 } else if (eigen_commando_ok(uitgebreid)) {
                     voer_commando_uit(uitgebreid);
@@ -21138,6 +21254,7 @@ static void voer_commando_uit(const char *cmd)
         print("  als $1 = ja zeg Goed; anders zeg Jammer\n");
         print("  zet score = 5 + 3, als $score > 5 zeg Goed\n");
         print("  vraag naam Hoe heet je? - antwoord in $naam\n");
+        print("  zolang $score < 3 zet score = $score + 1\n");
         print("  installeer ochtend, verwijder ochtend\n");
         print("  maak programma ochtend zeg Hallo; vandaag\n");
         print("  draai ochtend - eigen programma, eigenprogrammas\n");
@@ -21416,6 +21533,8 @@ static void voer_commando_uit(const char *cmd)
         anders_commando(arg);
     } else if (str_equal_ci(woord, "vraag")) {
         vraag_commando(arg);
+    } else if (str_equal_ci(woord, "zolang")) {
+        zolang_commando(arg);
     } else if (str_equal_ci(woord, "groot") ||
                str_equal_ci(woord, "venster")) {
         const char *app = *arg ? gfx_programma_zoek(arg) : 0;

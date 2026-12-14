@@ -1256,6 +1256,32 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   zelf zijn nog steeds ingebouwd of reeksen
   commando's die Alissa uitvoert, geen losse
   machinecode
+- [x] Programma's leren doorgaan met zolang +
+  kleurrijke Studio-regels (nieuwe reeks les 9
+  van 10): een eigen programma kan nu doorgaan
+  zolang iets klopt, zoals echte programma's.
+  `maak programma tel zet sc = 0; zolang
+  $sc < 3 zet sc = $sc + 1; zeg Klaar: $sc`
+  en daarna `draai tel`: sc wordt
+  1, 2 en 3. Los in tekst kan het ook
+  (`zolang $score < 3 zet score = $score + 1`).
+  Ook =, >, >= en <= kunnen, of groter/kleiner
+  dan; met woorden in plaats van getallen legt
+  Alissa het netjes uit. Maximaal 10 keer,
+  daarna stopt Alissa en zegt ze dat, zodat een
+  programma nooit eindeloos blijft draaien.
+  Geen verboden commando en geen opnieuw
+  zolang/herhaal/als/anders erin. In Alissa
+  Studio heeft elke soort regel nu een eigen
+  kleur, zoals in echte codeprogramma's: zet
+  blauw, zeg groen, herhaal oranje, als/anders
+  paars, vraag roze en zolang geel, met het
+  echte Coldmania-logo. `help`, Tab-aanvulling,
+  grafische Help en Alissa-chat kennen zolang
+  en `bewaar` zet het programma op schijf.
+  Eerlijk: de programma's zelf zijn nog steeds
+  ingebouwd of reeksen commando's die Alissa
+  uitvoert, geen losse machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
