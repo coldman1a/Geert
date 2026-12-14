@@ -639,6 +639,7 @@ static const char *const commando_namen[] = {
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
     "preset", "presets", "lessen500", "les500", "leer", "veiligcheck", "alissakent",
+    "alissakent2",
     "veilig2", "ipcheck", "maccheck", "poortcheck",
     "naammetb", "naammetc", "naammetd", "naammetf", "naammetg", "naammeth", "naammetj", "naammetk", "naammetl", "naammetm", "naammetn", "naammetp", "naammetq", "naammetr", "naammets", "naammett", "naammetv", "naammetw", "naammetx", "naammetz", "naammet1", "naammet2", "naammet3", "naammet9", "naammet0", "inhoudmetzeg", "inhoudmetdraai", "inhoudmetals", "inhoudmetvraag", "inhoudmetzet", "inhoudmetherhaal", "inhoudmetzolang", "inhoudmetmelk", "inhoudmetwater", "inhoudmettaak", "inhoudmetagenda", "inhoudmetkoop", "inhoudmetnotitie", "inhoudmetgewicht", "inhoudmetcalorie", "inhoudmetroutine", "inhoudmetplant", "inhoudmetsport", "inhoudmethelp", "inhoudmethallo", "inhoudmetmuziek", "inhoudmetspel", "inhoudmetklok", "inhoudmetreken", "inhoudmetteken", "formaat", "hexdump",
     "omtrekcirkel", "oppervlaktecirkel", "oppervlakterechthoek", "omtrekrechthoek", "inhoudkubus", "procentvan", "promillevan", "breukprocent", "gemiddelde2", "som1tot", "kwadraatgetal", "derdemacht", "vierkantswortel", "kubiekwortel", "faculteit", "priemgetal", "evengetal", "onevengetal", "deelbaardoor", "ggddeler", "kgv", "waterperkg", "eiwitpermaaltijd", "calorieenpermaaltijd", "maandhuurjaar", "weekkostenmaand", "dagkostenmaand", "uurloonmaand", "weekloon", "jaarloon", "belasting30", "netto70", "secondenminuten", "minutenuren", "urenminuten", "dagenuren", "wekenuren", "maandendagen", "jarendagen", "kmnaarmijl", "mijlnaarkm", "meternaarcm", "cmnaarmm", "liternaarmilliliter", "kgnaargram", "gramnaarkg", "tonnaarkg", "gradenkelvin", "kelvinnaarcelsius", "snelheidms",
@@ -8007,13 +8008,16 @@ static void gfx_chat_vraag_stel(const char *vraag)
                            "draait na opstarten. "
                            "debugcode tel toont elke stap.");
     } else if (gfx_bevat_ci(vraag, "preset") ||
-               gfx_bevat_ci(vraag, "lessen500")) {
-        n = voeg_toe(a, n, "Er zijn 50 presets: typ "
+               gfx_bevat_ci(vraag, "lessen500") ||
+               gfx_bevat_ci(vraag, "lessen1000") ||
+               gfx_bevat_ci(vraag, "preset")) {
+        n = voeg_toe(a, n, "Er zijn 200 presets: typ "
                            "preset lijst of preset "
-                           "metalvuur. lessen500 toont "
-                           "de 500-lessenreeks. Bytecode "
-                           "kent nu ook tel10, maal4 en "
-                           "somcijfers.");
+                           "bergvuur. lessen1000 toont "
+                           "1000 lessen. Bytecode kent "
+                           "CRC-32, Base64 en UTF-8. "
+                           "apparaten toont je PCI-bus, "
+                           "usb en geluid herken ik.");
     } else if (gfx_bevat_ci(vraag, "thema") ||
                gfx_bevat_ci(vraag, "accent") ||
                gfx_bevat_ci(vraag, "donker") ||
@@ -13086,7 +13090,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "500 LESSEN AF: ALISSAKENT LIJST",
+            "1000 LESSEN AF: LESSEN1000",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -27285,11 +27289,109 @@ static void poortcheck_commando(const char *arg)
     print(".\n");
 }
 
+
+/* --- Lessen 951-1000 (batch 10 van nieuwe 500):
+ * Alissa kent Geert deel 2: de nieuwe lessen,
+ * open source en licenties, drivers, USB en
+ * geluid, en het bureaublad. Eerlijk over wat
+ * nog niet kan: usb-stick lezen, geluidskaart
+ * zonder kaart, Windows/Mac-programma's. */
+static const struct { const char *naam;
+    const char *antwoord; } lessen1000_alissa[50] = {
+    {"lessen1000","Duizend lessen samen, Geert.\nTyp 'lessen1000' voor het\noverzicht van 501 tot 1000."},
+    {"presets200","Er zijn nu 200 presets om het\nbureaublad in een keer mooi\nte zetten. Typ: preset lijst"},
+    {"bytecodegroei","Bytecode groeide met CRC-32,\nFNV-1a, Base64 en UTF-8.\nColdcore voert het zelf uit."},
+    {"alissaleert","Ik leer computers in lessen:\nleer en leer2 samen zijn\n100 onderwerpen."},
+    {"rekenhulpen","Honderd rekenhulpen samen,\nvan bmi tot omtrekcirkel\nen priemgetal."},
+    {"bestandenrapporten","Honderd rapporten over je\nbestanden en programma's,\naltijd alleen lezen."},
+    {"veiligheid2","Honderd veiligheid-lessen:\nveiligcheck en veilig2,\nplus ipcheck en poortcheck."},
+    {"opensource","Open source code mag je lezen\nen gebruiken onder een\nlicentie. Geert doet dat eerlijk."},
+    {"licentie","Een licentie zegt wat mag met\ncode. Wij documenteren bron\nen licentie in README."},
+    {"mitlicentie","MIT is een korte vrije licentie:\ngebruiken en veranderen mag,\nmet vermelding van de maker."},
+    {"bsdlicentie","BSD is ook vrij en kort, met\nvermelding. Veel netwerkcode\nkomt uit die traditie."},
+    {"gpl","GPL zegt: delen mag, maar\nverbeteringen blijven ook\nopen onder dezelfde regels."},
+    {"publiekdomein","Publiek domein is van iedereen.\nFNV-1a en xorshift gebruiken\nwij zo, met bronvermelding."},
+    {"rfc","Een RFC beschrijft hoe internet\nwerkt, zoals DNS en TLS.\nWij bouwen ernaar, zelf."},
+    {"specificatie","Een specificatie beschrijft een\napparaat of protocol precies,\nzoals PCI en de 16550 UART."},
+    {"drivers","Drivers praten met apparaten:\nnetwerkkaart, schijf, muis,\nscherm en nu ook PCI-lijst."},
+    {"usbcontroller","Met 'usb' herken ik de USB-\ncontroller, zoals UHCI.\nEen stick lezen komt later."},
+    {"geluidskaart","Met 'geluid' zoek ik een\ngeluidskaart. Nu piept de\npc-speaker nog eerlijk."},
+    {"serieel","Serieel COM1 stuurt tekst naar\nbuiten, zoals oude terminals\ndeden. Typ: serieel hallo"},
+    {"apparatenlijst","'apparaten' toont alles op de\nPCI-bus: brug, schijf, scherm\nen netwerkkaart."},
+    {"formaat","'formaat ochtend' vertelt wat\nvoor bestand het is en wat\ner aan het begin staat."},
+    {"hexdump","'hexdump ochtend' toont bytes\nin hex met CRC-32 erbij,\nzoals echte bestandstools."},
+    {"crc32","CRC-32 controleert of gegevens\nheel zijn. Een veranderde byte\ngeeft een andere uitkomst."},
+    {"base64","Base64 maakt van bytes tekst\ndie overal door kan, zoals\nin mail en op websites."},
+    {"utf8","UTF-8 bewaart alle tekens van\nde wereld in bytes. Ik kan\ncontroleren of het klopt."},
+    {"werkplek","De Werkplek toont overzicht,\nprogramma's, uiterlijk en\nlogboek in tabs."},
+    {"launchpad","Launchpad toont alle programma's\nals iconen, met zoeken en\ncategorieen zoals op iMac."},
+    {"dock","Het dock onderaan start apps\nmet een klik en vergroot\nonder je muis."},
+    {"menubalk","De menubalk bovenaan heeft\nGeert, programma's, missie,\nzoek, studio en de klok."},
+    {"widget","De widget rechtsboven toont\ntaken, gewicht of klok.\nKlikken opent de Werkplek."},
+    {"thema","Thema licht, donker of metal\nverandert het hele bureaublad\nin een keer."},
+    {"accent","De accentkleur kleurt knoppen\nen tabs overal in Geert."},
+    {"achtergrond","Achtergronden van oceaan tot\nnacht met sterren en\nmaangloed."},
+    {"cursor","De muiscursor kan pijl, hand\nof kruis zijn, in kleur\nen grootte naar keuze."},
+    {"patroon","Stippen, strepen of raster\nover de achtergrond, in\nkleur en dikte naar keuze."},
+    {"begroeting","De begroeting groot op het\nbureaublad kies je zelf,\nmet kleur en schaduw."},
+    {"snelkoppeling","Snelkoppelingen linksboven\ndraaien je programma met\neen klik."},
+    {"favoriet","Favorieten krijgen een ster\nen een eigen tab in\nLaunchpad."},
+    {"groep","Groepen houden programma's\nbij elkaar, zoals routine\nvoor de ochtend."},
+    {"snelstart","Snelstart 1 tot 4 start je\nprogramma met een cijfertoets\nin grafisch."},
+    {"opstart","Het opstartprogramma draait\nmeteen na het opstarten,\nzoals je ochtendroutine."},
+    {"startvolgorde","De startvolgorde draait tot\ndrie programma's na elkaar\nbij het opstarten."},
+    {"meldingencentrum","Het meldingencentrum toont\nwat klaar is en wat er\ngebeurde."},
+    {"recenteprogrammas","Recente programma's staan\nklaar om opnieuw te starten\nmet een klik of nummer."},
+    {"studio","Alissa Studio toont je programma\nregel voor regel, in kleur\nper soort regel."},
+    {"bibliotheek","Mijn programma's als kaarten\nin de bibliotheek, draaien\nof wissen met een klik."},
+    {"winkel","De programmawinkel installeert\nochtend, avond, gezondheid\nen meer met een klik."},
+    {"monitor","De activiteitenmonitor toont\nwat draait en stopt het\nals je dat wil."},
+    {"missie","Mission Control toont draaiende\nprogramma's naast elkaar\nom te wisselen."},
+    {"spotlight","Spotlight zoekt programma's\nop naam en start ze met\nEnter, zoals op iMac."}
+};
+static void alissa2_les(int idx)
+{
+    print("Les ");
+    print_number(951 + idx);
+    print(" van 1000: ");
+    print(lessen1000_alissa[idx].naam);
+    print("\nAlissa: ");
+    print(lessen1000_alissa[idx].antwoord);
+    print("\n");
+}
+static void alissakent2_commando(const char *arg)
+{
+    char woord[28];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    if (!*woord || str_equal_ci(woord, "lijst")) {
+        print("Alissa kent nog 50 dingen, ");
+        print(gebruikersnaam);
+        print(":\n");
+        for (int i = 0; i < 50; i++) {
+            print_number(951 + i);
+            print(" ");
+            print(lessen1000_alissa[i].naam);
+            print(i % 2 ? "\n" : "  ");
+        }
+        print("\nVraag er een: alissakent2 lessen1000\n");
+        print("De eerste 50: alissakent lijst\n");
+        return;
+    }
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen1000_alissa[i].naam)) {
+            alissa2_les(i);
+            return;
+        }
+    print("Dat ken ik nog niet, ");
+    print(gebruikersnaam);
+    print(".\nTyp 'alissakent2 lijst'.\n");
+}
+
 /*LESSEN1000-BEGIN*/
 /* Overzicht van de tweede 500-lessenreeks
  * (lessen 501-1000): hoeveel er echt af zijn
  * groeit per batch van 50. */
-static int lessen1000_klaar(void) { return 950; }
+static int lessen1000_klaar(void) { return 1000; }
 static void lessen1000_commando(const char *arg)
 {
     char woord[24];
@@ -27392,6 +27494,7 @@ static void lessen1000_commando(const char *arg)
             return;
         }
         if (nr <= 950) { veilig2_les(nr - 901); return; }
+        if (nr <= 1000) { alissa2_les(nr - 951); return; }
     }
     print("1000-lessenreeks: ");
     print_number(lessen1000_klaar());
@@ -27406,9 +27509,10 @@ static void lessen1000_commando(const char *arg)
     print("Batch 7 (801-850): naammetb - bestanden-rapporten deel 2.\n");
     print("Batch 8 (851-900): preset geelmetal - 50 kleur-presets erbij.\n");
     print("Batch 9 (901-950): veilig2 wachtwoordzin - veiligheid deel 2.\n");
-    print("Nog 50 lessen te gaan, ");
+    print("Batch 10 (951-1000): alissakent2 lessen1000 - Alissa kent meer.\n");
+    print("Alle 1000 lessen zijn af, ");
     print(gebruikersnaam);
-    print(".\n");
+    print("!\n");
     print("Een les bekijken/doen: les1000 507\n");
 }
 /*LESSEN1000-EIND*/
@@ -30197,6 +30301,7 @@ static void voer_commando_uit(const char *cmd)
         print("  preset roodmetal - kleur-presets\n");
         print("  veiligcheck phishing - veiligheid\n");
         print("  alissakent coldmania - Alissa kent je\n");
+        print("  alissakent2 lessen1000 - Alissa kent meer\n");
         print("  veilig2 wachtwoordzin - veiligheid deel 2\n");
         print("  ipcheck 192.168.1.5, maccheck, poortcheck 443\n");
         print("  preset geelmetal - 200 presets samen\n");
@@ -30622,6 +30727,8 @@ static void voer_commando_uit(const char *cmd)
         preset_commando(arg);
     } else if (str_equal_ci(woord, "alissakent")) {
         alissakent_commando(arg);
+    } else if (str_equal_ci(woord, "alissakent2")) {
+        alissakent2_commando(arg);
     } else if (str_equal_ci(woord, "veiligcheck")) {
         veiligcheck_commando(arg);
     } else if (str_equal_ci(woord, "veilig2")) {

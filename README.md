@@ -2996,3 +2996,80 @@ Extra bestandstools batch 7: `formaat` en `hexdump`
 
 Extra controles batch 9: `ipcheck` (IPv4, RFC 791),
 `maccheck`, `poortcheck` met bekende poorten.
+
+### Batch 10 (lessen 951-1000): Alissa kent Geert deel 2
+
+- [x] Les 951: Alissa kent `lessen1000`
+- [x] Les 952: Alissa kent `presets200`
+- [x] Les 953: Alissa kent `bytecodegroei`
+- [x] Les 954: Alissa kent `alissaleert`
+- [x] Les 955: Alissa kent `rekenhulpen`
+- [x] Les 956: Alissa kent `bestandenrapporten`
+- [x] Les 957: Alissa kent `veiligheid2`
+- [x] Les 958: Alissa kent `opensource`
+- [x] Les 959: Alissa kent `licentie`
+- [x] Les 960: Alissa kent `mitlicentie`
+- [x] Les 961: Alissa kent `bsdlicentie`
+- [x] Les 962: Alissa kent `gpl`
+- [x] Les 963: Alissa kent `publiekdomein`
+- [x] Les 964: Alissa kent `rfc`
+- [x] Les 965: Alissa kent `specificatie`
+- [x] Les 966: Alissa kent `drivers`
+- [x] Les 967: Alissa kent `usbcontroller`
+- [x] Les 968: Alissa kent `geluidskaart`
+- [x] Les 969: Alissa kent `serieel`
+- [x] Les 970: Alissa kent `apparatenlijst`
+- [x] Les 971: Alissa kent `formaat`
+- [x] Les 972: Alissa kent `hexdump`
+- [x] Les 973: Alissa kent `crc32`
+- [x] Les 974: Alissa kent `base64`
+- [x] Les 975: Alissa kent `utf8`
+- [x] Les 976: Alissa kent `werkplek`
+- [x] Les 977: Alissa kent `launchpad`
+- [x] Les 978: Alissa kent `dock`
+- [x] Les 979: Alissa kent `menubalk`
+- [x] Les 980: Alissa kent `widget`
+- [x] Les 981: Alissa kent `thema`
+- [x] Les 982: Alissa kent `accent`
+- [x] Les 983: Alissa kent `achtergrond`
+- [x] Les 984: Alissa kent `cursor`
+- [x] Les 985: Alissa kent `patroon`
+- [x] Les 986: Alissa kent `begroeting`
+- [x] Les 987: Alissa kent `snelkoppeling`
+- [x] Les 988: Alissa kent `favoriet`
+- [x] Les 989: Alissa kent `groep`
+- [x] Les 990: Alissa kent `snelstart`
+- [x] Les 991: Alissa kent `opstart`
+- [x] Les 992: Alissa kent `startvolgorde`
+- [x] Les 993: Alissa kent `meldingencentrum`
+- [x] Les 994: Alissa kent `recenteprogrammas`
+- [x] Les 995: Alissa kent `studio`
+- [x] Les 996: Alissa kent `bibliotheek`
+- [x] Les 997: Alissa kent `winkel`
+- [x] Les 998: Alissa kent `monitor`
+- [x] Les 999: Alissa kent `missie`
+- [x] Les 1000: Alissa kent `spotlight`
+
+## Nog eens 500 lessen klaar (501-1000)
+
+Alle 500 nieuwe lessen zijn gebouwd, getest in QEMU
+(AZERTY Belgie) en per batch van 50 gepusht.
+Samen met de eerste reeks: 1000 lessen.
+`lessen1000` toont het overzicht, `les1000 507`
+doet een les meteen.
+
+Open-source stukken in deze reeks, zelf nagebouwd
+in Coldcore naar openbare bronnen: CRC-32
+(IEEE 802.3), FNV-1a en xorshift32 (publiek domein),
+Base64 (RFC 4648), UTF-8 (RFC 3629), IPv4-controle
+(RFC 791), PCI-apparatenlijst en USB/geluid
+herkennen (PCI-specificatie), serieel COM1
+(16550 UART). Geen gesloten Windows/macOS-code,
+geen heel ander OS gekopieerd.
+
+Eerlijk over wat nog niet kan: een usb-stick echt
+lezen, geluid zonder geluidskaart (pc-speaker
+piept wel), Windows/Mac-programma's draaien en
+coldmania.be echt openen komen later. Download
+op de site blijft wachten tot Geert echt helemaal
+klaar is.
