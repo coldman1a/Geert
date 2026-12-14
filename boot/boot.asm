@@ -5,7 +5,7 @@
 [bits 16]
 
 KERNEL_ADDR   equ 0x8000
-KERNEL_SECTORS equ 128         ; max 64 KiB kernel
+KERNEL_SECTORS equ 192         ; max 96 KiB kernel
 CHUNK_SECTORS  equ 32          ; 16 KiB per keer (geen 64K-grens kruisen)
 
 start:

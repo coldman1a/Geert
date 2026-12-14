@@ -9,6 +9,7 @@
  *             bureaublad, agenda, koop, boodschappen, gekocht,
  *             map, mappen, ga, waar, bestand, bestanden, lees,
  *             coldmania, site, internet, netwerk, dns, zoek,
+ *             browser, open,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -1481,7 +1482,7 @@ static void teken_menubalk(void)
 static void teken_dock(void)
 {
     static const char *apps[] = {
-        "Kalender", "Weer", "Notities", "Taken",
+        "Kalender", "Browser", "Notities", "Taken",
         "Muziek", "Spel", "Coldmania", "Help"
     };
     static const u8 kleuren[] = {
@@ -1693,9 +1694,9 @@ static void coldmania_app(void)
                  "Grafhumor: Ik lachte. Bijna zo grappig als mijn levenskeuzes.",
                  64, MAC_TEKST);
     print_at_max(8, 13, "Geert: Welkom op Coldmania!", 64, MAC_TEKST);
-    print_at(8, 15, "Eerlijk: de echte site openen kan nog niet.", MAC_ZACHT);
-    print_at(8, 16, "Geert kan al DHCP en DNS: typ 'internet' en", MAC_ZACHT);
-    print_at(8, 17, "'dns coldmania.be' om het IP op te zoeken.", MAC_ZACHT);
+    print_at(8, 15, "De echte site openen kan met de browser:", MAC_ZACHT);
+    print_at(8, 16, "typ 'browser coldmania.be'. Eerlijk: https", MAC_ZACHT);
+    print_at(8, 17, "kan nog niet, dus aanmelden lukt nog niet.", MAC_ZACHT);
 
     teken_dock();
     print_centered(24, "Druk op een toets om terug te gaan", attr_soft);
@@ -1713,16 +1714,17 @@ static void site_info(void)
 {
     print("Jouw site is coldmania.be\n");
     print("Typ 'coldmania' voor de Coldmania-app in Geert.\n");
-    print("Eerlijk: de echte site openen kan nog niet.\n");
-    print("Geert kan al een IP-adres vragen via DHCP en\n");
-    print("namen opzoeken via DNS: typ 'dns coldmania.be'.\n");
-    print("TCP en een browser zijn de volgende lessen.\n");
+    print("Of open hem in de browser: browser coldmania.be\n");
+    print("Eerlijk: dat is http zonder https, dus de site\n");
+    print("stuurt je door naar https en dat kan Geert nog\n");
+    print("niet. Een gewone http-site openen lukt wel,\n");
+    print("bijvoorbeeld: browser example.com\n");
 }
 
 /* --- Internet, les 1: netwerkkaart herkennen via PCI ---
  * De eerste echte laag: de kaart vinden, aanzetten en het
- * MAC-adres uitlezen. Les 2 (pakketten + DHCP) en les 3
- * (ARP + DNS) staan hieronder; TCP en een browser volgen. */
+ * MAC-adres uitlezen. Les 2 (pakketten + DHCP), les 3
+ * (ARP + DNS) en les 4 (TCP + browser) staan hieronder. */
 typedef unsigned int u32;
 
 static inline u32 inl(u16 port)
@@ -1871,9 +1873,8 @@ static struct netwerkkaart zoek_netwerkkaart(void)
  * Discover (broadcast) -> Offer -> Request -> ACK, zodat
  * Geert echt een IP-adres krijgt van het netwerk (in QEMU
  * is dat het user-networking van QEMU zelf, meestal
- * 10.0.2.15). Les 3 (ARP + DNS) staat hieronder. Eerlijk:
- * TCP en een browser zijn nog volgende lessen, dus
- * coldmania.be openen kan nog niet. */
+ * 10.0.2.15). Les 3 (ARP + DNS) en les 4 (TCP + browser)
+ * staan hieronder. */
 #define RTL_RX_SIZE 8192
 static u8 rtl_rx_buf[RTL_RX_SIZE + 16 + 1536]
     __attribute__((aligned(16)));
@@ -2216,9 +2217,8 @@ static int dhcp_doe(u16 io, const u8 mac[6])
  * IP-adres?"). Daarna gaat de DNS-vraag als UDP-pakket
  * naar poort 53 van de DNS-server en verwerken we het
  * antwoord, inclusief de compressie-pointers waarmee DNS
- * namen in antwoorden afkort. Eerlijk: TCP en een browser
- * zijn nog volgende lessen, dus de site zelf openen kan
- * nog niet; we weten straks alleen waar hij woont. */
+ * namen in antwoorden afkort. Daarna weten we waar een
+ * site woont; les 4 (TCP + browser) opent hem echt. */
 
 /* ARP: het MAC-adres bij een IP-adres in ons eigen netwerk */
 static u8 arp_doel_ip[4];
@@ -2486,13 +2486,13 @@ static int netwerk_klaar(void)
         return 1;
     struct netwerkkaart kaart = zoek_netwerkkaart();
     if (!kaart.gevonden) {
-        print("Ik zie nog geen netwerkkaart, dus ik kan geen\n");
-        print("namen opzoeken. In QEMU zet je er een RTL8139\n");
+        print("Ik zie nog geen netwerkkaart, dus internet\n");
+        print("lukt niet. In QEMU zet je er een RTL8139\n");
         print("bij met: -netdev user,id=net0 -device rtl8139,netdev=net0\n");
         return 0;
     }
     if (!kaart.is_rtl) {
-        print("Namen opzoeken kan ik nu alleen met de RTL8139.\n");
+        print("Internet kan ik nu alleen met de RTL8139.\n");
         print("Voor de e1000 komt de driver in een latere les.\n");
         return 0;
     }
@@ -2504,7 +2504,7 @@ static int netwerk_klaar(void)
     print("Eerst een IP-adres vragen via DHCP...\n");
     if (dhcp_doe(net_io, net_mac) != 2) {
         print("Geen IP-adres gekregen via DHCP.\n");
-        print("Eerlijk: zonder IP kan ik geen namen opzoeken.\n");
+        print("Eerlijk: zonder IP kan ik het internet niet op.\n");
         print("Typ 'internet' om te zien waar het vastloopt.\n");
         return 0;
     }
@@ -2513,6 +2513,78 @@ static int netwerk_klaar(void)
     print(", DNS-server is ");
     print_ip(dhcp_dns);
     print(".\n");
+    return 1;
+}
+
+/* MAC-adres van de volgende stap naar doel_ip: het doel zelf
+ * als het in ons netwerk zit, anders de router. */
+static int volgende_hop_mac(const u8 doel_ip[4], u8 mac_uit[6],
+                            int uitgebreid)
+{
+    int zelfde_net = 1;
+    for (int j = 0; j < 4; j++)
+        if ((doel_ip[j] & dhcp_mask[j]) != (dhcp_ip[j] & dhcp_mask[j]))
+            zelfde_net = 0;
+    const u8 *volgende = zelfde_net ? doel_ip : dhcp_router;
+    if (uitgebreid) {
+        print("ARP: wie heeft IP-adres ");
+        print_ip(volgende);
+        print("?\n");
+    }
+    if (!arp_zoek(net_io, net_mac, volgende, mac_uit))
+        return 0;
+    if (uitgebreid) {
+        print("ARP-antwoord: ");
+        print_ip(volgende);
+        print(" is MAC-adres ");
+        print_mac(mac_uit);
+        print(".\n");
+    }
+    return 1;
+}
+
+/* Naam opzoeken via DNS. Netwerk moet al klaar zijn.
+ * Geeft 1 en vult ip_uit, of een negatieve foutcode:
+ * -1 geen DNS-server, -2 geen ARP, -3 geen antwoord,
+ * -4 serverfout (dns_rcode), -5 geen IPv4-adres. */
+static int dns_opzoeken(const char *naam, u8 ip_uit[4], int uitgebreid)
+{
+    if (!dhcp_dns[0] && !dhcp_dns[1] && !dhcp_dns[2] && !dhcp_dns[3])
+        return -1;
+    u8 server_mac[6];
+    if (!volgende_hop_mac(dhcp_dns, server_mac, uitgebreid))
+        return -2;
+
+    dns_teller++;
+    dns_id = (u16)(0x4745 + dns_teller);
+    dns_poort = (u16)(53000 + dns_teller);
+    dns_rcode = 0;
+    dns_aantal = 0;
+    if (uitgebreid) {
+        print("DNS-vraag aan ");
+        print_ip(dhcp_dns);
+        print(": waar woont ");
+        print(naam);
+        print("?\n");
+    }
+    int antwoord = 0;
+    for (int poging = 0; poging < 3 && !antwoord; poging++) {
+        if (!dns_stuur(net_io, net_mac, server_mac, naam))
+            return -3;
+        antwoord = rtl_wacht(net_io, 2000, dns_verwerk);
+    }
+    if (!antwoord)
+        return -3;
+    if (dns_rcode != 0)
+        return -4;
+    if (dns_aantal == 0)
+        return -5;
+    for (int j = 0; j < 4; j++)
+        ip_uit[j] = dns_resultaten[0][j];
+    kopieer_tekst(dns_laatste_naam, naam, sizeof(dns_laatste_naam));
+    for (int j = 0; j < 4; j++)
+        dns_laatste_ip[j] = ip_uit[j];
+    dns_laatste_ok = 1;
     return 1;
 }
 
@@ -2539,64 +2611,27 @@ static void dns_zoek(const char *arg)
     print("Internet les 3: namen opzoeken met DNS.\n");
     if (!netwerk_klaar())
         return;
-    if (!dhcp_dns[0] && !dhcp_dns[1] && !dhcp_dns[2] && !dhcp_dns[3]) {
+    u8 ip[4];
+    int uitkomst = dns_opzoeken(naam, ip, 1);
+    if (uitkomst == -1) {
         print("DHCP gaf geen DNS-server mee, dus ik weet niet\n");
         print("aan wie ik het moet vragen. Eerlijk: geen antwoord.\n");
         return;
     }
-
-    /* Zit de DNS-server in ons eigen netwerk? Dan vragen we
-     * zijn MAC rechtstreeks; anders dat van de router, die
-     * het pakket verder stuurt. */
-    int zelfde_net = 1;
-    for (int j = 0; j < 4; j++)
-        if ((dhcp_dns[j] & dhcp_mask[j]) != (dhcp_ip[j] & dhcp_mask[j]))
-            zelfde_net = 0;
-    const u8 *volgende = zelfde_net ? dhcp_dns : dhcp_router;
-
-    print("ARP: wie heeft IP-adres ");
-    print_ip(volgende);
-    print("?\n");
-    u8 server_mac[6];
-    if (!arp_zoek(net_io, net_mac, volgende, server_mac)) {
+    if (uitkomst == -2) {
         print("Geen ARP-antwoord ontvangen.\n");
         print("Eerlijk: zonder MAC-adres kan ik de DNS-server\n");
         print("niet bereiken, dus geen antwoord.\n");
         return;
     }
-    print("ARP-antwoord: ");
-    print_ip(volgende);
-    print(" is MAC-adres ");
-    print_mac(server_mac);
-    print(".\n");
-
-    dns_teller++;
-    dns_id = (u16)(0x4745 + dns_teller);
-    dns_poort = (u16)(53000 + dns_teller);
-    dns_rcode = 0;
-    dns_aantal = 0;
-    print("DNS-vraag aan ");
-    print_ip(dhcp_dns);
-    print(": waar woont ");
-    print(naam);
-    print("?\n");
-    int antwoord = 0;
-    for (int poging = 0; poging < 3 && !antwoord; poging++) {
-        if (!dns_stuur(net_io, net_mac, server_mac, naam)) {
-            print("De DNS-vraag kon niet verstuurd worden.\n");
-            print("Eerlijk: geen antwoord.\n");
-            return;
-        }
-        antwoord = rtl_wacht(net_io, 2000, dns_verwerk);
-    }
-    if (!antwoord) {
+    if (uitkomst == -3) {
         print("Geen DNS-antwoord ontvangen.\n");
         print("Eerlijk: ik weet niet waar ");
         print(naam);
         print(" woont.\n");
         return;
     }
-    if (dns_rcode != 0) {
+    if (uitkomst == -4) {
         print("De DNS-server antwoordde met foutcode ");
         print_number(dns_rcode);
         print(".\n");
@@ -2607,7 +2642,7 @@ static void dns_zoek(const char *arg)
         print(".\n");
         return;
     }
-    if (dns_aantal == 0) {
+    if (uitkomst == -5) {
         print("De DNS-server antwoordde, maar zonder IPv4-adres\n");
         print("voor ");
         print(naam);
@@ -2617,19 +2652,750 @@ static void dns_zoek(const char *arg)
     print("Gevonden! ");
     print(naam);
     print(" woont op IP-adres ");
-    print_ip(dns_resultaten[0]);
+    print_ip(ip);
     print(".\n");
     for (int j = 1; j < dns_aantal; j++) {
         print("Ook gevonden: ");
         print_ip(dns_resultaten[j]);
         print("\n");
     }
-    kopieer_tekst(dns_laatste_naam, naam, sizeof(dns_laatste_naam));
-    for (int j = 0; j < 4; j++)
-        dns_laatste_ip[j] = dns_resultaten[0][j];
-    dns_laatste_ok = 1;
-    print("Eerlijk: de site zelf openen kan nog niet.\n");
-    print("Volgende les: TCP, en dan pas een browser.\n");
+    print("Openen kan nu ook: browser ");
+    print(naam);
+    print("\nEerlijk: alleen http, https kan nog niet.\n");
+}
+
+/* --- Internet, les 4: TCP + simpele browser (Netscape-stijl) ---
+ * TCP is het gesprek zelf: eerst netjes hallo zeggen
+ * (SYN -> SYN-ACK -> ACK), dan data sturen en ontvangen
+ * met volgnummers en bevestigingen (ACK), en aan het einde
+ * netjes afsluiten (FIN). Daarbovenop praten we HTTP:
+ * "GET / HTTP/1.0" en de server stuurt de pagina terug.
+ * Eerlijk: alleen http (poort 80). https heeft versleuteling
+ * (TLS) nodig en dat is een latere les; sites die naar
+ * https doorsturen, zoals coldmania.be, kunnen we dus nog
+ * niet echt openen of op aanmelden. Geerts netscape-g past
+ * hier niet in (veel te groot, gemaakt voor Linux/Windows),
+ * dus dit is onze eigen kleine browser in Netscape-stijl. */
+
+#define TCP_FIN 0x01
+#define TCP_SYN 0x02
+#define TCP_RST 0x04
+#define TCP_PSH 0x08
+#define TCP_ACK 0x10
+
+static u8 tcp_server_ip[4];
+static u8 tcp_server_mac[6];
+static u16 tcp_lokaal_poort;
+static u16 tcp_server_poort;
+static u32 tcp_seq;              /* volgend nummer dat wij sturen */
+static u32 tcp_ack_verwacht;     /* volgend nummer van de server */
+static int tcp_verbonden;
+static int tcp_reset;
+static int tcp_server_gesloten;  /* FIN van de server ontvangen */
+static int tcp_teller = 0;
+static u8 tcp_frame[1536];
+
+#define HTTP_MAX 8192
+static char http_antwoord[HTTP_MAX];
+static int http_lengte;
+static int http_afgekapt;
+
+static u32 lees32be(const u8 *p)
+{
+    return ((u32)p[0] << 24) | ((u32)p[1] << 16) |
+           ((u32)p[2] << 8) | (u32)p[3];
+}
+
+static u32 checksum_som(const u8 *data, int lengte, u32 som)
+{
+    for (int i = 0; i + 1 < lengte; i += 2)
+        som += (u32)((data[i] << 8) | data[i + 1]);
+    if (lengte & 1)
+        som += (u32)(data[lengte - 1] << 8);
+    return som;
+}
+
+static u16 checksum_vouw(u32 som)
+{
+    while (som >> 16)
+        som = (som & 0xffff) + (som >> 16);
+    return (u16)~som;
+}
+
+/* TCP-checksum met pseudo-kop (bron, doel, protocol, lengte) */
+static u16 tcp_checksum(const u8 bron[4], const u8 doel[4],
+                        const u8 *segment, int lengte)
+{
+    u32 som = checksum_som(bron, 4, 0);
+    som = checksum_som(doel, 4, som);
+    som += 6;                              /* protocol TCP */
+    som += (u32)lengte;
+    som = checksum_som(segment, lengte, som);
+    return checksum_vouw(som);
+}
+
+/* Eén TCP-segment versturen. Geeft 1 als het de deur uit is.
+ * tcp_seq schuift hier niet op; dat doet de aanroeper. */
+static int tcp_stuur(u8 vlaggen, const char *data, int data_lengte,
+                     int met_mss)
+{
+    int tcp_kop = met_mss ? 24 : 20;
+    int totaal = 14 + 20 + tcp_kop + data_lengte;
+    if (totaal > 1536)
+        return 0;
+    for (int i = 0; i < totaal; i++)
+        tcp_frame[i] = 0;
+    for (int i = 0; i < 6; i++) {
+        tcp_frame[i] = tcp_server_mac[i];
+        tcp_frame[6 + i] = net_mac[i];
+    }
+    zet16be(tcp_frame + 12, 0x0800);       /* IPv4 */
+
+    u8 *ip = tcp_frame + 14;
+    ip[0] = 0x45;
+    zet16be(ip + 2, (u16)(20 + tcp_kop + data_lengte));
+    zet16be(ip + 4, (u16)(0x4745 + tcp_teller));
+    ip[8] = 64;                            /* TTL */
+    ip[9] = 6;                             /* TCP */
+    for (int i = 0; i < 4; i++) {
+        ip[12 + i] = dhcp_ip[i];
+        ip[16 + i] = tcp_server_ip[i];
+    }
+    zet16be(ip + 10, ip_checksum(ip, 20));
+
+    u8 *tcp = ip + 20;
+    zet16be(tcp + 0, tcp_lokaal_poort);
+    zet16be(tcp + 2, tcp_server_poort);
+    zet32be(tcp + 4, tcp_seq);
+    zet32be(tcp + 8, (vlaggen & TCP_ACK) ? tcp_ack_verwacht : 0);
+    tcp[12] = (u8)((tcp_kop / 4) << 4);    /* kop-lengte */
+    tcp[13] = vlaggen;
+    zet16be(tcp + 14, 4096);               /* ontvangstvenster (past in ringbuffer) */
+    if (met_mss) {                         /* optie: max. segment 1460 */
+        tcp[20] = 2;
+        tcp[21] = 4;
+        zet16be(tcp + 22, 1460);
+    }
+    for (int i = 0; i < data_lengte; i++)
+        tcp[tcp_kop + i] = (u8)data[i];
+    zet16be(tcp + 16, tcp_checksum(dhcp_ip, tcp_server_ip, tcp,
+                                   tcp_kop + data_lengte));
+    return rtl_stuur(net_io, tcp_frame, totaal);
+}
+
+/* Ontvangen pakket verwerken als het van onze TCP-server is.
+ * Geeft 1 als het relevant was (verbinding, data, FIN, RST). */
+static int tcp_verwerk(const u8 *frame, int lengte)
+{
+    if (lengte < 14 + 20 + 20)
+        return 0;
+    if (lees16be(frame + 12) != 0x0800)
+        return 0;
+    const u8 *ip = frame + 14;
+    int ihl = (ip[0] & 0x0f) * 4;
+    if (ihl < 20 || ip[9] != 6)            /* geen TCP */
+        return 0;
+    for (int i = 0; i < 4; i++)
+        if (ip[12 + i] != tcp_server_ip[i] || ip[16 + i] != dhcp_ip[i])
+            return 0;                      /* niet van/naar ons gesprek */
+    int ip_lengte = lees16be(ip + 2);
+    if (ip_lengte < ihl + 20 || 14 + ip_lengte > lengte)
+        return 0;
+    const u8 *tcp = ip + ihl;
+    int tcp_lengte = ip_lengte - ihl;
+    if (lees16be(tcp + 0) != tcp_server_poort ||
+        lees16be(tcp + 2) != tcp_lokaal_poort)
+        return 0;
+    if (tcp_checksum(tcp_server_ip, dhcp_ip, tcp, tcp_lengte) != 0)
+        return 0;                          /* kapot pakket, negeren */
+    int kop = (tcp[12] >> 4) * 4;
+    if (kop < 20 || kop > tcp_lengte)
+        return 0;
+    u32 seq = lees32be(tcp + 4);
+    u32 ack = lees32be(tcp + 8);
+    u8 vlaggen = tcp[13];
+    const u8 *data = tcp + kop;
+    int data_lengte = tcp_lengte - kop;
+
+    if (vlaggen & TCP_RST) {
+        tcp_reset = 1;
+        return 1;
+    }
+    if (!tcp_verbonden) {
+        /* Wachten op SYN-ACK dat onze SYN bevestigt */
+        if ((vlaggen & (TCP_SYN | TCP_ACK)) == (TCP_SYN | TCP_ACK) &&
+            ack == tcp_seq + 1) {
+            tcp_ack_verwacht = seq + 1;
+            tcp_seq++;                     /* SYN telt als 1 byte */
+            tcp_verbonden = 1;
+            tcp_stuur(TCP_ACK, 0, 0, 0);
+            return 1;
+        }
+        return 0;
+    }
+
+    int verschil = (int)(seq - tcp_ack_verwacht);
+    if (verschil > 0) {
+        /* Gat in de data: vraag met een ACK om het ontbrekende */
+        tcp_stuur(TCP_ACK, 0, 0, 0);
+        return 1;
+    }
+    if (verschil < 0) {                    /* (deel) al gehad */
+        int overslaan = -verschil;
+        if (overslaan >= data_lengte) {
+            data_lengte = 0;
+        } else {
+            data += overslaan;
+            data_lengte -= overslaan;
+        }
+    }
+    int relevant = 0;
+    if (data_lengte > 0) {
+        for (int i = 0; i < data_lengte; i++) {
+            if (http_lengte < HTTP_MAX - 1)
+                http_antwoord[http_lengte++] = (char)data[i];
+            else
+                http_afgekapt = 1;
+        }
+        http_antwoord[http_lengte] = '\0';
+        tcp_ack_verwacht += (u32)data_lengte;
+        relevant = 1;
+    }
+    if ((vlaggen & TCP_FIN) && !tcp_server_gesloten &&
+        seq + (u32)(tcp_lengte - kop) == tcp_ack_verwacht) {
+        tcp_ack_verwacht++;                /* FIN telt als 1 byte */
+        tcp_server_gesloten = 1;
+        relevant = 1;
+    }
+    if (relevant)
+        tcp_stuur(TCP_ACK, 0, 0, 0);
+    return relevant;
+}
+
+/* TCP-verbinding opzetten: SYN -> SYN-ACK -> ACK */
+static int tcp_verbind(const u8 server_ip[4], const u8 server_mac[6],
+                       u16 poort)
+{
+    for (int i = 0; i < 4; i++)
+        tcp_server_ip[i] = server_ip[i];
+    for (int i = 0; i < 6; i++)
+        tcp_server_mac[i] = server_mac[i];
+    tcp_server_poort = poort;
+    tcp_teller++;
+    tcp_lokaal_poort = (u16)(49152 + (tcp_teller % 1000));
+    tcp_seq = 0x47450000u + (u32)tcp_teller * 7919u;
+    tcp_ack_verwacht = 0;
+    tcp_verbonden = 0;
+    tcp_reset = 0;
+    tcp_server_gesloten = 0;
+    http_lengte = 0;
+    http_afgekapt = 0;
+    http_antwoord[0] = '\0';
+
+    for (int poging = 0; poging < 3 && !tcp_verbonden && !tcp_reset;
+         poging++) {
+        if (!tcp_stuur(TCP_SYN, 0, 0, 1))
+            return 0;
+        rtl_wacht(net_io, 2000, tcp_verwerk);
+    }
+    return tcp_verbonden;
+}
+
+/* Data sturen, antwoord verzamelen tot de server sluit
+ * of het stil wordt, en netjes afsluiten met FIN. */
+static int tcp_http_uitwisseling(const char *verzoek, int verzoek_lengte)
+{
+    if (!tcp_stuur(TCP_PSH | TCP_ACK, verzoek, verzoek_lengte, 0))
+        return 0;
+    tcp_seq += (u32)verzoek_lengte;
+
+    int stil = 0;
+    for (int totaal = 0; totaal < 15000 && !tcp_server_gesloten &&
+         !tcp_reset; totaal += 500) {
+        if (rtl_wacht(net_io, 500, tcp_verwerk))
+            stil = 0;
+        else
+            stil += 500;
+        if (http_lengte > 0 && stil >= 2000)
+            break;
+        if (http_lengte == 0 && stil >= 5000)
+            break;
+    }
+    /* Netjes afsluiten: FIN sturen en even op antwoord wachten */
+    if (!tcp_reset) {
+        tcp_stuur(TCP_FIN | TCP_ACK, 0, 0, 0);
+        tcp_seq++;
+        rtl_wacht(net_io, 1000, tcp_verwerk);
+    }
+    tcp_verbonden = 0;
+    return http_lengte > 0;
+}
+
+/* --- HTTP-antwoord leesbaar maken --- */
+static char http_status[80];
+static char http_titel[80];
+static char http_tekst[HTTP_MAX];
+static char http_doorverwijzing[128];
+
+static int begint_met_ci(const char *tekst, const char *begin)
+{
+    int i = 0;
+    while (begin[i]) {
+        if (klein(tekst[i]) != klein(begin[i]))
+            return 0;
+        i++;
+    }
+    return 1;
+}
+
+static const char *zoek_ci(const char *tekst, const char *zoek)
+{
+    int zoek_lengte = str_len(zoek);
+    for (int i = 0; tekst[i]; i++) {
+        int j = 0;
+        while (j < zoek_lengte && tekst[i + j] &&
+               klein(tekst[i + j]) == klein(zoek[j]))
+            j++;
+        if (j == zoek_lengte)
+            return tekst + i;
+    }
+    return 0;
+}
+
+/* Kopieer een regel (tot \r of \n) naar doel */
+static void kopieer_regel(char *doel, int max, const char *bron)
+{
+    int i = 0;
+    while (bron[i] && bron[i] != '\r' && bron[i] != '\n' && i < max - 1) {
+        doel[i] = bron[i];
+        i++;
+    }
+    doel[i] = '\0';
+}
+
+/* Chunked-antwoord uitpakken (lengte in hex voor elk stuk) */
+static int http_dechunk(char *tekst, int lengte)
+{
+    int lees = 0, schrijf = 0;
+    while (lees < lengte) {
+        int stuk = 0, cijfers = 0;
+        while (lees < lengte && tekst[lees] != '\r' && tekst[lees] != '\n') {
+            char c = tekst[lees++];
+            int waarde = -1;
+            if (c >= '0' && c <= '9') waarde = c - '0';
+            else if (c >= 'a' && c <= 'f') waarde = c - 'a' + 10;
+            else if (c >= 'A' && c <= 'F') waarde = c - 'A' + 10;
+            if (waarde >= 0) {
+                stuk = stuk * 16 + waarde;
+                cijfers++;
+            }
+        }
+        while (lees < lengte && (tekst[lees] == '\r' || tekst[lees] == '\n'))
+            lees++;
+        if (!cijfers || stuk == 0)
+            break;
+        for (int i = 0; i < stuk && lees < lengte; i++)
+            tekst[schrijf++] = tekst[lees++];
+        while (lees < lengte && (tekst[lees] == '\r' || tekst[lees] == '\n'))
+            lees++;
+    }
+    tekst[schrijf] = '\0';
+    return schrijf;
+}
+
+/* HTML naar gewone tekst: tags weg, paar entiteiten vertalen */
+static void html_naar_tekst(const char *html, char *uit, int max)
+{
+    int o = 0;
+    int in_tag = 0;
+    int vorige_spatie = 1;
+    for (int i = 0; html[i] && o < max - 2; i++) {
+        char c = html[i];
+        if (c == '<') {
+            in_tag = 1;
+            if (!vorige_spatie) {
+                uit[o++] = ' ';
+                vorige_spatie = 1;
+            }
+            continue;
+        }
+        if (c == '>') {
+            in_tag = 0;
+            continue;
+        }
+        if (in_tag)
+            continue;
+        if (c == '&') {
+            if (begint_met_ci(html + i, "&amp;")) { c = '&'; i += 4; }
+            else if (begint_met_ci(html + i, "&lt;")) { c = '<'; i += 3; }
+            else if (begint_met_ci(html + i, "&gt;")) { c = '>'; i += 3; }
+            else if (begint_met_ci(html + i, "&quot;")) { c = '"'; i += 5; }
+            else if (begint_met_ci(html + i, "&#39;")) { c = '\''; i += 4; }
+            else if (begint_met_ci(html + i, "&nbsp;")) { c = ' '; i += 5; }
+        }
+        if (c == '\r' || c == '\t')
+            c = ' ';
+        if (c == ' ' || c == '\n') {
+            if (vorige_spatie)
+                continue;
+            c = (c == '\n') ? '\n' : ' ';
+            vorige_spatie = 1;
+        } else if (c < ' ' || c >= 127) {
+            continue;                      /* geen rare tekens op scherm */
+        } else {
+            vorige_spatie = 0;
+        }
+        uit[o++] = c;
+    }
+    while (o > 0 && (uit[o - 1] == ' ' || uit[o - 1] == '\n'))
+        o--;
+    uit[o] = '\0';
+}
+
+/* Status, titel, doorverwijzing en tekst uit het antwoord halen */
+static void http_verwerk_antwoord(void)
+{
+    http_status[0] = '\0';
+    http_titel[0] = '\0';
+    http_tekst[0] = '\0';
+    http_doorverwijzing[0] = '\0';
+    kopieer_regel(http_status, sizeof(http_status), http_antwoord);
+
+    const char *body = zoek_ci(http_antwoord, "\r\n\r\n");
+    int kop_lengte;
+    if (body) {
+        kop_lengte = (int)(body - http_antwoord);
+        body += 4;
+    } else {
+        body = zoek_ci(http_antwoord, "\n\n");
+        if (body) {
+            kop_lengte = (int)(body - http_antwoord);
+            body += 2;
+        } else {
+            kop_lengte = http_lengte;
+            body = http_antwoord + http_lengte;
+        }
+    }
+    /* Alleen in de kop zoeken naar Location en chunked */
+    char kop[2048];
+    int kop_kopie = kop_lengte < 2047 ? kop_lengte : 2047;
+    for (int i = 0; i < kop_kopie; i++)
+        kop[i] = http_antwoord[i];
+    kop[kop_kopie] = '\0';
+    const char *loc = zoek_ci(kop, "\nlocation:");
+    if (loc) {
+        loc += 10;
+        while (*loc == ' ')
+            loc++;
+        kopieer_regel(http_doorverwijzing,
+                      sizeof(http_doorverwijzing), loc);
+    }
+
+    static char body_kopie[HTTP_MAX];
+    int body_lengte = http_lengte - (int)(body - http_antwoord);
+    if (body_lengte < 0)
+        body_lengte = 0;
+    if (body_lengte >= HTTP_MAX)
+        body_lengte = HTTP_MAX - 1;
+    for (int i = 0; i < body_lengte; i++)
+        body_kopie[i] = body[i];
+    body_kopie[body_lengte] = '\0';
+    if (zoek_ci(kop, "transfer-encoding: chunked") ||
+        zoek_ci(kop, "transfer-encoding:chunked"))
+        http_dechunk(body_kopie, body_lengte);
+
+    const char *titel = zoek_ci(body_kopie, "<title>");
+    if (titel) {
+        titel += 7;
+        int i = 0;
+        while (titel[i] && titel[i] != '<' &&
+               i < (int)sizeof(http_titel) - 1) {
+            if (titel[i] >= ' ' && titel[i] < 127)
+                http_titel[i] = titel[i];
+            else
+                http_titel[i] = ' ';
+            i++;
+        }
+        http_titel[i] = '\0';
+    }
+    html_naar_tekst(body_kopie, http_tekst, sizeof(http_tekst));
+}
+
+/* Pagina tonen in een Netscape-achtig venster */
+static void browser_venster(const char *adres)
+{
+    clear_screen();
+    for (int y = 1; y < 21; y++)
+        for (int x = 0; x < VGA_WIDTH; x++)
+            if ((x * 7 + y * 13) % 47 == 0)
+                put_at(x, y, '.', 0x08);
+    teken_menubalk();
+    teken_kaart(2, 2, 76, 18, "Browser (Netscape-stijl)");
+
+    /* Adresbalk zoals Netscape: label + wit vak met adres */
+    print_at(5, 4, "Adres:", MAC_TEKST);
+    for (int x = 12; x < 75; x++)
+        put_at(x, 4, ' ', 0x7f);
+    print_at_max(13, 4, adres, 61, 0x70);
+    print_at_max(5, 5, http_status, 70, MAC_ACCENT);
+    if (http_titel[0])
+        print_at_max(5, 6, http_titel, 70, MAC_TEKST);
+
+    /* Tekst met woordomslag, hoogstens 11 regels */
+    int rij = 8;
+    int kolom = 0;
+    int laatste_rij = (http_doorverwijzing[0] || http_afgekapt) ? 17 : 18;
+    const char *p = http_tekst;
+    while (*p && rij <= laatste_rij) {
+        if (*p == '\n') {
+            rij++;
+            kolom = 0;
+            p++;
+            continue;
+        }
+        int woord_lengte = 0;
+        while (p[woord_lengte] && p[woord_lengte] != ' ' &&
+               p[woord_lengte] != '\n')
+            woord_lengte++;
+        if (kolom > 0 && kolom + woord_lengte > 70 &&
+            woord_lengte <= 70) {
+            rij++;
+            kolom = 0;
+            if (rij > laatste_rij)
+                break;
+        }
+        /* Woord tonen; een heel lang woord loopt door op
+         * de volgende regel in plaats van afgekapt te worden */
+        while (woord_lengte > 0 && rij <= laatste_rij) {
+            int toon = woord_lengte;
+            if (toon > 70 - kolom)
+                toon = 70 - kolom;
+            for (int i = 0; i < toon; i++)
+                put_at(5 + kolom + i, rij, p[i], MAC_TEKST);
+            kolom += toon;
+            p += toon;
+            woord_lengte -= toon;
+            if (woord_lengte > 0) {
+                rij++;
+                kolom = 0;
+            }
+        }
+        if (*p == ' ') {
+            if (kolom < 70)
+                kolom++;
+            p++;
+        }
+    }
+    if (!http_tekst[0])
+        print_at(5, 8, "(geen leesbare tekst in het antwoord)", MAC_ZACHT);
+    if (http_doorverwijzing[0]) {
+        print_at(5, 18, "Doorverwijzing: ", MAC_ZACHT);
+        print_at_max(21, 18, http_doorverwijzing, 54, MAC_ACCENT);
+    } else if (http_afgekapt) {
+        print_at(5, 18, "Pagina was langer dan mijn geheugen (8 KB).",
+                 MAC_ZACHT);
+    }
+
+    teken_dock();
+    print_centered(24, "Druk op een toets om terug te gaan", attr_soft);
+    wacht_op_toets();
+    clear_screen();
+    teken_menubalk();
+    cursor_x = 0;
+    cursor_y = 2;
+}
+
+/* Is dit een IP-adres zoals 10.0.2.15? Dan geen DNS nodig. */
+static int ip_letterlijk(const char *tekst, u8 ip[4])
+{
+    int deel = 0, waarde = 0, cijfers = 0;
+    for (int i = 0;; i++) {
+        char c = tekst[i];
+        if (c >= '0' && c <= '9') {
+            waarde = waarde * 10 + (c - '0');
+            cijfers++;
+            if (waarde > 255 || cijfers > 3)
+                return 0;
+        } else if (c == '.' || c == '\0') {
+            if (!cijfers || deel > 3)
+                return 0;
+            ip[deel++] = (u8)waarde;
+            waarde = 0;
+            cijfers = 0;
+            if (c == '\0')
+                break;
+        } else {
+            return 0;
+        }
+    }
+    return deel == 4;
+}
+
+/* Commando 'browser <adres>' (of 'open <adres>') */
+static void browser(const char *arg)
+{
+    char invoer[160];
+    const char *gevraagd = (arg && *arg) ? arg : "example.com";
+    int i = 0;
+    while (gevraagd[i] && gevraagd[i] != ' ' && i < 159) {
+        invoer[i] = gevraagd[i];
+        i++;
+    }
+    invoer[i] = '\0';
+
+    const char *rest = invoer;
+    if (begint_met_ci(rest, "https://")) {
+        print("Eerlijk, ");
+        print(gebruikersnaam);
+        print(": https kan ik nog niet.\n");
+        print("Daarvoor moet Geert eerst versleuteling (TLS)\n");
+        print("leren. Een gewone http-site lukt wel, bijv.:\n");
+        print("browser example.com\n");
+        return;
+    }
+    if (begint_met_ci(rest, "http://"))
+        rest += 7;
+
+    /* Host[:poort] en pad splitsen */
+    char host[64];
+    char pad[128];
+    int poort = 80;
+    int h = 0;
+    while (rest[h] && rest[h] != '/' && rest[h] != ':' && h < 63) {
+        host[h] = rest[h];
+        h++;
+    }
+    host[h] = '\0';
+    const char *na_host = rest + h;
+    if (*na_host == ':') {
+        na_host++;
+        poort = 0;
+        int cijfers = 0;
+        while (*na_host >= '0' && *na_host <= '9') {
+            poort = poort * 10 + (*na_host - '0');
+            na_host++;
+            cijfers++;
+        }
+        if (!cijfers || poort < 1 || poort > 65535) {
+            print("Die poort klopt niet. Bijvoorbeeld:\n");
+            print("browser example.com\n");
+            return;
+        }
+    }
+    if (*na_host == '/')
+        kopieer_tekst(pad, na_host, sizeof(pad));
+    else if (*na_host == '\0')
+        kopieer_tekst(pad, "/", sizeof(pad));
+    else {
+        print("Dat adres snap ik niet. Bijvoorbeeld:\n");
+        print("browser example.com\n");
+        return;
+    }
+    u8 server_ip[4];
+    int is_ip = ip_letterlijk(host, server_ip);
+    char schoon[64];
+    if (!is_ip && !dns_naam_geldig(host, schoon, sizeof(schoon))) {
+        print("Dat ziet er niet uit als een geldig adres, ");
+        print(gebruikersnaam);
+        print(".\nBijvoorbeeld: browser example.com\n");
+        return;
+    }
+    if (!is_ip)
+        kopieer_tekst(host, schoon, sizeof(host));
+
+    print("Internet les 4: TCP en een browser.\n");
+    if (!netwerk_klaar())
+        return;
+    if (!is_ip) {
+        int uitkomst = dns_opzoeken(host, server_ip, 0);
+        if (uitkomst != 1) {
+            print("DNS: ik vind ");
+            print(host);
+            print(" niet");
+            if (uitkomst == -4 && dns_rcode == 3)
+                print(" (die naam bestaat niet)");
+            print(".\nEerlijk: geen pagina om te openen.\n");
+            print("Typ 'dns ");
+            print(host);
+            print("' om te zien waar het vastloopt.\n");
+            return;
+        }
+        print("DNS: ");
+        print(host);
+        print(" woont op ");
+        print_ip(server_ip);
+        print(".\n");
+    }
+    u8 server_mac[6];
+    if (!volgende_hop_mac(server_ip, server_mac, 0)) {
+        print("Geen ARP-antwoord, dus ik kan de server\n");
+        print("niet bereiken. Eerlijk: geen pagina.\n");
+        return;
+    }
+    print("TCP: hallo zeggen tegen ");
+    print_ip(server_ip);
+    print(" poort ");
+    print_number(poort);
+    print(" (SYN)...\n");
+    if (!tcp_verbind(server_ip, server_mac, (u16)poort)) {
+        if (tcp_reset)
+            print("De server weigerde de verbinding (RST).\n");
+        else
+            print("Geen antwoord op mijn SYN.\n");
+        print("Eerlijk: geen verbinding, geen pagina.\n");
+        return;
+    }
+    print("TCP verbonden (SYN-ACK ontvangen, ACK gestuurd).\n");
+
+    char verzoek[384];
+    int n = voeg_toe(verzoek, 0, "GET ");
+    n = voeg_toe(verzoek, n, pad);
+    n = voeg_toe(verzoek, n, " HTTP/1.0\r\nHost: ");
+    n = voeg_toe(verzoek, n, host);
+    if (poort != 80) {
+        n = voeg_toe(verzoek, n, ":");
+        n = voeg_getal_toe(verzoek, n, poort);
+    }
+    n = voeg_toe(verzoek, n,
+                 "\r\nUser-Agent: Geert-Browser/1.0 (Netscape-stijl)"
+                 "\r\nAccept: text/html, text/plain"
+                 "\r\nConnection: close\r\n\r\n");
+    print("HTTP: GET ");
+    print(pad);
+    print(" gestuurd, wachten op de pagina...\n");
+    if (!tcp_http_uitwisseling(verzoek, n)) {
+        if (tcp_reset)
+            print("De server verbrak de verbinding (RST).\n");
+        else
+            print("Geen antwoord van de server ontvangen.\n");
+        print("Eerlijk: geen pagina om te tonen.\n");
+        return;
+    }
+    print("Pagina ontvangen: ");
+    print_number(http_lengte);
+    print(" bytes. Verbinding netjes gesloten (FIN).\n");
+    http_verwerk_antwoord();
+
+    char adres[224];
+    int a = voeg_toe(adres, 0, "http://");
+    a = voeg_toe(adres, a, host);
+    if (poort != 80) {
+        a = voeg_toe(adres, a, ":");
+        a = voeg_getal_toe(adres, a, poort);
+    }
+    voeg_toe(adres, a, pad);
+    browser_venster(adres);
+    print("Terug bij je assistent, ");
+    print(gebruikersnaam);
+    print(". ");
+    print(http_status);
+    print("\n");
+    if (begint_met_ci(http_doorverwijzing, "https://")) {
+        print("Eerlijk: de site stuurt door naar https en dat\n");
+        print("kan Geert nog niet, dus verder openen lukt nog\n");
+        print("niet. TLS is een volgende les.\n");
+    }
+    print("Waarmee kan ik helpen?\n");
 }
 
 static void internet(void)
@@ -2707,9 +3473,10 @@ static void internet(void)
     print_ip(dhcp_dns);
     print("\nDat is een echte verbinding met het netwerk!\n");
     print("Typ 'dns coldmania.be' om met les 3 (ARP + DNS)\n");
-    print("op te zoeken waar je site woont.\n");
-    print("Eerlijk: de site zelf openen kan nog niet;\n");
-    print("TCP en een browser zijn de volgende lessen.\n");
+    print("op te zoeken waar je site woont, of open met\n");
+    print("les 4 (TCP + browser) een http-site:\n");
+    print("browser example.com\n");
+    print("Eerlijk: https kan nog niet, alleen http.\n");
 }
 
 static int grap_index = 0;
@@ -3222,6 +3989,7 @@ static void voer_commando_uit(const char *cmd)
         print("  bureaublad - iMac-look: menubalk, vensters, dock\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP opzoeken\n");
+        print("  browser <adres> - http-site openen (https nog niet)\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
@@ -3300,6 +4068,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "dns") ||
                str_equal_ci(woord, "zoek")) {
         dns_zoek(arg);
+    } else if (str_equal_ci(woord, "browser") ||
+               str_equal_ci(woord, "open")) {
+        browser(arg);
     } else if (str_equal_ci(woord, "agenda")) {
         agenda(arg);
     } else if (str_equal_ci(woord, "koop")) {

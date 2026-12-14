@@ -111,18 +111,18 @@ Na de setup begroet de assistent je:
   Weergave, Help, datum en klok), vensters met
   stoplichtknoppen (rood, geel, groen) voor klok, kalender,
   taken, notities en agenda, en een dock onderaan met
-  Kalender, Weer, Notities, Taken, Muziek, Spel, Coldmania
-  en Help.
+  Kalender, Browser, Notities, Taken, Muziek, Spel,
+  Coldmania en Help.
   Druk op een toets om terug te gaan. Eerlijk: het is
   VGA-tekst (80x25), dus het lijkt op macOS maar het is
   geen echte grafische macOS.
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
   meer Sir Memesalot en Grafhumor, geen echte data).
-  Eerlijk: de echte site openen kan nog niet. Geert kan
-  al een IP-adres vragen via DHCP (zie `internet`) en
-  namen opzoeken via DNS (zie `dns`); een browser komt
-  pas na TCP.
+  De echte site openen kan met de browser (zie
+  `browser coldmania.be`), maar eerlijk: dat is http
+  zonder https, dus de site stuurt door naar https en
+  aanmelden lukt nog niet.
 - `site` — adres van de site tonen (coldmania.be), met
   dezelfde eerlijke uitleg.
 - `internet` (of `netwerk`) — internet les 1 en 2: zoekt
@@ -134,9 +134,9 @@ Na de setup begroet de assistent je:
   IP-adres met subnetmasker, router en DNS-server (in
   QEMU met user networking meestal 10.0.2.15). Lukt DHCP
   niet, dan zegt hij dat eerlijk en is er geen IP. Voor
-  de e1000 is er nog geen pakketten-driver. Eerlijk:
-  coldmania.be openen kan nog niet; TCP en een browser
-  zijn de volgende lessen. In QEMU test je met:
+  de e1000 is er nog geen pakketten-driver. Daarna kan
+  je met `dns` namen opzoeken en met `browser` een
+  http-site openen. In QEMU test je met:
   `qemu-system-i386 -drive format=raw,file=geert.img -netdev user,id=net0 -device rtl8139,netdev=net0`
   (`make run` doet dit al.)
 - `dns coldmania.be` (of `zoek coldmania.be`) — internet
@@ -150,8 +150,29 @@ Na de setup begroet de assistent je:
   A-records; hij toont dan op welk IP-adres de naam woont.
   Zonder naam zoekt hij coldmania.be op. Bestaat de naam
   niet (foutcode 3) of komt er geen antwoord, dan zegt
-  hij dat eerlijk. Eerlijk: de site zelf openen kan nog
-  niet; TCP en een browser zijn de volgende lessen.
+  hij dat eerlijk. Daarna kan je de site openen met
+  `browser <naam>` (alleen http, https nog niet).
+- `browser example.com` (of `open example.com`) —
+  internet les 4: TCP en een simpele browser in
+  Netscape-stijl. Zonder IP vraagt hij eerst zelf DHCP,
+  zoekt de naam op via DNS en het MAC-adres via ARP
+  (een IP-adres als adres mag ook, dan slaat hij DNS
+  over). Daarna zet hij echt een TCP-verbinding op
+  (SYN -> SYN-ACK -> ACK, met correcte checksums),
+  stuurt een HTTP GET (`GET / HTTP/1.0`), verzamelt het
+  antwoord met volgnummers en ACK's, sluit netjes af
+  met FIN en toont de pagina als gewone tekst in een
+  Netscape-achtig venster met adresbalk, status en
+  titel. Een pad en poort mag ook:
+  `browser example.com/pad`, `browser 10.0.2.100:8080`.
+  Zonder adres opent hij example.com. Eerlijk: alleen
+  http. https heeft versleuteling (TLS) nodig en dat
+  kan Geert nog niet; sites die naar https doorsturen,
+  zoals coldmania.be, tonen dus alleen de
+  doorverwijzing en aanmelden lukt nog niet. Geerts
+  netscape-g past niet in dit OS (veel te groot,
+  gemaakt voor Linux/Windows), dus dit is een eigen
+  kleine browser in Netscape-stijl.
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten
@@ -191,7 +212,9 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Internet les 1: netwerkkaart herkennen (RTL8139/e1000, MAC)
 - [x] Internet les 2: pakketten sturen/ontvangen + DHCP (IP-adres)
 - [x] Internet les 3: ARP en DNS (namen opzoeken)
-- [ ] TCP en een simpele browser voor coldmania.be
+- [x] Internet les 4: TCP en een simpele browser
+  (Netscape-stijl, alleen http)
+- [ ] https (TLS), zodat coldmania.be echt open kan
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
