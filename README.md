@@ -174,7 +174,11 @@ Na de setup begroet Alissa je:
   typ je onderaan een nieuwe taak met Enter; dat
   is dezelfde takenlijst als bij `taak <tekst>` en
   `klaar <nummer>`, dus `bewaar` neemt ook die mee.
-  Esc (of een toets buiten Notities en Taken)
+  In de Kalender/Agenda-app typ je onderaan een
+  nieuwe afspraak met Enter; dat is dezelfde agenda
+  als bij `agenda <tekst>`, dus `bewaar` neemt ook
+  die mee op schijf.
+  Esc (of een toets buiten Notities, Taken en Agenda)
   gaat terug naar tekstmodus. Lukt
   grafisch niet (andere videokaart), dan zegt Alissa
   dat eerlijk en verwijst ze naar `bureaublad`.
@@ -555,6 +559,10 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   opent app-venster, rode knop sluit, dock wisselt
 - [x] Vensters slepen aan de titelbalk en typen in
   de grafische Notities-app (AZERTY, Backspace wist)
+- [x] Taken-app grafisch bedienen: klik vinkt af,
+  typ + Enter zet een nieuwe taak in de lijst
+- [x] Agenda-app grafisch bedienen: typ een afspraak
+  + Enter in Kalender/Agenda, zelfde agenda als tekst
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

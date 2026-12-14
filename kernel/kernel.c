@@ -2233,7 +2233,8 @@ static int gfx_logo(void)
  * slepen aan de titelbalk verplaatst het venster,
  * in Notities kan je rechtstreeks typen en in
  * Taken klik je een taak aan om af te vinken of
- * typ je een nieuwe taak met Enter erbij.
+ * typ je een nieuwe taak met Enter erbij, en in
+ * Kalender/Agenda typ je een nieuwe afspraak.
  * Esc (of een toets) gaat terug naar tekst. */
 #define GFX_DONKER  0x00141828
 #define GFX_KAART   0x00f2f2f5
@@ -2448,8 +2449,9 @@ static const char *gfx_klik_naam(int x, int y)
 /* Plek van het open app-venster; slepen aan de
  * titelbalk verplaatst het (les: vensters slepen). */
 static int venster_x = 90, venster_y = 52;
-/* Invoerregel van de grafische Taken-app */
+/* Invoerregels van de grafische Taken- en Agenda-app */
 static char gfx_taak_invoer[48];
+static char gfx_agenda_invoer[48];
 #define VENSTER_W 460
 #define VENSTER_H 300
 
@@ -2461,6 +2463,10 @@ static void gfx_onderbalk(const char *open_app)
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "TAKEN")) {
         gfx_tekst(320, 448, "KLIK TAAK = AFVINKEN - TYP + ENTER = NIEUW", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && (str_equal_ci(open_app, "KALENDER") ||
+                            str_equal_ci(open_app, "AGENDA"))) {
+        gfx_tekst(320, 448, "TYP AFSPRAAK + ENTER = IN AGENDA", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app) {
         gfx_tekst(320, 448, "RODE KNOP SLUIT - SLEEP TITELBALK = VERPLAATS", 1, 0x0090a8c8);
@@ -2529,8 +2535,11 @@ static void gfx_muis_lus(void)
             if (data == 0x01)               /* Esc = terug */
                 break;
             if (open_app && (str_equal_ci(open_app, "NOTITIES") ||
-                             str_equal_ci(open_app, "TAKEN"))) {
-                /* Typen in de grafische Notities- of Taken-app.
+                             str_equal_ci(open_app, "TAKEN") ||
+                             str_equal_ci(open_app, "KALENDER") ||
+                             str_equal_ci(open_app, "AGENDA"))) {
+                /* Typen in de grafische Notities-, Taken-
+                 * of Agenda-app.
                  * De tekst komt in dezelfde notitie als
                  * het commando 'notitie <tekst>', dus
                  * 'bewaar' neemt hem ook mee op schijf. */
@@ -2561,6 +2570,29 @@ static void gfx_muis_lus(void)
                                lengte < (int)sizeof(gfx_taak_invoer) - 1) {
                         gfx_taak_invoer[lengte] = c;
                         gfx_taak_invoer[lengte + 1] = '\0';
+                    }
+                } else if (str_equal_ci(open_app, "KALENDER") ||
+                           str_equal_ci(open_app, "AGENDA")) {
+                    /* Typen in de grafische Agenda-app:
+                     * Enter zet de invoer als nieuwe afspraak
+                     * in dezelfde lijst als 'agenda <tekst>',
+                     * dus 'bewaar' neemt hem mee op schijf. */
+                    int lengte = str_len(gfx_agenda_invoer);
+                    if (c == '\b') {
+                        if (lengte > 0)
+                            gfx_agenda_invoer[--lengte] = '\0';
+                    } else if (c == '\n') {
+                        if (lengte > 0 && aantal_agenda < MAX_AGENDA) {
+                            kopieer_tekst(agenda_lijst[aantal_agenda],
+                                          gfx_agenda_invoer,
+                                          sizeof(agenda_lijst[aantal_agenda]));
+                            aantal_agenda++;
+                            gfx_agenda_invoer[0] = '\0';
+                        }
+                    } else if (c >= ' ' && c < 127 &&
+                               lengte < (int)sizeof(gfx_agenda_invoer) - 1) {
+                        gfx_agenda_invoer[lengte] = c;
+                        gfx_agenda_invoer[lengte + 1] = '\0';
                     }
                 } else {
                     int lengte = heeft_notitie ? str_len(notitie_tekst) : 0;
@@ -3008,8 +3040,29 @@ static void gfx_app_venster(const char *naam)
             n = voeg_toe(regel, n, agenda_lijst[i]);
             gfx_tekst_max(tx, ty + 56 + i * 24, regel, 52, 2, GFX_TEKST);
         }
-        gfx_tekst_links(tx, y + h - 40,
-                        "AFSPRAAK: TYP AGENDA TEKST", 1, GFX_ZACHT);
+        /* Invoerregel voor een nieuwe afspraak */
+        gfx_vlak(tx, y + h - 66, w - 48, 26, 0x00ffffff);
+        gfx_vlak(tx, y + h - 66, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 41, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 66, 1, 26, GFX_RAND);
+        gfx_vlak(tx + w - 49, y + h - 66, 1, 26, GFX_RAND);
+        if (aantal_agenda >= MAX_AGENDA) {
+            gfx_tekst_links(tx + 10, y + h - 60,
+                            "AGENDA VOL", 2, GFX_ZACHT);
+        } else if (gfx_agenda_invoer[0]) {
+            gfx_tekst_max(tx + 10, y + h - 60, gfx_agenda_invoer,
+                          34, 2, GFX_TEKST);
+            int lengte = str_len(gfx_agenda_invoer);
+            if (lengte < 34)
+                gfx_vlak(tx + 10 + lengte * 12, y + h - 60,
+                         10, 14, GFX_ACCENT);
+        } else {
+            gfx_tekst_links(tx + 10, y + h - 60,
+                            "TYP AFSPRAAK + ENTER", 2, GFX_ZACHT);
+        }
+        gfx_tekst_links(tx, y + h - 32,
+                        "ZELFDE AGENDA ALS: AGENDA TEKST",
+                        1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "COLDMANIA")) {
         gfx_logo_teken(x + 90, y + 150, 70, 4, 0x00111111, GFX_KAART);
         gfx_tekst_links(x + 190, ty + 20, "COLDMANIA.BE", 3, GFX_ACCENT);
@@ -3050,13 +3103,14 @@ static void gfx_app_venster(const char *naam)
             "SLEEP TITELBALK: VENSTER VERPLAATSEN",
             "NOTITIES: TYPEN KAN IN HET VENSTER",
             "TAKEN: KLIK VINKT AF, TYP + ENTER NIEUW",
+            "AGENDA: TYP AFSPRAAK + ENTER",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "ZOALS NOTITIE, TAAK, AGENDA,",
             "BROWSER, VEILIG EN BEWAAR."
         };
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < 10; i++)
             gfx_tekst_links(tx, ty + i * 24, regels[i], 2, GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         gfx_tekst(x + w / 2, ty + 40, "MUZIEK", 4, GFX_ACCENT);
@@ -3109,7 +3163,7 @@ static void grafisch(void)
         print("De muis werkt: klikken op dock of kaart\n");
         print("opent de app; sleep de titelbalk om het\n");
         print("venster te verplaatsen, typ in\n");
-        print("Notities/Taken, klik een taak af,\n");
+        print("Notities/Taken/Agenda, klik een taak af,\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
@@ -10805,7 +10859,7 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  grafisch/muis - klik opent, sleep, typ notitie/taak\n");
+        print("  grafisch/muis - klik, sleep, typ notitie/taak/agenda\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
