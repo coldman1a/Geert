@@ -424,6 +424,16 @@ Na de setup begroet Alissa je:
   leeg. Bewust alleen in het geheugen: `bewaar` zet
   de geschiedenis niet op schijf en een
   slotcode-commando komt er nooit in te staan.
+- `snel ochtend = vandaag` — maak je eigen
+  snelcommando: daarna doet `ochtend` hetzelfde als
+  `vandaag`. Extra tekst erachter mag ook
+  (`snel melk = koop`, daarna `melk kaas` wordt
+  `koop kaas`). `snel` toont de lijst, `snel wis
+  ochtend` wist er een en `snel wis` wist alles.
+  Een bestaand commando overschrijven kan niet en
+  naar `slot`/`wachtwoord` wijzen ook niet. Tab
+  vult snelcommando's mee aan en `bewaar` zet ze
+  op schijf, zodat ze na herstart blijven staan.
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
   slaap, bloeddruk, routine, planten, sport,
@@ -948,6 +958,13 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   mogelijkheden, waarna je regel weer aan de
   prompt staat; hoofdletters maken niet uit en
   alleen het eerste woord wordt aangevuld
+- [x] Eigen snelcommando's (nieuwe reeks les 13
+  van 20): `snel ochtend = vandaag` maakt een
+  eigen commando (extra tekst erachter mag ook),
+  `snel` toont de lijst, `snel wis <naam>` wist
+  er een, bestaande commando's overschrijven kan
+  niet, Tab vult ze mee aan en `bewaar` zet ze
+  op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

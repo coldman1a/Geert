@@ -27,7 +27,7 @@
  *             sport, roei, aquarium, aqua,
  *             herinnering, herinneringen, stappen, stap,
  *             vind, zoeken, geschiedenis, historiek,
- *             wis, hallo, grap
+ *             snel, alias, wis, hallo, grap
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -510,7 +510,8 @@ static const char *const commando_namen[] = {
     "plant", "planten", "sport", "roei", "roeien",
     "aquarium", "aqua", "herinnering", "herinneringen",
     "stappen", "stap", "vind", "zoeken", "geschiedenis",
-    "historiek", "vandaag", "dagoverzicht", "week",
+    "historiek", "snel", "alias", "vandaag",
+    "dagoverzicht", "week",
     "weekoverzicht", "weer", "muziek", "kalender",
     "timer", "tekening", "dobbelsteen", "munt", "klok",
     "stopwatch", "steen-papier-schaar", "sps",
@@ -530,6 +531,280 @@ static const char *const commando_namen[] = {
     "schijf", "herstart", "wis", "hallo", "grap",
     "opnieuw", 0
 };
+
+/* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
+ * Met 'snel ochtend = vandaag' maak je je eigen
+ * commando: daarna doet 'ochtend' precies wat
+ * 'vandaag' doet. Extra tekst erachter mag ook:
+ * 'snel melk = koop' en dan 'melk kaas' wordt
+ * 'koop kaas'. 'snel' toont de lijst, 'snel wis
+ * ochtend' wist er een en 'snel wis' wist alles.
+ * Een snelcommando mag geen bestaand commando
+ * overschrijven en niet naar slot/wachtwoord of
+ * naar zichzelf wijzen. Tab vult snelcommando's
+ * ook aan en 'bewaar' zet ze mee op schijf. */
+#define MAX_SNEL 12
+#define SNEL_NAAM_LENGTE 16
+#define SNEL_DOEL_LENGTE 72
+static char snel_namen[MAX_SNEL][SNEL_NAAM_LENGTE];
+static char snel_doelen[MAX_SNEL][SNEL_DOEL_LENGTE];
+static int aantal_snel = 0;
+
+static int snel_is_ingebouwd(const char *naam)
+{
+    for (int i = 0; commando_namen[i]; i++)
+        if (str_equal_ci(naam, commando_namen[i]))
+            return 1;
+    return 0;
+}
+
+static int snel_zoek(const char *naam)
+{
+    for (int i = 0; i < aantal_snel; i++)
+        if (str_equal_ci(naam, snel_namen[i]))
+            return i;
+    return -1;
+}
+
+static int snel_naam_ok(const char *naam)
+{
+    int lengte = str_len(naam);
+    if (lengte < 2 || lengte >= SNEL_NAAM_LENGTE)
+        return 0;
+    if (!((naam[0] >= 'a' && naam[0] <= 'z') ||
+          (naam[0] >= 'A' && naam[0] <= 'Z')))
+        return 0;
+    for (int i = 1; naam[i]; i++) {
+        char c = naam[i];
+        if (!((c >= 'a' && c <= 'z') ||
+              (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '-'))
+            return 0;
+    }
+    return 1;
+}
+
+static int snel_doel_ok(const char *doel)
+{
+    char woord[24];
+    int i = 0;
+    if (!doel || !*doel || str_len(doel) >= SNEL_DOEL_LENGTE)
+        return 0;
+    while (doel[i] && doel[i] != ' ' && i < 23) {
+        woord[i] = doel[i];
+        i++;
+    }
+    woord[i] = '\0';
+    if (doel[i] && doel[i] != ' ')
+        return 0;               /* eerste woord te lang */
+    for (int j = 0; doel[j]; j++)
+        if (doel[j] == '|' || doel[j] == '\n')
+            return 0;           /* past niet in opslag */
+    return snel_is_ingebouwd(woord) &&
+           !str_equal_ci(woord, "snel") &&
+           !str_equal_ci(woord, "alias") &&
+           !str_equal_ci(woord, "slot") &&
+           !str_equal_ci(woord, "wachtwoord");
+}
+
+/* Zet een snelcommando in de lijst (nieuw of bijwerken).
+ * Geeft 1 als het lukte, 0 als de lijst vol is. */
+static int snel_zet(const char *naam, const char *doel)
+{
+    int plek = snel_zoek(naam);
+    if (plek < 0) {
+        if (aantal_snel >= MAX_SNEL)
+            return 0;
+        plek = aantal_snel++;
+        kopieer_tekst(snel_namen[plek], naam,
+                      SNEL_NAAM_LENGTE);
+    }
+    kopieer_tekst(snel_doelen[plek], doel, SNEL_DOEL_LENGTE);
+    return 1;
+}
+
+static void snel_lijst(void)
+{
+    if (!aantal_snel) {
+        print("Je hebt nog geen snelcommando's, ");
+        print(gebruikersnaam);
+        print(".\nMaak er een zo: snel ochtend = vandaag\n");
+        print("Daarna doet 'ochtend' hetzelfde als ");
+        print("'vandaag'.\n");
+        return;
+    }
+    print("Je snelcommando's, ");
+    print(gebruikersnaam);
+    print(":\n");
+    for (int i = 0; i < aantal_snel; i++) {
+        print("  ");
+        print(snel_namen[i]);
+        print(" = ");
+        print(snel_doelen[i]);
+        put_char('\n');
+    }
+    print("Wissen: snel wis <naam>. Bewaar zet ze ");
+    print("op schijf.\n");
+}
+
+static void snel_commando(const char *arg)
+{
+    char naam[24];
+    int i = 0;
+    while (arg[i] && arg[i] != ' ' && i < 23) {
+        naam[i] = arg[i];
+        i++;
+    }
+    naam[i] = '\0';
+    const char *rest = arg + i;
+    while (*rest == ' ')
+        rest++;
+    if (!naam[0]) {
+        snel_lijst();
+        return;
+    }
+    if (str_equal_ci(naam, "wis")) {
+        if (!*rest) {
+            print_number(aantal_snel);
+            print(aantal_snel == 1 ?
+                  " snelcommando gewist, " :
+                  " snelcommando's gewist, ");
+            print(gebruikersnaam);
+            print(".\n");
+            aantal_snel = 0;
+            return;
+        }
+        char wis_naam[24];
+        int j = 0;
+        while (rest[j] && rest[j] != ' ' && j < 23) {
+            wis_naam[j] = rest[j];
+            j++;
+        }
+        wis_naam[j] = '\0';
+        int plek = snel_zoek(wis_naam);
+        if (plek < 0) {
+            print("Snelcommando '");
+            print(wis_naam);
+            print("' heb je niet, ");
+            print(gebruikersnaam);
+            print(". Typ 'snel' voor de lijst.\n");
+            return;
+        }
+        for (int k = plek + 1; k < aantal_snel; k++) {
+            kopieer_tekst(snel_namen[k - 1], snel_namen[k],
+                          SNEL_NAAM_LENGTE);
+            kopieer_tekst(snel_doelen[k - 1], snel_doelen[k],
+                          SNEL_DOEL_LENGTE);
+        }
+        aantal_snel--;
+        print("Snelcommando '");
+        print(wis_naam);
+        print("' gewist.\n");
+        return;
+    }
+    const char *doel = rest;
+    if (doel[0] == '=') {
+        doel++;
+        while (*doel == ' ')
+            doel++;
+    } else if ((doel[0] == 'i' || doel[0] == 'I') &&
+               (doel[1] == 's' || doel[1] == 'S') &&
+               doel[2] == ' ') {
+        doel += 3;
+        while (*doel == ' ')
+            doel++;
+    }
+    if (!*doel) {
+        int plek = snel_zoek(naam);
+        if (plek >= 0) {
+            print(naam);
+            print(" = ");
+            print(snel_doelen[plek]);
+            put_char('\n');
+        } else {
+            print("Zo maak je een snelcommando, ");
+            print(gebruikersnaam);
+            print(":\nsnel ochtend = vandaag\n");
+            print("Typ 'snel' voor je lijst.\n");
+        }
+        return;
+    }
+    if (!snel_naam_ok(naam)) {
+        print("Die naam kan niet, ");
+        print(gebruikersnaam);
+        print(". Gebruik 2 tot 15 letters, cijfers ");
+        print("of -, beginnend met een letter.\n");
+        return;
+    }
+    if (snel_is_ingebouwd(naam)) {
+        print("'");
+        print(naam);
+        print("' is al een echt commando, ");
+        print(gebruikersnaam);
+        print(". Kies een andere naam.\n");
+        return;
+    }
+    if (!snel_doel_ok(doel)) {
+        print("Dat doel ken ik niet of mag niet, ");
+        print(gebruikersnaam);
+        print(".\nBegin met een echt commando, ");
+        print("bijvoorbeeld: snel ochtend = vandaag\n");
+        return;
+    }
+    int bestond = snel_zoek(naam) >= 0;
+    if (!snel_zet(naam, doel)) {
+        print("Je lijst is vol (");
+        print_number(MAX_SNEL);
+        print(" snelcommando's). Wis er eerst een ");
+        print("met snel wis <naam>.\n");
+        return;
+    }
+    print(bestond ? "Snelcommando bijgewerkt: " :
+                    "Snelcommando gemaakt: ");
+    print(naam);
+    print(" = ");
+    print(doel);
+    print("\nTyp nu gewoon '");
+    print(naam);
+    print("'. Met 'bewaar' blijft het na herstart.\n");
+}
+
+/* Maak van een snelcommando + extra tekst het echte
+ * commando. Geeft 1 als woord een snelcommando is. */
+static int snel_uitbreiding(const char *woord,
+                            const char *arg,
+                            char *uit, int max)
+{
+    int plek = snel_zoek(woord);
+    if (plek < 0)
+        return 0;
+    kopieer_tekst(uit, snel_doelen[plek], max);
+    if (arg && *arg) {
+        int n = str_len(uit);
+        if (n < max - 1)
+            uit[n++] = ' ';
+        int j = 0;
+        while (arg[j] && n < max - 1)
+            uit[n++] = arg[j++];
+        uit[n] = '\0';
+    }
+    return 1;
+}
+
+/* Alle namen voor Tab: eerst de ingebouwde commando's,
+ * daarna je eigen snelcommando's. */
+static const char *tab_naam(int i)
+{
+    int ingebouwd = 0;
+    while (commando_namen[ingebouwd])
+        ingebouwd++;
+    if (i < ingebouwd)
+        return commando_namen[i];
+    i -= ingebouwd;
+    if (i < aantal_snel)
+        return snel_namen[i];
+    return 0;
+}
 
 /* Begint naam met begin (zonder hoofdletters)? */
 static int commando_begint_met(const char *naam, const char *begin)
@@ -580,16 +855,16 @@ static void lees_regel_met_geschiedenis(char *buf, int max)
             int treffers = 0;
             const char *eerste = 0;
             int gemeen = 0;
-            for (int i = 0; commando_namen[i]; i++) {
-                if (!commando_begint_met(commando_namen[i], buf))
+            for (int i = 0; tab_naam(i); i++) {
+                if (!commando_begint_met(tab_naam(i), buf))
                     continue;
                 if (!eerste) {
-                    eerste = commando_namen[i];
+                    eerste = tab_naam(i);
                     gemeen = str_len(eerste);
                 } else {
                     int j = 0;
                     while (j < gemeen &&
-                           eerste[j] == commando_namen[i][j])
+                           eerste[j] == tab_naam(i)[j])
                         j++;
                     gemeen = j;
                 }
@@ -629,15 +904,15 @@ static void lees_regel_met_geschiedenis(char *buf, int max)
              * vullen: toon ze en zet de regel terug. */
             put_char('\n');
             int kolom = 0;
-            for (int i = 0; commando_namen[i]; i++) {
-                if (!commando_begint_met(commando_namen[i], buf))
+            for (int i = 0; tab_naam(i); i++) {
+                if (!commando_begint_met(tab_naam(i), buf))
                     continue;
-                int w = str_len(commando_namen[i]) + 2;
+                int w = str_len(tab_naam(i)) + 2;
                 if (kolom + w > VGA_WIDTH) {
                     put_char('\n');
                     kolom = 0;
                 }
-                print(commando_namen[i]);
+                print(tab_naam(i));
                 print("  ");
                 kolom += w;
             }
@@ -8020,11 +8295,12 @@ static void gfx_app_venster(const char *naam)
             "VIND <WOORD>: ZOEK IN ALLES (TEKST)",
             "PIJLTJE OMHOOG: VORIG COMMANDO (TEKST)",
             "TAB: COMMANDO AANVULLEN (TEKST)",
+            "SNEL OCHTEND = VANDAAG: EIGEN COMMANDO",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
-        for (int i = 0; i < 19; i++)
-            gfx_tekst_links(tx, ty - 6 + i * 13, regels[i], 2,
+        for (int i = 0; i < 20; i++)
+            gfx_tekst_links(tx, ty - 6 + i * 12, regels[i], 2,
                             GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         static const char *liedjes[] = {
@@ -16123,6 +16399,22 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("stappen", waarde);
     }
+    /* Nieuwe reeks les 13: ook de snelcommando's mee
+     * op schijf, als naam|commando, bijvoorbeeld
+     * snel=ochtend|vandaag. */
+    for (int i = 0; i < aantal_snel; i++) {
+        char waarde[SNEL_NAAM_LENGTE + SNEL_DOEL_LENGTE];
+        int n = 0;
+        for (int j = 0; snel_namen[i][j] &&
+             n < (int)sizeof(waarde) - 1; j++)
+            waarde[n++] = snel_namen[i][j];
+        waarde[n++] = '|';
+        for (int j = 0; snel_doelen[i][j] &&
+             n < (int)sizeof(waarde) - 1; j++)
+            waarde[n++] = snel_doelen[i][j];
+        waarde[n] = '\0';
+        opslag_regel("snel", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -16229,6 +16521,7 @@ static int opslag_laden(void)
     aantal_aquarium = 0;            /* nieuwe reeks les 7 */
     aantal_herinneringen = 0;       /* nieuwe reeks les 8 */
     aantal_stappendagen = 0;        /* nieuwe reeks les 9 */
+    aantal_snel = 0;                /* nieuwe reeks les 13 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -16504,6 +16797,20 @@ static int opslag_laden(void)
                     p + 1, sizeof(stappen_datums[0]));
                 aantal_stappendagen++;
             }
+        } else if (opslag_begint(regel, "snel")) {
+            /* naam|commando */
+            char naam[SNEL_NAAM_LENGTE];
+            int j = 0;
+            while (waarde[j] && waarde[j] != '|' &&
+                   j < SNEL_NAAM_LENGTE - 1) {
+                naam[j] = waarde[j];
+                j++;
+            }
+            naam[j] = '\0';
+            if (waarde[j] == '|' && snel_naam_ok(naam) &&
+                !snel_is_ingebouwd(naam) &&
+                snel_doel_ok(waarde + j + 1))
+                snel_zet(naam, waarde + j + 1);
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -16642,6 +16949,12 @@ static void bewaar(void)
         print(aantal_stappendagen == 1 ? " stappendag"
                                        : " stappendagen");
     }
+    if (aantal_snel > 0) {
+        print(", ");
+        print_number(aantal_snel);
+        print(aantal_snel == 1 ? " snelcommando"
+                               : " snelcommando's");
+    }
     if (routine_gedaan) {
         print(", je routine (");
         print_number(routine_klaar_aantal());
@@ -16693,6 +17006,7 @@ static void voer_commando_uit(const char *cmd)
         print("  pijltje omhoog/omlaag - vorig commando\n");
         print("  Tab - commando aanvullen (ges + Tab)\n");
         print("  geschiedenis - lijst, opnieuw/!! - herhaal\n");
+        print("  snel ochtend = vandaag - eigen commando\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -16802,6 +17116,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "geschiedenis") ||
                str_equal_ci(woord, "historiek")) {
         geschiedenis_toon(arg);
+    } else if (str_equal_ci(woord, "snel") ||
+               str_equal_ci(woord, "alias")) {
+        snel_commando(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();
@@ -16963,11 +17280,23 @@ static void voer_commando_uit(const char *cmd)
         print(grappen[grap_index]);
         grap_index = (grap_index + 1) % 4;
     } else {
-        print("Sorry ");
-        print(gebruikersnaam);
-        print(", '");
-        print(cmd);
-        print("' ken ik nog niet.\nTyp 'help' om te zien wat ik wel kan.\n");
+        char uitgebreid[96];
+        if (snel_uitbreiding(woord, arg, uitgebreid,
+                             sizeof(uitgebreid))) {
+            print("Snelcommando '");
+            print(woord);
+            print("' = ");
+            print(uitgebreid);
+            print("\n");
+            voer_commando_uit(uitgebreid);
+        } else {
+            print("Sorry ");
+            print(gebruikersnaam);
+            print(", '");
+            print(cmd);
+            print("' ken ik nog niet.\n");
+            print("Typ 'help' om te zien wat ik wel kan.\n");
+        }
     }
 }
 
