@@ -37,7 +37,7 @@
  *             installeer, verwijder, bibliotheek, mijnapps,
  *             studio, zet, variabelen, herhaal,
  *             groot, venster, centrum,
- *             bedieningspaneel
+ *             bedieningspaneel, achtergrond
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -551,7 +551,7 @@ static const char *const commando_namen[] = {
     "verwijderprogramma", "bibliotheek", "mijnapps",
     "studio", "zet", "variabelen", "herhaal",
     "groot", "venster", "centrum",
-    "bedieningspaneel", 0
+    "bedieningspaneel", "achtergrond", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6908,6 +6908,31 @@ static char gfx_chat_invoer[48];
  * een nieuwe meting, zoals 'gewicht 91,1' in tekst. */
 static char gfx_gewicht_invoer[24];
 static int gfx_gewicht_fout = 0;
+/* Achtergrond kiezen (nieuwe reeks les 5 van 10):
+ * vier achtergronden voor het grafische bureaublad,
+ * zoals op een iMac: oceaan, zonsondergang, bos en
+ * metal (zwart met rode gloed, past bij het logo).
+ * Kiezen kan in het Bedieningspaneel of met
+ * 'achtergrond zonsondergang' in tekst; 'bewaar'
+ * zet de keuze op schijf. Eigen programma's kunnen
+ * de achtergrond ook zetten, en krijgen deze les
+ * een meegegeven woord: 'draai groet Alissa' vult
+ * $1 in het programma. */
+#define AANTAL_ACHTERGRONDEN 4
+static int achtergrond_thema = 0;
+static const char *const achtergrond_namen[] = {
+    "oceaan", "zonsondergang", "bos", "metal"
+};
+static const char *const achtergrond_titels[] = {
+    "OCEAAN", "ZONSONDERGANG", "BOS", "METAL"
+};
+static int achtergrond_zoek(const char *naam)
+{
+    for (int i = 0; i < AANTAL_ACHTERGRONDEN; i++)
+        if (str_equal_ci(naam, achtergrond_namen[i]))
+            return i;
+    return -1;
+}
 static char gfx_chat_vraag[64];
 static char gfx_chat_antwoord[160] =
     "Dag! Typ een vraag of klik op een woord hieronder.";
@@ -7312,13 +7337,24 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, ". Typ routine in tekst "
                                "om af te vinken.");
         }
+    } else if (gfx_bevat_ci(vraag, "achtergrond")) {
+        n = voeg_toe(a, n, "Je achtergrond is nu ");
+        n = voeg_toe(a, n,
+                     achtergrond_namen[achtergrond_thema]);
+        n = voeg_toe(a, n, ". Klik op de datum en "
+                           "klok rechts boven en dan op "
+                           "ACHTERGROND voor de volgende: "
+                           "oceaan, zonsondergang, bos of "
+                           "metal. In tekst kan het ook: "
+                           "achtergrond metal.");
     } else if (gfx_bevat_ci(vraag, "centrum") ||
                gfx_bevat_ci(vraag, "bediening")) {
         n = voeg_toe(a, n, "Klik op de datum en klok "
                            "rechts boven: dan opent het "
                            "Bedieningspaneel met kleur, "
-                           "muziek, grapjes en stem als "
-                           "schakelaars en programma's "
+                           "muziek, grapjes, stem en "
+                           "achtergrond als schakelaars "
+                           "en programma's "
                            "om meteen te starten. In "
                            "tekst kan het ook: centrum.");
     } else if (gfx_bevat_ci(vraag, "venster") ||
@@ -8369,9 +8405,9 @@ static void gfx_muis_lus(void)
                     "REKEN", "TAKEN", "KALENDER", "ALISSA"
                 };
                 if (muis_x >= 364 && muis_x < 608 &&
-                    muis_y >= 118 && muis_y < 118 + 4 * 44 &&
-                    (muis_y - 118) % 44 < 36) {
-                    int rij = (muis_y - 118) / 44;
+                    muis_y >= 114 && muis_y < 114 + 5 * 36 &&
+                    (muis_y - 114) % 36 < 32) {
+                    int rij = (muis_y - 114) / 36;
                     if (rij == 0) {
                         static const char *kleuren[] = {
                             "zwart", "blauw", "groen", "cyaan",
@@ -8404,17 +8440,27 @@ static void gfx_muis_lus(void)
                             wil_grapjes ? "GRAPJES STAAN AAN"
                                         : "GRAPJES STAAN UIT",
                             sizeof(gfx_centrum_melding));
-                    } else {
+                    } else if (rij == 3) {
                         vrouwenstem = !vrouwenstem;
                         kopieer_tekst(gfx_centrum_melding,
                             vrouwenstem ? "STEM: VROUW"
                                         : "STEM: MAN",
                             sizeof(gfx_centrum_melding));
+                    } else {
+                        /* Achtergrond: volgende van de vier */
+                        achtergrond_thema =
+                            (achtergrond_thema + 1) %
+                            AANTAL_ACHTERGRONDEN;
+                        int n = voeg_toe(gfx_centrum_melding, 0,
+                                         "ACHTERGROND: ");
+                        n = voeg_toe(gfx_centrum_melding, n,
+                            achtergrond_titels[achtergrond_thema]);
+                        gfx_centrum_melding[n] = '\0';
                     }
                     gfx_bureaublad_teken();
                     gfx_onderbalk(0);
                 } else if (muis_x >= 360 && muis_x < 360 + 4 * 66 &&
-                           muis_y >= 304 && muis_y < 352 &&
+                           muis_y >= 310 && muis_y < 352 &&
                            (muis_x - 360) % 66 < 58) {
                     open_app = snel[(muis_x - 360) / 66];
                     gfx_centrum = 0;
@@ -9208,24 +9254,70 @@ static void gfx_bureaublad_teken(void)
     char regel[64];
     int n;
 
-    /* Achtergrond zoals een iMac-bureaublad (les 15):
-     * diep blauw met teal- en paarse gloedbollen en
-     * een zachte diagonale lichtband. */
+    /* Achtergrond zoals een iMac-bureaublad (les 15),
+     * te kiezen sinds les 5 van 10: oceaan (diep
+     * blauw, teal en paars), zonsondergang (oranje
+     * en roze), bos (groen) en metal (zwart met
+     * rode gloed). Altijd met gloedbollen en een
+     * zachte diagonale lichtband. */
     for (int y = 0; y < GFX_HOOG; y++)
         for (int x = 0; x < GFX_BREED; x++) {
-            int r = 14 + x * 26 / GFX_BREED;
-            int g = 24 + y * 34 / GFX_HOOG;
-            int b = 58 + (GFX_BREED - x) * 46 / GFX_BREED;
-            int dx = x - 130, dy = y - 110;
-            int gloed = 64 - (dx * dx + dy * dy) / 700;
-            if (gloed > 0) { g += gloed; b += gloed / 2; }
-            dx = x - 530; dy = y - 370;
-            gloed = 58 - (dx * dx + dy * dy) / 800;
-            if (gloed > 0) { r += gloed; b += gloed / 2; }
-            dx = x - 330; dy = y - 215;
-            gloed = 40 - (dx * dx + dy * dy) / 1100;
-            if (gloed > 0) { r += gloed / 3; g += gloed / 2;
-                              b += gloed; }
+            int r, g, b, dx, dy, gloed;
+            if (achtergrond_thema == 1) {   /* zonsondergang */
+                r = 62 + y * 96 / GFX_HOOG + x * 22 / GFX_BREED;
+                g = 26 + y * 44 / GFX_HOOG;
+                b = 78 - y * 42 / GFX_HOOG;
+                dx = x - 470; dy = y - 130;
+                gloed = 92 - (dx * dx + dy * dy) / 650;
+                if (gloed > 0) { r += gloed; g += gloed / 2; }
+                dx = x - 130; dy = y - 380;
+                gloed = 58 - (dx * dx + dy * dy) / 800;
+                if (gloed > 0) { r += gloed; b += gloed / 2; }
+                dx = x - 320; dy = y - 240;
+                gloed = 36 - (dx * dx + dy * dy) / 1100;
+                if (gloed > 0) { r += gloed; g += gloed / 3; }
+            } else if (achtergrond_thema == 2) {    /* bos */
+                r = 8 + x * 14 / GFX_BREED;
+                g = 42 + y * 52 / GFX_HOOG;
+                b = 26 + (GFX_BREED - x) * 20 / GFX_BREED;
+                dx = x - 130; dy = y - 110;
+                gloed = 62 - (dx * dx + dy * dy) / 700;
+                if (gloed > 0) { g += gloed; b += gloed / 3; }
+                dx = x - 530; dy = y - 370;
+                gloed = 50 - (dx * dx + dy * dy) / 800;
+                if (gloed > 0) { r += gloed / 2; g += gloed; }
+                dx = x - 330; dy = y - 215;
+                gloed = 38 - (dx * dx + dy * dy) / 1100;
+                if (gloed > 0) { g += gloed; b += gloed / 2; }
+            } else if (achtergrond_thema == 3) {    /* metal */
+                int grijs = 14 + y * 24 / GFX_HOOG +
+                            x * 10 / GFX_BREED;
+                r = grijs; g = grijs; b = grijs + 4;
+                dx = x - 530; dy = y - 370;
+                gloed = 74 - (dx * dx + dy * dy) / 750;
+                if (gloed > 0) { r += gloed; }
+                dx = x - 130; dy = y - 110;
+                gloed = 40 - (dx * dx + dy * dy) / 800;
+                if (gloed > 0) { r += gloed; g += gloed;
+                                  b += gloed; }
+                dx = x - 330; dy = y - 215;
+                gloed = 26 - (dx * dx + dy * dy) / 1100;
+                if (gloed > 0) { r += gloed; }
+            } else {                                /* oceaan */
+                r = 14 + x * 26 / GFX_BREED;
+                g = 24 + y * 34 / GFX_HOOG;
+                b = 58 + (GFX_BREED - x) * 46 / GFX_BREED;
+                dx = x - 130; dy = y - 110;
+                gloed = 64 - (dx * dx + dy * dy) / 700;
+                if (gloed > 0) { g += gloed; b += gloed / 2; }
+                dx = x - 530; dy = y - 370;
+                gloed = 58 - (dx * dx + dy * dy) / 800;
+                if (gloed > 0) { r += gloed; b += gloed / 2; }
+                dx = x - 330; dy = y - 215;
+                gloed = 40 - (dx * dx + dy * dy) / 1100;
+                if (gloed > 0) { r += gloed / 3; g += gloed / 2;
+                                  b += gloed; }
+            }
             int band = x + y * 2;
             if (band > 620 && band < 760) {
                 int extra = 14 - (band - 690 < 0
@@ -10176,10 +10268,12 @@ static void gfx_bureaublad_teken(void)
          * iMac, met het echte Coldmania-logo,
          * schakelaars en snelstart-tegels. */
         static const char *rijen[] = {
-            "KLEUR", "MUZIEK", "GRAPJES", "STEM"
+            "KLEUR", "MUZIEK", "GRAPJES", "STEM",
+            "ACHTERGROND"
         };
         static const u32 rij_kleuren[] = {
-            0x0040a0e0, 0x00a060e0, 0x00e0c040, 0x00e040a0
+            0x0040a0e0, 0x00a060e0, 0x00e0c040, 0x00e040a0,
+            0x00e08030
         };
         static const char *snel[] = {
             "REKEN", "TAKEN", "KALEND", "ALISSA"
@@ -10215,44 +10309,45 @@ static void gfx_bureaublad_teken(void)
             n = voeg_toe(regel, n, " EIGEN PROGRAMMA'S");
             gfx_tekst(486, 98, regel, 1, GFX_ZACHT);
         }
-        for (int i = 0; i < 4; i++) {
-            int ry = 118 + i * 44;
-            int aan = i == 0 ? 1 : i == 1 ? wil_muziek
+        for (int i = 0; i < 5; i++) {
+            int ry = 114 + i * 36;
+            int aan = i == 0 || i == 4 ? 1 : i == 1 ? wil_muziek
                     : i == 2 ? wil_grapjes : vrouwenstem;
             const char *waarde = i == 0 ? kleur_naam
+                : i == 4 ? achtergrond_namen[achtergrond_thema]
                 : i == 3 ? (vrouwenstem ? "vrouw" : "man")
                 : aan ? "aan" : "uit";
-            gfx_rond_vlak(364, ry, 244, 36, 12, 0x00ffffff);
-            gfx_rond_vlak(372, ry + 6, 24, 24, 7,
+            gfx_rond_vlak(364, ry, 244, 32, 12, 0x00ffffff);
+            gfx_rond_vlak(372, ry + 4, 24, 24, 7,
                           rij_kleuren[i]);
-            gfx_rond_vlak(374, ry + 8, 20, 9, 4,
+            gfx_rond_vlak(374, ry + 6, 20, 9, 4,
                           gfx_lichter(rij_kleuren[i], 55));
             {
                 char letter[2] = { rijen[i][0], '\0' };
-                gfx_tekst(384, ry + 11, letter, 1,
+                gfx_tekst(384, ry + 9, letter, 1,
                           0x00ffffff);
             }
-            gfx_tekst_links(406, ry + 7, rijen[i], 1,
+            gfx_tekst_links(406, ry + 5, rijen[i], 1,
                             GFX_TEKST);
-            gfx_tekst_links(406, ry + 20, waarde, 1,
+            gfx_tekst_links(406, ry + 18, waarde, 1,
                             GFX_ZACHT);
             /* Schakelaar: groen aan, grijs uit */
-            gfx_rond_vlak(548, ry + 9, 48, 18, 9,
+            gfx_rond_vlak(548, ry + 7, 48, 18, 9,
                           aan ? 0x0040c060 : 0x00b8bcc6);
-            gfx_schijf(aan ? 587 : 557, ry + 18, 7,
+            gfx_schijf(aan ? 587 : 557, ry + 16, 7,
                        0x00ffffff);
         }
-        gfx_tekst_links(364, 292, "SNEL STARTEN", 1,
+        gfx_tekst_links(364, 298, "SNEL STARTEN", 1,
                         GFX_ZACHT);
         for (int i = 0; i < 4; i++) {
             int tx = 360 + i * 66;
-            gfx_rond_vlak(tx, 304, 58, 48, 12,
+            gfx_rond_vlak(tx, 310, 58, 42, 12,
                           snel_kleuren[i]);
-            gfx_rond_vlak(tx + 3, 307, 52, 18, 8,
+            gfx_rond_vlak(tx + 3, 313, 52, 16, 8,
                           gfx_lichter(snel_kleuren[i], 55));
             {
                 char letter[2] = { snel[i][0], '\0' };
-                gfx_tekst(tx + 29, 314, letter, 2,
+                gfx_tekst(tx + 29, 316, letter, 2,
                           0x00ffffff);
             }
             gfx_tekst(tx + 29, 338, snel[i], 1,
@@ -11156,7 +11251,8 @@ static void grafisch(void)
         print("staven met een rode doellijn op 85,0 kg.\n");
         print("Klik op de datum/klok rechts boven voor\n");
         print("het Bedieningspaneel (centrum): kleur,\n");
-        print("muziek, grapjes, stem en snel starten.\n");
+        print("muziek, grapjes, stem, achtergrond en\n");
+        print("snel starten.\n");
         print("Klik STUDIO om een programma regel voor\n");
         print("regel te zien, met zet/$naam/herhaal.\n");
         print("Klik MIJN APPS voor je eigen programma's\n");
@@ -11210,8 +11306,13 @@ static void programma_lijst(void)
     print("'bibliotheek' of MIJN APPS in de menubalk.\n");
     print("Klik op de datum/klok rechts boven voor\n");
     print("het Bedieningspaneel ('centrum'): kleur,\n");
-    print("muziek, grapjes en stem als schakelaars\n");
-    print("en programma's om meteen te starten.\n");
+    print("muziek, grapjes, stem en achtergrond als\n");
+    print("schakelaars en programma's om te starten.\n");
+    print("Achtergrond kiezen kan ook in tekst:\n");
+    print("'achtergrond metal' (oceaan, zonsondergang,\n");
+    print("bos of metal). Een woord meegeven aan je\n");
+    print("eigen programma kan met 'draai groet\n");
+    print("Alissa': in het programma is dat $1.\n");
     print("In Alissa Studio ('studio' of STUDIO) zie je\n");
     print("een programma regel voor regel; nieuw zijn\n");
     print("variabelen (zet naam = Geert, zeg Hallo\n");
@@ -18842,6 +18943,9 @@ static int eigen_regels_ok(const char *regels)
  * kan 1 tot 10 keer en mag geen verboden commando
  * of opnieuw 'herhaal' bevatten. */
 #define MAX_VARIABELEN 8
+/* Meegegeven woord bij 'draai groet Alissa' (les 5):
+ * in het programma wordt $1 dat woord. */
+static char programma_argument[33];
 static char var_namen[MAX_VARIABELEN][13];
 static char var_waarden[MAX_VARIABELEN][33];
 static int aantal_variabelen = 0;
@@ -18857,6 +18961,14 @@ static void variabele_uitbreiden(const char *in, char *uit,
 {
     int n = 0;
     for (int i = 0; in[i] && n < max - 1; i++) {
+        if (in[i] == '$' && in[i + 1] == '1' &&
+            programma_argument[0]) {
+            for (int k = 0; programma_argument[k] &&
+                 n < max - 1; k++)
+                uit[n++] = programma_argument[k];
+            i++;
+            continue;
+        }
         if (in[i] == '$' &&
             ((in[i + 1] >= 'a' && in[i + 1] <= 'z') ||
              (in[i + 1] >= 'A' && in[i + 1] <= 'Z'))) {
@@ -19015,6 +19127,7 @@ static void eigen_programma_maak(const char *arg)
         print("maak programma ochtend zeg Hallo; vandaag\n");
         print("Naam: 2 tot 12 letters/cijfers, daarna de\n");
         print("commando's met puntkomma's ertussen.\n");
+        print("$1 is het woord bij draaien: draai groet Alissa\n");
         return;
     }
     if (str_len(regels) >= 64) {
@@ -19105,6 +19218,7 @@ static void eigen_programma_lijst(void)
         print("\n");
     }
     print("Maken kan met: maak programma <naam> <regels>\n");
+    print("Woord meegeven kan ook: draai <naam> <woord> ($1)\n");
 }
 /* Voorbeeld uit Alissa Studio (les 2): maakt het
  * programma 'groet' met zet, $naam en herhaal.
@@ -19140,7 +19254,11 @@ static void eigen_programma_draai(const char *arg)
         eigen_programma_lijst();
         return;
     }
-    eerste_woord(arg, naam, sizeof(naam));
+    /* Achter de naam mag een woord mee (les 5):
+     * 'draai groet Alissa' vult $1 in het programma. */
+    const char *woord = eerste_woord(arg, naam, sizeof(naam));
+    while (*woord == ' ')
+        woord++;
     char bestandsnaam[24];
     if (eigen_is_programma_naam(naam))
         kopieer_tekst(bestandsnaam, naam, sizeof(bestandsnaam));
@@ -19169,9 +19287,20 @@ static void eigen_programma_draai(const char *arg)
     char regels[64];
     kopieer_tekst(regels, bestanden_lijst[plek].inhoud,
                   sizeof(regels));
+    char oud_argument[33];
+    kopieer_tekst(oud_argument, programma_argument,
+                  sizeof(oud_argument));
+    kopieer_tekst(programma_argument, woord,
+                  sizeof(programma_argument));
     print("Alissa draait je programma '");
     print(naam);
-    print("':\n");
+    if (programma_argument[0]) {
+        print("' met woord '");
+        print(programma_argument);
+        print("' ($1):\n");
+    } else {
+        print("':\n");
+    }
     eigen_diepte++;
     int begin = 0, gedaan = 0;
     for (int i = 0; ; i++) {
@@ -19212,6 +19341,8 @@ static void eigen_programma_draai(const char *arg)
         }
     }
     eigen_diepte--;
+    kopieer_tekst(programma_argument, oud_argument,
+                  sizeof(programma_argument));
     print("Programma '");
     print(naam);
     print("' klaar (");
@@ -19714,6 +19845,8 @@ static int opslag_bewaar(void)
     opslag_tekst("GEERT-OPSLAG-1\n");
     opslag_regel("naam", gebruikersnaam);
     opslag_regel("kleur", kleur_naam);
+    opslag_regel("achtergrond",
+                 achtergrond_namen[achtergrond_thema]);
     opslag_vlag_regel("muziek", wil_muziek, "");
     opslag_vlag_regel("grapjes", wil_grapjes, "");
     opslag_vlag_regel("stem", vrouwenstem, "");
@@ -20170,6 +20303,11 @@ static int opslag_laden(void)
                           sizeof(gebruikersnaam));
         else if (opslag_begint(regel, "kleur") && *waarde)
             kopieer_tekst(kleur_naam, waarde, sizeof(kleur_naam));
+        else if (opslag_begint(regel, "achtergrond")) {
+            int thema = achtergrond_zoek(waarde);
+            if (thema >= 0)
+                achtergrond_thema = thema;
+        }
         else if (opslag_begint(regel, "muziek"))
             wil_muziek = waarde[0] == '1';
         else if (opslag_begint(regel, "grapjes"))
@@ -20694,12 +20832,14 @@ static void voer_commando_uit(const char *cmd)
         print("  studio - programma regel voor regel, STUDIO-knop\n");
         print("  groot reken - programma groot starten\n");
         print("  centrum - Bedieningspaneel, of klik klok\n");
+        print("  achtergrond metal - oceaan/zonsondergang/bos\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
         print("  installeer ochtend, verwijder ochtend\n");
         print("  maak programma ochtend zeg Hallo; vandaag\n");
         print("  draai ochtend - eigen programma, eigenprogrammas\n");
+        print("  draai groet Alissa - woord meegeven als $1\n");
         print("  kalender in grafisch: < > maand, klik een dag\n");
         print("  teken - Teken-app in grafisch bureaublad\n");
         print("  alissa - chat met Alissa in grafisch\n");
@@ -21010,6 +21150,8 @@ static void voer_commando_uit(const char *cmd)
             print(wil_grapjes ? "aan" : "uit");
             print("\n  stem: ");
             print(vrouwenstem ? "vrouw" : "man");
+            print("\n  achtergrond: ");
+            print(achtergrond_namen[achtergrond_thema]);
             print("\nKlik op de datum/klok rechts boven\n");
             print("in het grafische bureaublad, of typ\n");
             print("'centrum' voor het paneel zelf.\n");
@@ -21019,6 +21161,37 @@ static void voer_commando_uit(const char *cmd)
             gfx_centrum_melding[0] = '\0';
             grafisch();
             gfx_centrum = 0;
+        }
+    } else if (str_equal_ci(woord, "achtergrond")) {
+        char tweede[24];
+        eerste_woord(arg, tweede, sizeof(tweede));
+        int thema = achtergrond_zoek(tweede);
+        if (str_equal_ci(tweede, "volgende"))
+            thema = (achtergrond_thema + 1) %
+                    AANTAL_ACHTERGRONDEN;
+        if (!*tweede || str_equal_ci(tweede, "lijst")) {
+            print("Achtergrond van je bureaublad: ");
+            print(achtergrond_namen[achtergrond_thema]);
+            print("\nKiezen kan uit: oceaan, zonsondergang,\n");
+            print("bos en metal. Bijvoorbeeld:\n");
+            print("  achtergrond zonsondergang\n");
+            print("Of klik ACHTERGROND in het\n");
+            print("Bedieningspaneel (klik de klok rechts\n");
+            print("boven in grafisch). 'bewaar' zet je\n");
+            print("keuze op schijf.\n");
+        } else if (thema < 0) {
+            print("Die achtergrond ken ik niet, ");
+            print(gebruikersnaam);
+            print(".\nKies uit: oceaan, zonsondergang, bos,\n");
+            print("metal. Of typ: achtergrond volgende\n");
+        } else {
+            achtergrond_thema = thema;
+            print("Achtergrond is nu ");
+            print(achtergrond_namen[achtergrond_thema]);
+            print(", ");
+            print(gebruikersnaam);
+            print(".\nTyp 'grafisch' om hem te zien.\n");
+            print("'bewaar' zet je keuze op schijf.\n");
         }
     } else if (str_equal_ci(woord, "bibliotheek") ||
                str_equal_ci(woord, "mijnapps")) {

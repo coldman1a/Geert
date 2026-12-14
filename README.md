@@ -1175,6 +1175,25 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   programma's zelf zijn nog steeds ingebouwd of
   reeksen commando's die Alissa uitvoert, geen
   losse machinecode
+- [x] Achtergrond kiezen + woord meegeven aan je
+  programma (nieuwe reeks les 5 van 10): het
+  grafische bureaublad heeft nu vier achtergronden
+  zoals op een iMac: oceaan, zonsondergang, bos en
+  metal (zwart met rode gloed, past bij het echte
+  Coldmania-logo). Kiezen kan met de nieuwe
+  ACHTERGROND-rij in het Bedieningspaneel (klik de
+  klok rechts boven) of in tekst met bijvoorbeeld
+  `achtergrond zonsondergang`; `achtergrond` toont
+  de lijst en `achtergrond volgende` wisselt.
+  `bewaar` zet de keuze op schijf, zodat hij na
+  herstart blijft staan. Eigen programma's kunnen
+  de achtergrond ook zetten en krijgen nu een
+  meegegeven woord: `draai groet Alissa` vult $1
+  in het programma, bijvoorbeeld
+  `maak programma groet zeg Hallo $1`. Eerlijk:
+  de programma's zelf zijn nog steeds ingebouwd of
+  reeksen commando's die Alissa uitvoert, geen
+  losse machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
