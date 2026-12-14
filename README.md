@@ -1317,6 +1317,63 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   Eerlijk: de programma's zelf zijn nog steeds
   ingebouwd of reeksen commando's die Alissa
   uitvoert, geen losse machinecode
+- [x] Eigen programma's in Launchpad (nieuwe
+  reeks les 2 van 10): onder de 16 ingebouwde
+  programma's staat nu een frosted paneel
+  MIJN PROGRAMMA'S met je eigen programma's als
+  kleurrijke iconen en het echte Coldmania-logo.
+  Klikken draait ze meteen. Meer dan zes? De
+  rest staat in MIJN APPS
+- [x] Dock-vergroting (les 3 van 10): het dock-
+  icoon onder je muis wordt groter, met een
+  naamlabel erboven, zoals op een iMac. Ook
+  zichtbaar is de meldingenpil rechtsboven en
+  je snelkoppeling linksboven
+- [x] Icoonkleur kiezen (les 4 van 10):
+  `icoon ochtend rood` geeft een eigen programma
+  een vaste kleur (rood, oranje, geel, groen,
+  blauw, paars, roze of zwart) in Launchpad,
+  Mijn programma's en bij de snelkoppeling.
+  `icoon` toont de lijst, `icoon wis ochtend`
+  zet terug naar standaard en `bewaar` zet de
+  kleuren op schijf
+- [x] Zoeken in Launchpad (les 5 van 10): typ
+  in Launchpad om ingebouwde en eigen
+  programma's te filteren, bijvoorbeeld `och`.
+  Enter start of draait de eerste die past,
+  Backspace wist een letter en Esc gaat terug
+- [x] Venster plakken (les 6 van 10): rechtsboven
+  in een programma-venster staan knoppen
+  < O > om het links, in het midden of rechts
+  te plakken. Pijltjes links/rechts/omlaag
+  kunnen ook, pijltje omhoog maakt groot
+- [x] Opstartprogramma (les 7 van 10):
+  `opstart ochtend` laat dat eigen programma
+  meteen na het opstarten draaien, ook na
+  `bewaar` en herstart. `opstart` toont het en
+  `opstart wis` zet het uit
+- [x] Meldingencentrum (les 8 van 10):
+  `meldingen` opent een frosted paneel met het
+  echte logo en de laatste meldingen, zoals
+  "Programma ochtend is klaar". Op het
+  bureaublad staat een meldingenpil rechtsboven
+  om te klikken. `meldingen lijst` en
+  `meldingen wis` kunnen in tekst
+- [x] Recente programma's (les 9 van 10):
+  `recent` toont de laatst gebruikte ingebouwde
+  en eigen programma's, `recent 1` start de
+  laatste meteen. Alissa-chat kent recent/laatst
+- [x] Categorieen in Launchpad (les 10 van 10,
+  reeks voltooid): klik ALLES, MIJN, DRAAIT of
+  RECENT bovenin Launchpad om te filteren, of
+  gebruik pijltjes links/rechts. Zoeken met
+  typen werkt samen met de categorie. `help`,
+  Tab-aanvulling en Alissa-chat kennen icoon,
+  opstart, meldingen, recent en Launchpad.
+  Eerlijk: eigen programma's zijn nog steeds
+  reeksen commando's die Alissa uitvoert, geen
+  losse machinecode en geen Windows- of
+  Mac-programma's
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

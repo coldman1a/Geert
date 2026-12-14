@@ -40,7 +40,8 @@
  *             bedieningspaneel, achtergrond,
  *             als, anders, vraag, zolang,
  *             draai in een programma (elkaar draaien),
- *             vast, snelkoppeling
+ *             vast, snelkoppeling, icoon, opstart,
+ *             meldingen, recent
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -558,7 +559,8 @@ static const char *const commando_namen[] = {
     "groot", "venster", "centrum",
     "bedieningspaneel", "achtergrond", "als",
     "anders", "vraag", "zolang", "vast",
-    "snelkoppeling", 0
+    "snelkoppeling", "icoon", "opstart",
+    "meldingen", "recent", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6812,6 +6814,22 @@ static int venster_x = 90, venster_y = 52;
 static int venster_w = 460, venster_h = 300;
 static int venster_groot = 0;
 static int venster_oud_x = 90, venster_oud_y = 52;
+static int venster_plak = 1; /* 0 links 1 midden 2 rechts */
+static void venster_plak_zet(int plak)
+{
+    venster_plak = plak;
+    venster_groot = 0;
+    if (plak == 0) {
+        venster_x = 16; venster_y = 32;
+        venster_w = 296; venster_h = 328;
+    } else if (plak == 2) {
+        venster_x = 328; venster_y = 32;
+        venster_w = 296; venster_h = 328;
+    } else {
+        venster_x = 90; venster_y = 52;
+        venster_w = 460; venster_h = 300;
+    }
+}
 static void venster_zet_groot(int groot)
 {
     if (groot && !venster_groot) {
@@ -6822,6 +6840,7 @@ static void venster_zet_groot(int groot)
         venster_w = 608;
         venster_h = 328;
         venster_groot = 1;
+        venster_plak = 1;
     } else if (!groot && venster_groot) {
         venster_x = venster_oud_x;
         venster_y = venster_oud_y;
@@ -7006,6 +7025,9 @@ static int gfx_zoekterm(const char *vraag, char *term, int max)
     }
     return 0;
 }
+static char recent_namen[6][24];
+static int aantal_recent;
+static int aantal_meldingen;
 static void gfx_chat_vraag_stel(const char *vraag)
 {
     static const char *grapjes[] = {
@@ -7380,6 +7402,52 @@ static void gfx_chat_vraag_stel(const char *vraag)
                            "tekst kan het ook: groot "
                            "reken start Reken meteen "
                            "groot.");
+    } else if (gfx_bevat_ci(vraag, "icoon")) {
+        n = voeg_toe(a, n, "Icoonkleur kiezen kan in "
+                           "tekst: icoon ochtend rood. "
+                           "Kleuren: rood, oranje, geel, "
+                           "groen, blauw, paars, roze "
+                           "en zwart. Je ziet het in "
+                           "Launchpad, Mijn programma's "
+                           "en bij je snelkoppeling. "
+                           "Bewaar zet het op schijf.");
+    } else if (gfx_bevat_ci(vraag, "opstart")) {
+        n = voeg_toe(a, n, "Opstartprogramma: typ "
+                           "opstart ochtend en dat eigen "
+                           "programma draait meteen na "
+                           "het opstarten. Opstart wis "
+                           "zet het weer uit. Bewaar "
+                           "zet het op schijf.");
+    } else if (gfx_bevat_ci(vraag, "melding")) {
+        n = voeg_toe(a, n, "Je hebt ");
+        n = voeg_getal_toe(a, n, aantal_meldingen);
+        n = voeg_toe(a, n, aantal_meldingen == 1
+                           ? " melding. " : " meldingen. ");
+        n = voeg_toe(a, n, "Typ meldingen voor het "
+                           "meldingencentrum met het "
+                           "echte logo.");
+    } else if (gfx_bevat_ci(vraag, "recent") ||
+               gfx_bevat_ci(vraag, "laatst")) {
+        if (!aantal_recent) {
+            n = voeg_toe(a, n, "Nog geen recente "
+                               "programma's. Start er "
+                               "een via PROGRAMMA'S in "
+                               "de menubalk.");
+        } else {
+            n = voeg_toe(a, n, "Laatst gebruikt: ");
+            n = voeg_toe(a, n, recent_namen[0]);
+            n = voeg_toe(a, n, ". In Launchpad klik "
+                               "je op RECENT om ze "
+                               "allemaal te zien.");
+        }
+    } else if (gfx_bevat_ci(vraag, "launchpad") ||
+               gfx_bevat_ci(vraag, "categorie")) {
+        n = voeg_toe(a, n, "Klik PROGRAMMA'S in de "
+                           "menubalk: Launchpad toont "
+                           "ingebouwde en je eigen "
+                           "programma's. Typ om te "
+                           "zoeken en klik ALLES, MIJN, "
+                           "DRAAIT of RECENT.");
     } else if (gfx_bevat_ci(vraag, "vast") ||
                gfx_bevat_ci(vraag, "snelkoppeling")) {
         int zichtbaar = 0;
@@ -7760,6 +7828,87 @@ static const char *vast_zichtbaar(int nth)
     }
     return 0;
 }
+/* Lessen 2-10 van 10, gebundeld: eigen programma's
+ * in Launchpad, dock-vergroting, icoonkleur kiezen,
+ * zoeken en categorieen in Launchpad, venster
+ * plakken, opstartprogramma, meldingen en recente
+ * programma's. Eerlijk: eigen programma's zijn nog
+ * reeksen commando's die Alissa uitvoert, geen
+ * losse machinecode. */
+#define MAX_ICOON 12
+static char icoon_namen[MAX_ICOON][24];
+static int icoon_kleur_idx[MAX_ICOON];
+static int aantal_icoon = 0;
+static const char *const icoon_kleurnamen[8] = {
+    "rood", "oranje", "geel", "groen",
+    "blauw", "paars", "roze", "zwart"
+};
+static const u32 icoon_kleuren[8] = {
+    0x00e04040, 0x00e08030, 0x00e0c040, 0x0030b060,
+    0x0040a0e0, 0x007040c0, 0x00d05090, 0x001c1c22
+};
+static int icoon_index(const char *naam)
+{
+    for (int i = 0; i < aantal_icoon; i++)
+        if (str_equal_ci(naam, icoon_namen[i]))
+            return i;
+    return -1;
+}
+static u32 icoon_kleur_voor(const char *naam, int fallback)
+{
+    int i = icoon_index(naam);
+    if (i >= 0)
+        return icoon_kleuren[icoon_kleur_idx[i] & 7];
+    return icoon_kleuren[fallback & 7];
+}
+static char opstart_naam[24];
+#define MAX_MELDINGEN 6
+static char meldingen_lijst[MAX_MELDINGEN][64];
+static int aantal_meldingen = 0;
+static int gfx_meldingen = 0;
+static void melding_voeg_toe(const char *tekst)
+{
+    if (aantal_meldingen > 0 &&
+        str_equal_ci(meldingen_lijst[0], tekst))
+        return;
+    for (int i = MAX_MELDINGEN - 1; i > 0; i--)
+        kopieer_tekst(meldingen_lijst[i],
+                      meldingen_lijst[i - 1],
+                      sizeof(meldingen_lijst[i]));
+    kopieer_tekst(meldingen_lijst[0], tekst,
+                  sizeof(meldingen_lijst[0]));
+    if (aantal_meldingen < MAX_MELDINGEN)
+        aantal_meldingen++;
+}
+#define MAX_RECENT 6
+static char recent_namen[MAX_RECENT][24];
+static int aantal_recent = 0;
+static void recent_voeg_toe(const char *naam)
+{
+    if (!naam || !*naam)
+        return;
+    if (aantal_recent > 0 &&
+        str_equal_ci(recent_namen[0], naam))
+        return;
+    int bestaand = -1;
+    for (int i = 0; i < aantal_recent; i++)
+        if (str_equal_ci(recent_namen[i], naam))
+            bestaand = i;
+    int einde = bestaand >= 0 ? bestaand
+        : (aantal_recent < MAX_RECENT ? aantal_recent
+                                      : MAX_RECENT - 1);
+    for (int i = einde; i > 0; i--)
+        kopieer_tekst(recent_namen[i], recent_namen[i - 1],
+                      sizeof(recent_namen[i]));
+    kopieer_tekst(recent_namen[0], naam,
+                  sizeof(recent_namen[0]));
+    if (bestaand < 0 && aantal_recent < MAX_RECENT)
+        aantal_recent++;
+}
+static int gfx_dock_hover = -1;
+static char gfx_launchpad_zoek[24];
+static int gfx_launchpad_categorie = 0; /* 0 alles 1 mijn 2 draait 3 recent */
+
 static const char *const winkel_namen[AANTAL_WINKEL] = {
     "ochtend", "avond", "gezondheid",
     "planten", "geld", "focus"
@@ -7863,6 +8012,40 @@ static int gfx_spotlight_slot(int nth)
         if (gfx_spotlight_past(i) && nth-- == 0)
             return i;
     return -1;
+}
+static int launchpad_past_builtin(int i)
+{
+    if (gfx_launchpad_categorie == 1)
+        return 0;
+    if (gfx_launchpad_categorie == 2 && !gfx_draait[i])
+        return 0;
+    if (gfx_launchpad_categorie == 3) {
+        int gevonden = 0;
+        for (int r = 0; r < aantal_recent; r++)
+            if (str_equal_ci(recent_namen[r],
+                             gfx_programmas[i]))
+                gevonden = 1;
+        if (!gevonden)
+            return 0;
+    }
+    return gfx_bevat_ci(gfx_programmas[i],
+                        gfx_launchpad_zoek);
+}
+static int launchpad_past_eigen(int i, char *buf, int max)
+{
+    if (gfx_launchpad_categorie == 2)
+        return 0;
+    const char *naam = gfx_spotlight_naam(
+        AANTAL_PROGRAMMAS + i, buf, max);
+    if (gfx_launchpad_categorie == 3) {
+        int gevonden = 0;
+        for (int r = 0; r < aantal_recent; r++)
+            if (str_equal_ci(recent_namen[r], naam))
+                gevonden = 1;
+        if (!gevonden)
+            return 0;
+    }
+    return gfx_bevat_ci(naam, gfx_launchpad_zoek);
 }
 static const int gfx_sin60[60] = {
     0, 105, 208, 309, 407, 500, 588, 669, 743, 809,
@@ -7991,9 +8174,12 @@ static void gfx_onderbalk(const char *open_app)
     } else if (gfx_missie) {
         gfx_tekst(320, 448, "MISSION CONTROL: KLIK EEN VENSTER OM TE WISSELEN", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
-    } else if (gfx_launchpad) {
-        gfx_tekst(320, 448, "KLIK EEN PROGRAMMA OM HET TE STARTEN", 1, 0x0090a8c8);
+    } else if (gfx_meldingen) {
+        gfx_tekst(320, 448, "MELDINGEN: WIS MAAKT ALLES LEEG", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
+    } else if (gfx_launchpad) {
+        gfx_tekst(320, 448, "TYP OM TE ZOEKEN - KLIK ALLES/MIJN/DRAAIT/RECENT", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "ENTER START EERSTE - ESC = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "NOTITIES")) {
         gfx_tekst(320, 448, "TYP IN NOTITIES - BACKSPACE WIST", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
@@ -8090,7 +8276,7 @@ static void gfx_muis_lus(void)
     const char *open_app = (gfx_launchpad || gfx_missie ||
                             gfx_spotlight || gfx_monitor ||
                             gfx_winkel || gfx_bibliotheek ||
-                            gfx_studio || gfx_centrum)
+                            gfx_studio || gfx_centrum || gfx_meldingen)
                                ? 0 : gfx_start_app;
     if (open_app) {
         gfx_app_venster(open_app);
@@ -8129,6 +8315,39 @@ static void gfx_muis_lus(void)
             }
             if (uitgebreid) {
                 uitgebreid = 0;
+                if (gfx_launchpad &&
+                    (data == 0x4b || data == 0x4d)) {
+                    gfx_launchpad_categorie =
+                        (gfx_launchpad_categorie +
+                         (data == 0x4d ? 1 : 3)) % 4;
+                    muis_cursor_wis();
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                    if (heeft_muis)
+                        muis_cursor_teken();
+                    continue;
+                }
+                if (open_app && !gfx_launchpad &&
+                    (data == 0x4b || data == 0x4d ||
+                     data == 0x48 || data == 0x50)) {
+                    /* Venster plakken (les 6): pijltjes
+                     * links/rechts/omlaag/omhoog. */
+                    if (data == 0x4b)
+                        venster_plak_zet(0);
+                    else if (data == 0x4d)
+                        venster_plak_zet(2);
+                    else if (data == 0x50)
+                        venster_plak_zet(1);
+                    else
+                        venster_zet_groot(1);
+                    muis_cursor_wis();
+                    gfx_bureaublad_teken();
+                    gfx_app_venster(open_app);
+                    gfx_onderbalk(open_app);
+                    if (heeft_muis)
+                        muis_cursor_teken();
+                    continue;
+                }
                 if (gfx_spotlight &&
                     (data == 0x48 || data == 0x50)) {
                     int aantal = gfx_spotlight_aantal();
@@ -8161,8 +8380,10 @@ static void gfx_muis_lus(void)
                 if (gfx_launchpad || gfx_missie ||
                     gfx_spotlight || gfx_monitor ||
                     gfx_winkel || gfx_bibliotheek ||
-                    gfx_studio || gfx_centrum) {
+                    gfx_studio || gfx_centrum ||
+                    gfx_meldingen) {
                     gfx_launchpad = 0;
+                    gfx_meldingen = 0;
                     gfx_missie = 0;
                     gfx_spotlight = 0;
                     gfx_monitor = 0;
@@ -8178,6 +8399,60 @@ static void gfx_muis_lus(void)
                     continue;
                 }
                 break;
+            }
+            if (gfx_launchpad) {
+                /* Zoeken in Launchpad (les 5): typen
+                 * filtert ingebouwde en eigen
+                 * programma's, Enter start de eerste. */
+                char c = 0;
+                if (shift && data < 128 && azerty_be_shift[data])
+                    c = azerty_be_shift[data];
+                else if (data < 58)
+                    c = azerty_be[data];
+                int lengte = str_len(gfx_launchpad_zoek);
+                if (c == '\b') {
+                    if (lengte > 0)
+                        gfx_launchpad_zoek[--lengte] = '\0';
+                } else if (c == '\n') {
+                    for (int i = 0; i < AANTAL_PROGRAMMAS; i++)
+                        if (launchpad_past_builtin(i)) {
+                            gfx_launchpad = 0;
+                            open_app = gfx_programmas[i];
+                            muis_cursor_wis();
+                            gfx_bureaublad_teken();
+                            gfx_app_venster(open_app);
+                            gfx_onderbalk(open_app);
+                            if (heeft_muis)
+                                muis_cursor_teken();
+                            goto launchpad_toets_klaar;
+                        }
+                    for (int i = 0; i < gfx_eigen_aantal(); i++) {
+                        char buf[24];
+                        if (launchpad_past_eigen(
+                                i, buf, sizeof(buf))) {
+                            kopieer_tekst(
+                                gfx_eigen_te_draaien, buf,
+                                sizeof(gfx_eigen_te_draaien));
+                            gfx_launchpad = 0;
+                            break;
+                        }
+                    }
+                    continue;
+                } else if (c >= ' ' && c < 127 &&
+                           lengte <
+                               (int)sizeof(gfx_launchpad_zoek) - 1) {
+                    gfx_launchpad_zoek[lengte] = c;
+                    gfx_launchpad_zoek[lengte + 1] = '\0';
+                } else {
+                    continue;
+                }
+                muis_cursor_wis();
+                gfx_bureaublad_teken();
+                gfx_onderbalk(0);
+                if (heeft_muis)
+                    muis_cursor_teken();
+                launchpad_toets_klaar:
+                continue;
             }
             if (gfx_spotlight) {
                 /* Typen in Spotlight (AZERTY): letters
@@ -8402,7 +8677,7 @@ static void gfx_muis_lus(void)
                 continue;
             }
             if (gfx_winkel || gfx_bibliotheek || gfx_studio ||
-                gfx_centrum)
+                gfx_centrum || gfx_meldingen)
                 continue;   /* alleen klikken en Esc hier */
             break;                          /* andere toets = terug */
         }
@@ -8481,6 +8756,26 @@ static void gfx_muis_lus(void)
                 teken_vorige_x = cx;
                 teken_vorige_y = cy;
             }
+            {
+                /* Dock-vergroting (les 3): icoon onder
+                 * de muis wordt groter met naamlabel. */
+                int hover = -1;
+                if (!gfx_launchpad && !gfx_missie &&
+                    !gfx_spotlight && !gfx_monitor &&
+                    !gfx_winkel && !gfx_bibliotheek &&
+                    !gfx_studio && !gfx_centrum &&
+                    !gfx_meldingen && !sleept &&
+                    muis_y >= 368 && muis_y < 436 &&
+                    muis_x >= 43 && muis_x < 595)
+                    hover = (muis_x - 43) / 46;
+                if (hover != gfx_dock_hover) {
+                    gfx_dock_hover = hover;
+                    gfx_bureaublad_teken();
+                    if (open_app)
+                        gfx_app_venster(open_app);
+                    gfx_onderbalk(open_app);
+                }
+            }
             muis_cursor_teken();
         }
         if (los) {
@@ -8495,6 +8790,17 @@ static void gfx_muis_lus(void)
                 !gfx_bibliotheek && !gfx_winkel &&
                 !gfx_monitor && !gfx_spotlight &&
                 !gfx_missie && !gfx_launchpad &&
+                !gfx_meldingen && aantal_meldingen > 0 &&
+                muis_x >= 512 && muis_x < 628 &&
+                muis_y >= 30 && muis_y < 50) {
+                gfx_meldingen = 1;
+                gfx_bureaublad_teken();
+                gfx_onderbalk(0);
+            } else if (!open_app && !gfx_centrum && !gfx_studio &&
+                !gfx_bibliotheek && !gfx_winkel &&
+                !gfx_monitor && !gfx_spotlight &&
+                !gfx_missie && !gfx_launchpad &&
+                !gfx_meldingen &&
                 muis_x >= 12 && muis_x < 12 + MAX_VAST * 41 &&
                 muis_y >= 28 && muis_y < 76 &&
                 (muis_x - 12) % 41 < 37 &&
@@ -8902,27 +9208,100 @@ static void gfx_muis_lus(void)
                     open_app = 0;
                     gfx_onderbalk(0);
                 }
-            } else if (gfx_launchpad) {
-                /* Klik in het Launchpad: programma starten
-                 * in zijn eigen venster, of terug naar het
-                 * bureaublad als je buiten de iconen klikt. */
-                int kolom = -1, rij = -1;
-                if (muis_x >= 72 && muis_x < 72 + 4 * 132 &&
-                    (muis_x - 72) % 132 < 100)
-                    kolom = (muis_x - 72) / 132;
-                if (muis_y >= 96 && muis_y < 96 + 4 * 84 &&
-                    (muis_y - 96) % 84 < 80)
-                    rij = (muis_y - 96) / 84;
-                gfx_launchpad = 0;
-                gfx_bureaublad_teken();
-                if (kolom >= 0 && rij >= 0) {
-                    open_app = gfx_programmas[rij * 4 + kolom];
-                    gfx_app_venster(open_app);
-                    gfx_onderbalk(open_app);
+            } else if (gfx_meldingen) {
+                if (muis_x >= 250 && muis_x < 390 &&
+                    muis_y >= 326 && muis_y < 356) {
+                    aantal_meldingen = 0;
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else if (muis_x < 150 || muis_x >= 490 ||
+                           muis_y < 68 || muis_y >= 372) {
+                    gfx_meldingen = 0;
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
                 } else {
-                    open_app = 0;
+                    gfx_bureaublad_teken();
                     gfx_onderbalk(0);
                 }
+            } else if (gfx_launchpad) {
+                /* Klik in Launchpad: categorie kiezen,
+                 * ingebouwd programma starten, eigen
+                 * programma draaien, of buiten terug. */
+                if (muis_y >= 80 && muis_y < 98 &&
+                    muis_x >= 128 && muis_x < 512 &&
+                    (muis_x - 128) % 96 < 88) {
+                    gfx_launchpad_categorie =
+                        (muis_x - 128) / 96;
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else if (muis_y >= 340 && muis_y < 432 &&
+                           muis_x >= 72 && muis_x < 600 &&
+                           (muis_x - 72) % 88 < 80) {
+                    int wil = (muis_x - 72) / 88;
+                    int gezien = 0, gevonden = 0;
+                    for (int i = 0; i < gfx_eigen_aantal(); i++) {
+                        char buf[24];
+                        if (!launchpad_past_eigen(
+                                i, buf, sizeof(buf)))
+                            continue;
+                        if (gezien == wil) {
+                            kopieer_tekst(
+                                gfx_eigen_te_draaien, buf,
+                                sizeof(gfx_eigen_te_draaien));
+                            gevonden = 1;
+                            break;
+                        }
+                        gezien++;
+                    }
+                    if (gevonden) {
+                        gfx_launchpad = 0;
+                        break;  /* draait in tekst */
+                    }
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else {
+                    int kolom = -1, rij = -1;
+                    if (muis_x >= 72 && muis_x < 72 + 4 * 132 &&
+                        (muis_x - 72) % 132 < 100)
+                        kolom = (muis_x - 72) / 132;
+                    if (muis_y >= 106 && muis_y < 106 + 4 * 58 &&
+                        (muis_y - 106) % 58 < 54)
+                        rij = (muis_y - 106) / 58;
+                    int gekozen = -1;
+                    if (kolom >= 0 && rij >= 0) {
+                        int wil = rij * 4 + kolom, gezien = 0;
+                        for (int i = 0;
+                             i < AANTAL_PROGRAMMAS; i++) {
+                            if (!launchpad_past_builtin(i))
+                                continue;
+                            if (gezien == wil)
+                                gekozen = i;
+                            gezien++;
+                        }
+                    }
+                    gfx_launchpad = 0;
+                    gfx_bureaublad_teken();
+                    if (gekozen >= 0) {
+                        open_app = gfx_programmas[gekozen];
+                        gfx_app_venster(open_app);
+                        gfx_onderbalk(open_app);
+                    } else {
+                        open_app = 0;
+                        gfx_onderbalk(0);
+                    }
+                }
+            } else if (open_app &&
+                muis_y >= venster_y + 7 &&
+                muis_y < venster_y + 25 &&
+                muis_x >= venster_x + VENSTER_W - 86 &&
+                muis_x < venster_x + VENSTER_W - 8 &&
+                (muis_x - (venster_x + VENSTER_W - 86)) % 26 < 22) {
+                /* Venster plakken: < O > in titelbalk */
+                venster_plak_zet(
+                    (muis_x - (venster_x + VENSTER_W - 86)) / 26);
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
             } else if (open_app &&
                 muis_x >= venster_x + 6 && muis_x < venster_x + 24 &&
                 muis_y >= venster_y + 6 && muis_y < venster_y + 26) {
@@ -9318,6 +9697,7 @@ static void gfx_muis_lus(void)
                 /* PROGRAMMA'S in de menubalk: Launchpad met
                  * alle programma's als grote iconen. */
                 gfx_launchpad = 1;
+        gfx_launchpad_zoek[0] = '\0';
                 open_app = 0;
                 gfx_bureaublad_teken();
                 gfx_onderbalk(0);
@@ -9708,10 +10088,6 @@ static void gfx_bureaublad_teken(void)
             return;
         }
         {
-            static const u32 kleuren[] = {
-                0x00e04040, 0x0040a0e0, 0x0030b060,
-                0x00e08030, 0x007040c0, 0x00d05090
-            };
             int tonen = aantal < 6 ? aantal : 6;
             for (int i = 0; i < tonen; i++) {
                 int cx = 84 + (i % 2) * 244;
@@ -9734,7 +10110,7 @@ static void gfx_bureaublad_teken(void)
                     if (str_equal_ci(naam, winkel_titels[w]) &&
                         gfx_winkel_geinstalleerd(w))
                         uit_winkel = 1;
-                u32 kleur = kleuren[i % 6];
+                u32 kleur = icoon_kleur_voor(naam, i);
                 gfx_rond_vlak(cx, cy + 2, 228, 76, 12,
                               0x00d4dce8);
                 gfx_rond_vlak(cx, cy, 228, 76, 12, 0x00ffffff);
@@ -10163,48 +10539,169 @@ static void gfx_bureaublad_teken(void)
         return;
     }
 
+    if (gfx_meldingen) {
+        /* Meldingencentrum (les 8): frosted paneel
+         * met echt logo en de laatste meldingen. */
+        gfx_rond_vlak(154, 76, 340, 304, 16, 0x00040810);
+        gfx_rond_vlak(149, 67, 342, 306, 17, GFX_RAND);
+        gfx_rond_vlak(150, 68, 340, 304, 16, 0x00eef1f6);
+        gfx_rond_vlak(150, 68, 340, 50, 16, 0x00f8fafc);
+        gfx_vlak(150, 100, 340, 18, 0x00f8fafc);
+        {
+            static const u32 strip[] = {
+                0x00e04040, 0x00e08030, 0x00e0c040,
+                0x0040c060, 0x0040a0e0, 0x007040c0
+            };
+            for (int i = 0; i < 6; i++)
+                gfx_vlak(150 + i * 57, 118, i == 5 ? 55 : 57,
+                         4, strip[i]);
+        }
+        gfx_logo_teken(184, 93, 17, 2, 0x00111111, 0x00f8fafc);
+        gfx_tekst(332, 80, "MELDINGEN", 3, GFX_TEKST);
+        if (!aantal_meldingen) {
+            gfx_logo_teken(320, 190, 38, 4, 0x00111111,
+                           0x00eef1f6);
+            gfx_tekst(320, 242, "GEEN MELDINGEN", 2, GFX_TEKST);
+            gfx_tekst(320, 266,
+                      "ALISSA ZET HIER WAT KLAAR IS", 1,
+                      GFX_ZACHT);
+        } else {
+            for (int i = 0; i < aantal_meldingen; i++) {
+                int ry = 138 + i * 34;
+                gfx_rond_vlak(170, ry, 300, 28, 10, 0x00ffffff);
+                gfx_schijf(188, ry + 14, 7,
+                           icoon_kleuren[i & 7]);
+                gfx_tekst_max(204, ry + 10,
+                              meldingen_lijst[i], 42, 1,
+                              GFX_TEKST);
+            }
+        }
+        gfx_rond_vlak(250, 326, 140, 30, 11, 0x00e8e8ee);
+        gfx_tekst(320, 337, "WIS ALLES", 1, 0x00c03030);
+        return;
+    }
+
     if (gfx_launchpad) {
-        /* Launchpad (les 16): alle programma's als grote
-         * iconen, zoals op een iMac. Klikken start het
-         * programma in zijn eigen venster. */
-        gfx_tekst(322, 36, "PROGRAMMA'S", 4, 0x000a1428);
-        gfx_tekst(320, 34, "PROGRAMMA'S", 4, 0x00ffffff);
-        gfx_rond_vlak(166, 63, 308, 15, 7, 0x00182844);
-        gfx_tekst(320, 67, "KLIK EEN PROGRAMMA OM HET TE STARTEN",
-                  1, 0x00c8dcf8);
+        /* Launchpad lessen 2, 5 en 10: ingebouwde en
+         * eigen programma's samen, zoeken door te
+         * typen en categorieen ALLES/MIJN/DRAAIT/
+         * RECENT, zoals op een iMac. */
+        gfx_logo_teken(70, 48, 20, 2, 0x00111111, 0x00182844);
+        gfx_tekst(322, 34, "PROGRAMMA'S", 3, 0x000a1428);
+        gfx_tekst(320, 32, "PROGRAMMA'S", 3, 0x00ffffff);
+        gfx_rond_vlak(190, 56, 260, 18, 9, 0x00ffffff);
+        if (gfx_launchpad_zoek[0]) {
+            n = voeg_toe(regel, 0, "ZOEK: ");
+            n = voeg_toe(regel, n, gfx_launchpad_zoek);
+            gfx_tekst(320, 61, regel, 1, GFX_TEKST);
+        } else {
+            gfx_tekst(320, 61, "TYP OM TE ZOEKEN", 1, GFX_ZACHT);
+        }
+        {
+            static const char *tabs[] = {
+                "ALLES", "MIJN", "DRAAIT", "RECENT"
+            };
+            for (int i = 0; i < 4; i++) {
+                int tx = 128 + i * 96;
+                int actief = gfx_launchpad_categorie == i;
+                gfx_rond_vlak(tx, 80, 88, 18, 9,
+                              actief ? 0x0040c060 : 0x00182844);
+                gfx_tekst(tx + 44, 85, tabs[i], 1,
+                          actief ? 0x00ffffff : 0x00c8dcf8);
+            }
+        }
+        int slot = 0;
         for (int i = 0; i < AANTAL_PROGRAMMAS; i++) {
-            int ix = 72 + (i % 4) * 132;
-            int iy = 96 + (i / 4) * 84;
+            if (!launchpad_past_builtin(i))
+                continue;
+            int ix = 72 + (slot % 4) * 132;
+            int iy = 106 + (slot / 4) * 58;
             u32 kleur = gfx_programma_kleuren[i];
-            gfx_rond_vlak(ix + 18, iy + 5, 64, 64, 14,
+            gfx_rond_vlak(ix + 28, iy + 4, 44, 44, 11,
                           0x00081018);
-            gfx_rond_vlak(ix + 18, iy, 64, 64, 14,
+            gfx_rond_vlak(ix + 28, iy, 44, 44, 11,
                           gfx_lichter(kleur, -60));
-            gfx_rond_vlak(ix + 18, iy - 1, 64, 64, 14, kleur);
-            gfx_rond_vlak(ix + 22, iy + 3, 56, 26, 11,
+            gfx_rond_vlak(ix + 28, iy - 1, 44, 44, 11, kleur);
+            gfx_rond_vlak(ix + 31, iy + 2, 38, 18, 8,
                           gfx_lichter(kleur, 55));
             if (str_equal_ci(gfx_programmas[i], "COLDMANIA")) {
-                /* echt logo: dik zwart hexagram met
-                 * gevuld klavertjevier, geen vierkant */
-                gfx_logo_teken(ix + 50, iy + 31, 26, 3,
+                gfx_logo_teken(ix + 50, iy + 21, 18, 2,
                                0x00111111, 0x00f2f2f5);
             } else {
                 char letter[2] = { gfx_programmas[i][0], '\0' };
-                gfx_tekst(ix + 51, iy + 19, letter, 4,
+                gfx_tekst(ix + 51, iy + 12, letter, 3,
                           gfx_lichter(kleur, -80));
-                gfx_tekst(ix + 50, iy + 18, letter, 4,
+                gfx_tekst(ix + 50, iy + 11, letter, 3,
                           0x00ffffff);
             }
-            gfx_tekst(ix + 51, iy + 68, gfx_programmas[i], 1,
+            gfx_tekst(ix + 51, iy + 47, gfx_programmas[i], 1,
                       0x000a1428);
-            gfx_tekst(ix + 50, iy + 67, gfx_programmas[i], 1,
+            gfx_tekst(ix + 50, iy + 46, gfx_programmas[i], 1,
                       0x00ffffff);
             if (gfx_draait[i]) {
-                /* Draaiend programma: groene stip op icoon */
-                gfx_schijf(ix + 80, iy + 4, 7, 0x0040c060);
-                gfx_schijf(ix + 80, iy + 4, 4, 0x00ffffff);
-                gfx_schijf(ix + 80, iy + 4, 2, 0x0040c060);
+                gfx_schijf(ix + 70, iy + 3, 6, 0x0040c060);
+                gfx_schijf(ix + 70, iy + 3, 3, 0x00ffffff);
+                gfx_schijf(ix + 70, iy + 3, 1, 0x0040c060);
             }
+            slot++;
+        }
+        if (!slot && gfx_launchpad_categorie != 1)
+            gfx_tekst(320, 150,
+                      "GEEN INGEBOUWD PROGRAMMA GEVONDEN", 1,
+                      0x00ffffff);
+        /* Eigen programma's onderaan (les 2) */
+        gfx_rond_vlak(35, 343, 576, 92, 14, 0x00081018);
+        gfx_rond_vlak(32, 340, 576, 92, 14, 0x00eef1f6);
+        gfx_rond_vlak(32, 340, 576, 24, 14, 0x00f8fafc);
+        gfx_vlak(32, 354, 576, 10, 0x00f8fafc);
+        gfx_logo_teken(54, 352, 10, 1, 0x00111111, 0x00f8fafc);
+        {
+            int aantal = gfx_eigen_aantal();
+            n = voeg_toe(regel, 0, "MIJN PROGRAMMA'S (");
+            n = voeg_getal_toe(regel, n, aantal);
+            n = voeg_toe(regel, n, ")");
+            if (aantal > 6) {
+                n = voeg_toe(regel, n, " - MEER IN MIJN APPS");
+            }
+            gfx_tekst_links(72, 347, regel, 1, GFX_TEKST);
+        }
+        {
+            int getoond = 0;
+            for (int i = 0; i < gfx_eigen_aantal() &&
+                            getoond < 6; i++) {
+                char naam[24];
+                if (!launchpad_past_eigen(i, naam,
+                                          sizeof(naam)))
+                    continue;
+                int ix = 72 + getoond * 88;
+                u32 kleur = icoon_kleur_voor(naam, i);
+                gfx_rond_vlak(ix + 22, 370, 36, 36, 10,
+                              gfx_lichter(kleur, -60));
+                gfx_rond_vlak(ix + 22, 369, 36, 36, 10, kleur);
+                gfx_rond_vlak(ix + 25, 372, 30, 14, 7,
+                              gfx_lichter(kleur, 55));
+                char letter[2] = { naam[0], '\0' };
+                if (letter[0] >= 'a' && letter[0] <= 'z')
+                    letter[0] = (char)(letter[0] - 'a' + 'A');
+                gfx_tekst(ix + 41, 380, letter, 2,
+                          gfx_lichter(kleur, -80));
+                gfx_tekst(ix + 40, 379, letter, 2, 0x00ffffff);
+                char label[11];
+                int j = 0;
+                while (naam[j] && j < 10) {
+                    label[j] = naam[j];
+                    j++;
+                }
+                label[j] = '\0';
+                gfx_tekst(ix + 40, 410, label, 1, GFX_TEKST);
+                getoond++;
+            }
+            if (!getoond)
+                gfx_tekst(320, 386,
+                          gfx_eigen_aantal()
+                              ? "NIETS GEVONDEN IN MIJN PROGRAMMA'S"
+                              : "NOG GEEN EIGEN PROGRAMMA'S - MAAK ER EEN OF KLIK WINKEL",
+                          1, GFX_ZACHT);
         }
         return;
     }
@@ -10223,27 +10720,25 @@ static void gfx_bureaublad_teken(void)
      * iconen met een wit prikkertje, zoals op een
      * iMac-bureaublad. Klikken draait ze meteen. */
     {
-        static const u32 vast_kleuren[MAX_VAST] = {
-            0x00e8a020, 0x0040a0e0, 0x00e04060, 0x0030b060
-        };
         for (int i = 0; i < MAX_VAST; i++) {
             const char *vast = vast_zichtbaar(i);
             if (!vast)
                 break;
             int ix = 12 + i * 41;
+            u32 kleur = icoon_kleur_voor(vast, i);
             gfx_rond_vlak(ix + 2, 32, 36, 36, 10, 0x00081018);
             gfx_rond_vlak(ix, 30, 36, 36, 10,
-                          gfx_lichter(vast_kleuren[i], -60));
-            gfx_rond_vlak(ix, 29, 36, 36, 10, vast_kleuren[i]);
+                          gfx_lichter(kleur, -60));
+            gfx_rond_vlak(ix, 29, 36, 36, 10, kleur);
             gfx_rond_vlak(ix + 3, 32, 30, 14, 7,
-                          gfx_lichter(vast_kleuren[i], 55));
+                          gfx_lichter(kleur, 55));
             char letter[2] = { vast[0], '\0' };
             gfx_tekst(ix + 19, 40, letter, 2,
-                      gfx_lichter(vast_kleuren[i], -80));
+                      gfx_lichter(kleur, -80));
             gfx_tekst(ix + 18, 39, letter, 2, 0x00ffffff);
             /* Wit prikkertje: vastgezet op bureaublad */
             gfx_schijf(ix + 33, 32, 5, 0x00ffffff);
-            gfx_schijf(ix + 33, 32, 2, vast_kleuren[i]);
+            gfx_schijf(ix + 33, 32, 2, kleur);
             char label[8];
             int j = 0;
             while (vast[j] && j < 7) {
@@ -10254,6 +10749,14 @@ static void gfx_bureaublad_teken(void)
             gfx_tekst(ix + 19, 68, label, 1, 0x000a1428);
             gfx_tekst(ix + 18, 67, label, 1, 0x00ffffff);
         }
+    }
+
+    if (aantal_meldingen > 0) {
+        gfx_rond_vlak(512, 30, 116, 20, 10, 0x00ffffff);
+        gfx_schijf(526, 40, 6, 0x00e04040);
+        n = voeg_toe(regel, 0, "MELDINGEN ");
+        n = voeg_getal_toe(regel, n, aantal_meldingen);
+        gfx_tekst(578, 36, regel, 1, GFX_TEKST);
     }
 
     const int links = 24, rechts = 336, kaart_w = 280;
@@ -10402,22 +10905,36 @@ static void gfx_bureaublad_teken(void)
         }
         for (int i = 0; i < 12; i++) {
             int slot_x = dock_x + 8 + i * 46;
-            /* Rond icoon met kleurverloop en glans */
-            gfx_rond_vlak(slot_x + 6, dock_y + 8, 36, 36, 9,
+            int hover = i == gfx_dock_hover;
+            int maat = hover ? 48 : 36;
+            int ix = slot_x + 24 - maat / 2;
+            int iy = hover ? dock_y - 10 : dock_y + 7;
+            if (hover) {
+                /* Naamlabel boven vergroot icoon */
+                gfx_rond_vlak(slot_x - 8, dock_y - 34, 64, 18,
+                              9, 0x00182844);
+                gfx_tekst(slot_x + 24, dock_y - 29, apps[i], 1,
+                          0x00ffffff);
+            }
+            /* Rond icoon met kleurverloop en glans;
+             * onder de muis groter (les 3). */
+            gfx_rond_vlak(ix, iy + 1, maat, maat, 11,
                           gfx_lichter(kleuren[i], -60));
-            gfx_rond_vlak(slot_x + 6, dock_y + 7, 36, 36, 9,
-                          kleuren[i]);
-            gfx_rond_vlak(slot_x + 8, dock_y + 9, 32, 15, 7,
+            gfx_rond_vlak(ix, iy, maat, maat, 11, kleuren[i]);
+            gfx_rond_vlak(ix + 2, iy + 2, maat - 4,
+                          hover ? 20 : 15, 8,
                           gfx_lichter(kleuren[i], 55));
             if (i == 8) {                   /* echt Coldmania-logo */
-                gfx_logo_teken(slot_x + 24, dock_y + 25, 15, 1,
+                gfx_logo_teken(slot_x + 24, iy + maat / 2,
+                               hover ? 20 : 15, 1,
                                0x00111111, 0x00f2f2f5);
             } else {
                 char letter[2] = { apps[i][0], '\0' };
-                gfx_tekst(slot_x + 25, dock_y + 19, letter, 2,
+                gfx_tekst(slot_x + 25, iy + (hover ? 14 : 11),
+                          letter, hover ? 3 : 2,
                           gfx_lichter(kleuren[i], -70));
-                gfx_tekst(slot_x + 24, dock_y + 18, letter, 2,
-                          0x00ffffff);
+                gfx_tekst(slot_x + 24, iy + (hover ? 13 : 10),
+                          letter, hover ? 3 : 2, 0x00ffffff);
             }
             gfx_tekst(slot_x + 24, dock_y + 50, apps[i], 1, GFX_TEKST);
             if (gfx_draait[i]) {
@@ -10551,6 +11068,20 @@ static void gfx_app_venster(const char *naam)
     struct rtc t;
     rtc_lees(&t);
     gfx_kaart(x, y, w, h, naam);
+    {
+        /* Venster plakken (les 6): < links, O midden,
+         * > rechts, rechtsboven in de titelbalk. */
+        static const char *plak_labels[] = { "<", "O", ">" };
+        for (int i = 0; i < 3; i++) {
+            int px = x + w - 86 + i * 26;
+            int actief = !venster_groot && venster_plak == i;
+            gfx_rond_vlak(px, y + 7, 22, 18, 7,
+                          actief ? 0x0040c060 : 0x00e8e8ee);
+            gfx_tekst(px + 11, y + 12, plak_labels[i], 1,
+                      actief ? 0x00ffffff : GFX_TEKST);
+        }
+    }
+    recent_voeg_toe(naam);
     {
         int idx = gfx_programma_index(naam);
         if (idx >= 0) {
@@ -11429,6 +11960,11 @@ static void grafisch(void)
         print("klik er een aan en je eigen programma\n");
         print("draait meteen. Vastzetten kan in tekst\n");
         print("met 'vast ochtend' (maximaal 4).\n");
+        print("Launchpad toont je eigen programma's onderaan,\n");
+        print("zoeken kan door te typen, categorieen zijn\n");
+        print("ALLES, MIJN, DRAAIT en RECENT. Dock-iconen\n");
+        print("worden groter onder je muis. Venster plakken\n");
+        print("kan met < O > rechtsboven of pijltjes.\n");
         print("Klik MIJN APPS voor je eigen programma's\n");
         print("als kaarten, of WINKEL in de menubalk om\n");
         print("te installeren, te draaien en te verwijderen.\n");
@@ -11536,6 +12072,198 @@ static void vast_commando(const char *arg)
     print("de snelkoppeling op schijf.\n");
 }
 
+/* Icoonkleur (les 4), opstartprogramma (les 7),
+ * meldingen (les 8) en recente programma's (les 9). */
+static void icoon_commando(const char *arg)
+{
+    char naam[24];
+    const char *rest = eerste_woord(arg, naam, sizeof(naam));
+    if (!*naam || str_equal_ci(naam, "lijst")) {
+        print("Icoonkleuren van je eigen programma's:\n");
+        if (!aantal_icoon)
+            print("  nog geen gekozen, Alissa kiest zelf\n");
+        for (int i = 0; i < aantal_icoon; i++) {
+            print("  ");
+            print(icoon_namen[i]);
+            print(" - ");
+            print(icoon_kleurnamen[icoon_kleur_idx[i] & 7]);
+            print("\n");
+        }
+        print("Kiezen: icoon ochtend rood\n");
+        print("Kleuren: rood oranje geel groen blauw\n");
+        print("paars roze zwart. Weg: icoon wis ochtend\n");
+        print("'bewaar' zet het op schijf.\n");
+        return;
+    }
+    if (str_equal_ci(naam, "wis")) {
+        char weg[24];
+        eerste_woord(rest, weg, sizeof(weg));
+        if (!*weg) {
+            aantal_icoon = 0;
+            print("Alle icoonkleuren terug naar standaard.\n");
+            return;
+        }
+        int idx = icoon_index(weg);
+        if (idx < 0) {
+            print("Voor '");
+            print(weg);
+            print("' was geen kleur gekozen.\n");
+            return;
+        }
+        for (int i = idx; i + 1 < aantal_icoon; i++) {
+            kopieer_tekst(icoon_namen[i], icoon_namen[i + 1],
+                          sizeof(icoon_namen[i]));
+            icoon_kleur_idx[i] = icoon_kleur_idx[i + 1];
+        }
+        aantal_icoon--;
+        print("Icoonkleur van '");
+        print(weg);
+        print("' terug naar standaard.\n");
+        return;
+    }
+    char kleur[24];
+    eerste_woord(rest, kleur, sizeof(kleur));
+    if (!vast_eigen_bestaat(naam)) {
+        print("Eigen programma '");
+        print(naam);
+        print("' ken ik nog niet, ");
+        print(gebruikersnaam);
+        print(".\nMaak of installeer het eerst.\n");
+        return;
+    }
+    int idx = -1;
+    for (int i = 0; i < 8; i++)
+        if (str_equal_ci(kleur, icoon_kleurnamen[i]))
+            idx = i;
+    if (idx < 0) {
+        print("Kleur '");
+        print(kleur);
+        print("' ken ik niet. Kies: rood oranje\n");
+        print("geel groen blauw paars roze zwart.\n");
+        return;
+    }
+    int plek = icoon_index(naam);
+    if (plek < 0) {
+        if (aantal_icoon >= MAX_ICOON) {
+            print("Maximaal 12 icoonkleuren, ");
+            print(gebruikersnaam);
+            print(". Wis er eerst een.\n");
+            return;
+        }
+        plek = aantal_icoon++;
+        kopieer_tekst(icoon_namen[plek], naam,
+                      sizeof(icoon_namen[plek]));
+    }
+    icoon_kleur_idx[plek] = idx;
+    print("Icoon van '");
+    print(naam);
+    print("' is nu ");
+    print(icoon_kleurnamen[idx]);
+    print(".\nZie Launchpad, Mijn programma's en je\n");
+    print("snelkoppeling. 'bewaar' zet het op schijf.\n");
+}
+static void opstart_commando(const char *arg)
+{
+    char naam[24];
+    eerste_woord(arg, naam, sizeof(naam));
+    if (!*naam || str_equal_ci(naam, "lijst")) {
+        if (opstart_naam[0]) {
+            print("Opstartprogramma: ");
+            print(opstart_naam);
+            print("\nDat draait meteen na het opstarten.\n");
+        } else {
+            print("Nog geen opstartprogramma, ");
+            print(gebruikersnaam);
+            print(".\n");
+        }
+        print("Zetten: opstart ochtend\n");
+        print("Uitzetten: opstart wis\n");
+        print("'bewaar' zet het op schijf.\n");
+        return;
+    }
+    if (str_equal_ci(naam, "wis")) {
+        opstart_naam[0] = '\0';
+        print("Opstartprogramma uit. 'bewaar' zet het\n");
+        print("op schijf.\n");
+        return;
+    }
+    if (!vast_eigen_bestaat(naam)) {
+        print("Eigen programma '");
+        print(naam);
+        print("' ken ik nog niet, ");
+        print(gebruikersnaam);
+        print(".\nMaak of installeer het eerst.\n");
+        return;
+    }
+    kopieer_tekst(opstart_naam, naam, sizeof(opstart_naam));
+    print("'");
+    print(naam);
+    print("' draait voortaan meteen na het\n");
+    print("opstarten. 'bewaar' zet het op schijf.\n");
+}
+static void meldingen_commando(const char *arg)
+{
+    if (str_equal_ci(arg, "wis")) {
+        aantal_meldingen = 0;
+        print("Alle meldingen weg, ");
+        print(gebruikersnaam);
+        print(".\n");
+        return;
+    }
+    if (str_equal_ci(arg, "lijst")) {
+        print("Meldingen:\n");
+        if (!aantal_meldingen)
+            print("  geen meldingen\n");
+        for (int i = 0; i < aantal_meldingen; i++) {
+            print("  ");
+            print(meldingen_lijst[i]);
+            print("\n");
+        }
+        print("Wissen: meldingen wis\n");
+        return;
+    }
+    gfx_meldingen = 1;
+    grafisch();
+    gfx_meldingen = 0;
+}
+static void recent_commando(const char *arg)
+{
+    if (*arg && arg[0] >= '1' && arg[0] <= '6' &&
+        !arg[1]) {
+        int i = arg[0] - '1';
+        if (i >= aantal_recent) {
+            print("Zoveel recente programma's zijn er\n");
+            print("nog niet, ");
+            print(gebruikersnaam);
+            print(".\n");
+            return;
+        }
+        char naam[24];
+        kopieer_tekst(naam, recent_namen[i], sizeof(naam));
+        const char *app = gfx_programma_zoek(naam);
+        if (app) {
+            gfx_start_app = app;
+            grafisch();
+            gfx_start_app = 0;
+        } else {
+            eigen_programma_draai(naam);
+        }
+        return;
+    }
+    print("Laatst gebruikte programma's:\n");
+    if (!aantal_recent)
+        print("  nog geen, start er een met 'start reken'\n");
+    for (int i = 0; i < aantal_recent; i++) {
+        print("  ");
+        print_number(i + 1);
+        print(". ");
+        print(recent_namen[i]);
+        print("\n");
+    }
+    print("Starten: recent 1\n");
+    print("In Launchpad: klik RECENT.\n");
+}
+
 /* Programma starten (les 16): 'programma' toont de
  * lijst, 'start reken' start een programma in zijn
  * eigen grafische venster en 'programma's' opent het
@@ -11597,6 +12325,15 @@ static void programma_lijst(void)
     print("in 'grafisch'; klikken draait het meteen.\n");
     print("'vast' toont ze, 'vast wis ochtend' haalt\n");
     print("er een weg en 'bewaar' zet ze op schijf.\n");
+    print("Launchpad toont nu ook je eigen programma's\n");
+    print("onderaan. Typ daar om te zoeken en klik\n");
+    print("ALLES, MIJN, DRAAIT of RECENT. In het dock\n");
+    print("wordt het icoon onder je muis groter.\n");
+    print("Icoonkleur: 'icoon ochtend rood'. Venster\n");
+    print("plakken: < O > rechtsboven of pijltjes.\n");
+    print("Opstarten met programma: 'opstart ochtend'.\n");
+    print("Meldingen: 'meldingen'. Laatst gebruikt:\n");
+    print("'recent' en 'recent 1' om te starten.\n");
 }
 
 static void programma_start(const char *arg)
@@ -20013,6 +20750,15 @@ static void eigen_programma_draai(const char *arg)
             begin = i + 1;
         }
     }
+    if (eigen_diepte == 1) {
+        char melding[64];
+        int mn = 0;
+        mn = voeg_toe(melding, mn, "Programma ");
+        mn = voeg_toe(melding, mn, naam);
+        mn = voeg_toe(melding, mn, " is klaar");
+        melding_voeg_toe(melding);
+        recent_voeg_toe(naam);
+    }
     eigen_diepte--;
     kopieer_tekst(programma_argument, oud_argument,
                   sizeof(programma_argument));
@@ -20523,6 +21269,16 @@ static int opslag_bewaar(void)
     /* Les 1 van 10: snelkoppelingen mee op schijf */
     for (int i = 0; i < aantal_vast; i++)
         opslag_regel("vast", vast_namen[i]);
+    for (int i = 0; i < aantal_icoon; i++) {
+        char waarde[40];
+        int n = voeg_toe(waarde, 0, icoon_namen[i]);
+        n = voeg_toe(waarde, n, "|");
+        n = voeg_toe(waarde, n,
+                     icoon_kleurnamen[icoon_kleur_idx[i] & 7]);
+        opslag_regel("icoon", waarde);
+    }
+    if (opstart_naam[0])
+        opslag_regel("opstart", opstart_naam);
     opslag_vlag_regel("muziek", wil_muziek, "");
     opslag_vlag_regel("grapjes", wil_grapjes, "");
     opslag_vlag_regel("stem", vrouwenstem, "");
@@ -21311,6 +22067,31 @@ static int opslag_laden(void)
                 !snel_is_ingebouwd(naam) &&
                 snel_doel_ok(waarde + j + 1))
                 snel_zet(naam, waarde + j + 1);
+        } else if (opslag_begint(regel, "icoon") &&
+                   aantal_icoon < MAX_ICOON) {
+            char naam[24];
+            int j = 0;
+            while (waarde[j] && waarde[j] != '|' && j < 23) {
+                naam[j] = waarde[j];
+                j++;
+            }
+            naam[j] = '\0';
+            if (waarde[j] == '|' && *naam &&
+                icoon_index(naam) < 0) {
+                for (int k = 0; k < 8; k++)
+                    if (str_equal_ci(waarde + j + 1,
+                                     icoon_kleurnamen[k])) {
+                        kopieer_tekst(
+                            icoon_namen[aantal_icoon], naam,
+                            sizeof(icoon_namen[0]));
+                        icoon_kleur_idx[aantal_icoon] = k;
+                        aantal_icoon++;
+                    }
+            }
+        } else if (opslag_begint(regel, "opstart") &&
+                   *waarde) {
+            kopieer_tekst(opstart_naam, waarde,
+                          sizeof(opstart_naam));
         } else if (opslag_begint(regel, "vast") && *waarde &&
                    aantal_vast < MAX_VAST &&
                    vast_index(waarde) < 0) {
@@ -21488,6 +22269,16 @@ static void bewaar(void)
         print_number(ROUTINE_AANTAL);
         print(" klaar)");
     }
+    if (aantal_icoon > 0) {
+        print(", ");
+        print_number(aantal_icoon);
+        print(aantal_icoon == 1 ? " icoonkleur"
+                                : " icoonkleuren");
+    }
+    if (opstart_naam[0]) {
+        print(", opstartprogramma ");
+        print(opstart_naam);
+    }
     print(gfx_teken_heeft() ? " en je tekening" : "");
     print(".\n");
     print("Na herstart lees ik alles vanzelf terug.\n");
@@ -21521,6 +22312,10 @@ static void voer_commando_uit(const char *cmd)
         print("  bibliotheek/mijnapps - je programma's als kaarten\n");
         print("  studio - programma regel voor regel, STUDIO-knop\n");
         print("  vast ochtend - snelkoppeling op bureaublad\n");
+        print("  icoon ochtend rood - kleur van eigen icoon\n");
+        print("  opstart ochtend - draait na opstarten\n");
+        print("  meldingen - meldingencentrum, recent - laatst\n");
+        print("  Launchpad: typ zoeken, ALLES/MIJN/DRAAIT/RECENT\n");
         print("  groot reken - programma groot starten\n");
         print("  centrum - Bedieningspaneel, of klik klok\n");
         print("  achtergrond metal - oceaan/zonsondergang/bos\n");
@@ -21731,6 +22526,7 @@ static void voer_commando_uit(const char *cmd)
                str_equal_ci(woord, "launchpad") ||
                str_equal_ci(woord, "apps")) {
         gfx_launchpad = 1;
+        gfx_launchpad_zoek[0] = '\0';
         grafisch();
         gfx_launchpad = 0;
     } else if (str_equal_ci(woord, "programma") ||
@@ -21801,6 +22597,15 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "vast") ||
                str_equal_ci(woord, "snelkoppeling")) {
         vast_commando(arg);
+    } else if (str_equal_ci(woord, "icoon")) {
+        icoon_commando(arg);
+    } else if (str_equal_ci(woord, "opstart")) {
+        opstart_commando(arg);
+    } else if (str_equal_ci(woord, "meldingen") ||
+               str_equal_ci(woord, "melding")) {
+        meldingen_commando(arg);
+    } else if (str_equal_ci(woord, "recent")) {
+        recent_commando(arg);
     } else if (str_equal_ci(woord, "zet")) {
         zet_commando(arg);
     } else if (str_equal_ci(woord, "variabelen")) {
@@ -22163,6 +22968,15 @@ void kernel_main(void)
     } else {
         setup_assistent(1);
         opslag_bewaar();   /* instellingen meteen bewaren */
+    }
+
+    if (opstart_naam[0] &&
+        vast_eigen_bestaat(opstart_naam)) {
+        print("Opstartprogramma '");
+        print(opstart_naam);
+        print("' draait nu:\n");
+        eigen_programma_draai(opstart_naam);
+        print("\n");
     }
 
     char regel[96];
