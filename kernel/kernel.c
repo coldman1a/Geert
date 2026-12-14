@@ -5,6 +5,7 @@
  * Commando's: help, over, tijd, datum, reken, kleur, naam, spel,
  *             notitie, taak, taken, klaar, weer, muziek, herstart,
  *             kalender, timer, tekening, dobbelsteen, munt,
+ *             klok, stopwatch, steen-papier-schaar, compliment,
  *             wis, hallo, grap
  */
 
@@ -941,6 +942,206 @@ static void munt(void)
     print("   *****\n");
 }
 
+/* --- Les 5: klok, stopwatch, steen-papier-schaar, compliment --- */
+
+/* Is er een toets ingedrukt? (zonder te wachten) */
+static int toets_ingedrukt(void)
+{
+    if (inb(0x64) & 1) {
+        u8 scancode = inb(0x60);
+        if (!(scancode & 0x80))   /* alleen indrukken, niet loslaten */
+            return 1;
+    }
+    return 0;
+}
+
+/* Wacht tot een toets wordt ingedrukt */
+static void wacht_op_toets(void)
+{
+    while (!toets_ingedrukt()) { }
+}
+
+/* Cijfers 0-9 en dubbele punt, 3x5, elk bit is een blokje */
+static const u8 font_cijfers[11][5] = {
+    /* 0 */ {0x7,0x5,0x5,0x5,0x7},
+    /* 1 */ {0x2,0x6,0x2,0x2,0x7},
+    /* 2 */ {0x7,0x1,0x7,0x4,0x7},
+    /* 3 */ {0x7,0x1,0x7,0x1,0x7},
+    /* 4 */ {0x5,0x5,0x7,0x1,0x1},
+    /* 5 */ {0x7,0x4,0x7,0x1,0x7},
+    /* 6 */ {0x7,0x4,0x7,0x5,0x7},
+    /* 7 */ {0x7,0x1,0x2,0x2,0x2},
+    /* 8 */ {0x7,0x5,0x7,0x5,0x7},
+    /* 9 */ {0x7,0x5,0x7,0x1,0x7},
+    /* : */ {0x0,0x2,0x0,0x2,0x0},
+};
+
+/* Teken een tijd "UU:MM:SS" groot in het midden, vanaf regel y */
+static void teken_grote_tijd(int y, int uur, int min, int sec)
+{
+    int tekens[8];
+    tekens[0] = uur / 10; tekens[1] = uur % 10; tekens[2] = 10;
+    tekens[3] = min / 10; tekens[4] = min % 10; tekens[5] = 10;
+    tekens[6] = sec / 10; tekens[7] = sec % 10;
+    const int teken_w = 3 * 2 + 2;              /* schaal x2 + spatie */
+    const int start_x = (VGA_WIDTH - (teken_w * 8 - 2)) / 2;
+    for (int i = 0; i < 8; i++) {
+        for (int rij = 0; rij < 5; rij++) {
+            for (int kol = 0; kol < 3; kol++) {
+                int aan = font_cijfers[tekens[i]][rij] & (1 << (2 - kol));
+                for (int dy = 0; dy < 2; dy++)
+                    for (int dx = 0; dx < 2; dx++)
+                        put_at(start_x + i * teken_w + kol * 2 + dx,
+                               y + rij * 2 + dy,
+                               aan ? 0xdb : ' ', attr_text);
+            }
+        }
+    }
+}
+
+static void klok(void)
+{
+    clear_screen();
+    print_centered(2, "Klok", attr_text);
+    print_centered(20, "Druk op een toets om te stoppen", attr_soft);
+    int vorige_sec = -1;
+    for (;;) {
+        struct rtc t;
+        rtc_lees(&t);
+        if (t.sec != vorige_sec) {
+            vorige_sec = t.sec;
+            teken_grote_tijd(6, t.hour, t.min, t.sec);
+            /* Datum onder de klok */
+            for (int x = 0; x < VGA_WIDTH; x++)
+                put_at(x, 18, ' ', attr_text);
+            if (t.month >= 1 && t.month <= 12) {
+                char regel[48];
+                int n = 0;
+                const char *wd = weekdagen[weekdag(t.year, t.month, t.day)];
+                while (*wd && n < 40) regel[n++] = *wd++;
+                regel[n++] = ' ';
+                if (t.day >= 10) regel[n++] = (char)('0' + t.day / 10);
+                regel[n++] = (char)('0' + t.day % 10);
+                regel[n++] = ' ';
+                const char *md = maanden[t.month - 1];
+                while (*md && n < 44) regel[n++] = *md++;
+                regel[n] = '\0';
+                print_centered(18, regel, attr_soft);
+            }
+        }
+        if (toets_ingedrukt())
+            break;
+        wacht_ms(50);
+    }
+    clear_screen();
+    print("Klok gestopt. Waarmee kan ik nog helpen, ");
+    print(gebruikersnaam);
+    print("?\n");
+}
+
+static void stopwatch(void)
+{
+    print("Stopwatch klaar, ");
+    print(gebruikersnaam);
+    print(".\nDruk op een toets om te starten...\n");
+    wacht_op_toets();
+    clear_screen();
+    print_centered(2, "Stopwatch", attr_text);
+    print_centered(20, "Druk op een toets om te stoppen", attr_soft);
+    long ms = 0;
+    for (;;) {
+        int sec = (int)(ms / 1000);
+        teken_grote_tijd(6, sec / 3600, (sec / 60) % 60, sec % 60);
+        /* Tienden van seconden onder de tijd */
+        for (int x = 0; x < VGA_WIDTH; x++)
+            put_at(x, 18, ' ', attr_text);
+        char regel[24] = "en 0 tienden";
+        regel[3] = (char)('0' + (int)((ms / 100) % 10));
+        print_centered(18, regel, attr_soft);
+        if (toets_ingedrukt())
+            break;
+        wacht_ms(50);
+        ms += 50;
+    }
+    int sec = (int)(ms / 1000);
+    clear_screen();
+    print("Gestopt op ");
+    print_number(sec / 60);
+    print(sec / 60 == 1 ? " minuut en " : " minuten en ");
+    print_number(sec % 60);
+    print(",");
+    print_number((int)((ms / 100) % 10));
+    print(" seconden. Goed gedaan, ");
+    print(gebruikersnaam);
+    print("!\n");
+    speaker_noot(880, 200);
+}
+
+static void steen_papier_schaar(void)
+{
+    static const char *keuzes[] = {"steen", "papier", "schaar"};
+    print("Steen, papier, schaar! Steen slaat schaar,\n");
+    print("schaar knipt papier, papier bedekt steen.\n");
+    for (;;) {
+        char buf[16];
+        print("Jouw keuze (steen/papier/schaar, stop): ");
+        lees_regel(buf, sizeof(buf));
+        if (str_equal_ci(buf, "stop")) {
+            print("Tot de volgende keer, ");
+            print(gebruikersnaam);
+            print("!\n");
+            return;
+        }
+        int jij = -1;
+        for (int i = 0; i < 3; i++)
+            if (str_equal_ci(buf, keuzes[i]))
+                jij = i;
+        if (jij < 0) {
+            print("Typ steen, papier of schaar.\n");
+            continue;
+        }
+        int ik = toeval(3);
+        print("Jij: ");
+        print(keuzes[jij]);
+        print(" - Ik: ");
+        print(keuzes[ik]);
+        print("\n");
+        if (jij == ik)
+            print("Gelijkspel! Nog eens?\n");
+        else if ((jij == 0 && ik == 2) || (jij == 1 && ik == 0) ||
+                 (jij == 2 && ik == 1))
+            print("Jij wint, ");
+        else
+            print("Ik win deze keer, ");
+        if (jij != ik) {
+            print(gebruikersnaam);
+            print("! Nog eens?\n");
+        }
+    }
+}
+
+static int compliment_index = 0;
+static const char *complimenten[] = {
+    "Je bouwt je eigen besturingssysteem, dat kan bijna niemand zeggen!",
+    "Je hebt een geweldige smaak in assistenten.",
+    "Elke dag leer je mij iets nieuws, en dat doe je knap.",
+    "Met jou als baas wordt Geert nog een groot systeem.",
+    "Je geduld met een baby-besturingssysteem is bewonderenswaardig.",
+    "Je bent de beste gebruiker die een assistent zich kan wensen.",
+};
+
+static void compliment(void)
+{
+    print(gebruikersnaam);
+    print(", ");
+    /* Eerste letter klein maken zodat de zin mooi loopt */
+    const char *tekst = complimenten[compliment_index];
+    compliment_index = (compliment_index + 1) % 6;
+    put_char(klein(tekst[0]));
+    print(tekst + 1);
+    put_char('\n');
+}
+
 static int grap_index = 0;
 static const char *grappen[] = {
     "Waarom kunnen computers niet zwemmen? Ze zinken als een baksteen... euh, als een harde schijf.\n",
@@ -952,9 +1153,9 @@ static const char *grappen[] = {
 static void voer_commando_uit(const char *cmd)
 {
     /* Splits commando en argument (alles na de eerste spatie) */
-    char woord[16];
+    char woord[24];
     int i = 0;
-    while (cmd[i] && cmd[i] != ' ' && i < 15) {
+    while (cmd[i] && cmd[i] != ' ' && i < 23) {
         woord[i] = cmd[i];
         i++;
     }
@@ -986,6 +1187,10 @@ static void voer_commando_uit(const char *cmd)
         print("  tekening - ik teken iets, bijv. tekening hart\n");
         print("  dobbelsteen - gooi een dobbelsteen\n");
         print("  munt   - kop of munt\n");
+        print("  klok   - grote klok, toets om te stoppen\n");
+        print("  stopwatch - start/stop met een toets\n");
+        print("  steen-papier-schaar - spel tegen mij\n");
+        print("  compliment - ik geef je een compliment\n");
         print("  herstart - computer opnieuw opstarten\n");
         print("  wis    - scherm leegmaken\n");
         print("  hallo  - zeg hallo tegen mij\n");
@@ -1028,6 +1233,15 @@ static void voer_commando_uit(const char *cmd)
         dobbelsteen();
     } else if (str_equal_ci(woord, "munt")) {
         munt();
+    } else if (str_equal_ci(woord, "klok")) {
+        klok();
+    } else if (str_equal_ci(woord, "stopwatch")) {
+        stopwatch();
+    } else if (str_equal_ci(woord, "steen-papier-schaar") ||
+               str_equal_ci(woord, "sps")) {
+        steen_papier_schaar();
+    } else if (str_equal_ci(woord, "compliment")) {
+        compliment();
     } else if (str_equal_ci(woord, "herstart")) {
         herstart();
     } else if (str_equal_ci(woord, "wis")) {

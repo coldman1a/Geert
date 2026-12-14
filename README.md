@@ -78,6 +78,12 @@ Na het Hallo-scherm druk je op Enter. De assistent begroet je:
   `tekening hart` tekent een hart
 - `dobbelsteen` — gooi een dobbelsteen van 1 tot 6
 - `munt` — kop of munt
+- `klok` — grote digitale klok die elke seconde bijwerkt;
+  druk op een toets om te stoppen
+- `stopwatch` — stopwatch: druk op een toets om te starten
+  en nog eens om te stoppen
+- `steen-papier-schaar` — spel tegen de computer
+- `compliment` — de assistent geeft je een compliment
 - `herstart` — computer opnieuw opstarten
 - `wis` — scherm leegmaken
 - `hallo` — zeg hallo tegen de assistent
