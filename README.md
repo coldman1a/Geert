@@ -200,6 +200,11 @@ Na de setup begroet Alissa je:
   (vrouw/man) om te klappen. Dat zijn dezelfde
   instellingen als in de setup, dus `bewaar` neemt
   ze mee op schijf en na herstart staan ze er nog.
+  In de Spel-app speel je raad-het-getal met de
+  muis: klik op een cijferknop van 1 tot 10 en
+  Alissa zegt hoger of lager; met NIEUW SPEL
+  begin je opnieuw. Dat is hetzelfde spel als
+  bij het commando `spel`.
   Esc (of een toets buiten Notities, Taken,
   Agenda en Boodschappen)
   gaat terug naar tekstmodus. Lukt
@@ -592,6 +597,8 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   om te openen en op een bestand om te lezen
 - [x] Instellingen-app grafisch bedienen: klik GEERT
   in de menubalk, klik een rij om te wijzigen
+- [x] Spel-app grafisch bedienen: klik een getal
+  van 1 tot 10, Alissa zegt hoger of lager
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

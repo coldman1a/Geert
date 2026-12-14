@@ -2468,6 +2468,21 @@ static int venster_x = 90, venster_y = 52;
 static char gfx_taak_invoer[48];
 static char gfx_agenda_invoer[48];
 static char gfx_koop_invoer[48];
+/* Grafische Spel-app: raad het getal met muisklik */
+static int gfx_spel_geheim = 0;
+static int gfx_spel_pogingen = 0;
+static int gfx_spel_laatste = 0;
+static int gfx_spel_feedback = 0; /* 0=geen 1=hoger 2=lager 3=juist */
+static void gfx_spel_nieuw(void)
+{
+    struct rtc t;
+    rtc_lees(&t);
+    gfx_spel_geheim =
+        (t.sec * 7 + t.min * 3 + t.hour + gfx_spel_pogingen) % 10 + 1;
+    gfx_spel_pogingen = 0;
+    gfx_spel_laatste = 0;
+    gfx_spel_feedback = 0;
+}
 #define VENSTER_W 460
 #define VENSTER_H 300
 
@@ -2488,6 +2503,9 @@ static void gfx_onderbalk(const char *open_app)
         gfx_tekst(320, 460, "BEWAAR OP SCHIJF - ESC TERUG NAAR TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "BESTANDEN")) {
         gfx_tekst(320, 448, "KLIK MAP = OPENEN - KLIK BESTAND = LEZEN", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "SPEL")) {
+        gfx_tekst(320, 448, "KLIK EEN GETAL - ALISSA ZEGT HOGER OF LAGER", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && (str_equal_ci(open_app, "KALENDER") ||
                             str_equal_ci(open_app, "AGENDA"))) {
@@ -2781,6 +2799,41 @@ static void gfx_muis_lus(void)
                 /* Klik op een bestand: inhoud tonen, zoals 'lees' */
                 gfx_bestand_gekozen = gfx_bestand_index(
                     (muis_y - (venster_y + 100)) / 22);
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       str_equal_ci(open_app, "SPEL") &&
+                       muis_x >= venster_x + 24 &&
+                       muis_x < venster_x + VENSTER_W - 24 &&
+                       muis_y >= venster_y + 114 &&
+                       muis_y < venster_y + 218 &&
+                       (muis_x - (venster_x + 24)) % 84 < 76 &&
+                       (muis_y - (venster_y + 114)) % 52 < 44) {
+                /* Klik op een cijferknop in de Spel-app */
+                if (!gfx_spel_geheim)
+                    gfx_spel_nieuw();
+                if (gfx_spel_feedback != 3) {
+                    int kolom = (muis_x - (venster_x + 24)) / 84;
+                    int rij = (muis_y - (venster_y + 114)) / 52;
+                    int gok = rij * 5 + kolom + 1;
+                    gfx_spel_laatste = gok;
+                    gfx_spel_pogingen++;
+                    gfx_spel_feedback =
+                        gok == gfx_spel_geheim ? 3 :
+                        gok < gfx_spel_geheim ? 1 : 2;
+                }
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       str_equal_ci(open_app, "SPEL") &&
+                       muis_x >= venster_x + 150 &&
+                       muis_x < venster_x + VENSTER_W - 150 &&
+                       muis_y >= venster_y + 238 &&
+                       muis_y < venster_y + 270) {
+                /* Knop NIEUW SPEL */
+                gfx_spel_nieuw();
                 gfx_bureaublad_teken();
                 gfx_app_venster(open_app);
                 gfx_onderbalk(open_app);
@@ -3373,25 +3426,67 @@ static void gfx_app_venster(const char *naam)
             "BOODSCH: KLIK = GEKOCHT, TYP + ENTER",
             "BESTAND: KLIK MAP OF BESTAND OM TE LEZEN",
             "GEERT IN MENUBALK: INSTELLINGEN",
+            "SPEL: KLIK EEN GETAL VAN 1 TOT 10",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "ZOALS NOTITIE, TAAK, AGENDA,",
             "BROWSER, VEILIG EN BEWAAR."
         };
-        for (int i = 0; i < 12; i++)
-            gfx_tekst_links(tx, ty + i * 22, regels[i], 2, GFX_TEKST);
+        for (int i = 0; i < 13; i++)
+            gfx_tekst_links(tx, ty + i * 20, regels[i], 2, GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         gfx_tekst(x + w / 2, ty + 40, "MUZIEK", 4, GFX_ACCENT);
         gfx_tekst(x + w / 2, ty + 110,
                   "ALISSA SPEELT VADER JACOB", 1, GFX_ZACHT);
         gfx_tekst_links(tx, y + h - 40,
                         "AFSPELEN: TYP MUZIEK", 1, GFX_ZACHT);
-    } else {                                /* SPEL en rest */
-        gfx_tekst(x + w / 2, ty + 40, "SPEL", 4, GFX_ACCENT);
-        gfx_tekst(x + w / 2, ty + 110,
-                  "RAAD HET GETAL VAN 1 TOT 10", 1, GFX_ZACHT);
-        gfx_tekst_links(tx, y + h - 40,
-                        "SPELEN: TYP SPEL", 1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "SPEL")) {
+        /* Raad het getal met muisklik, zoals 'spel' */
+        if (!gfx_spel_geheim)
+            gfx_spel_nieuw();
+        gfx_tekst(x + w / 2, ty, "RAAD HET GETAL", 3, GFX_ACCENT);
+        if (gfx_spel_feedback == 3) {
+            n = voeg_toe(regel, 0, "JUIST! HET WAS ");
+            n = voeg_getal_toe(regel, n, gfx_spel_geheim);
+            n = voeg_toe(regel, n, " - ");
+            n = voeg_getal_toe(regel, n, gfx_spel_pogingen);
+            n = voeg_toe(regel, n,
+                         gfx_spel_pogingen == 1 ? " POGING"
+                                                : " POGINGEN");
+            gfx_tekst(x + w / 2, ty + 40, regel, 2, 0x00208040);
+        } else if (gfx_spel_feedback == 1) {
+            gfx_tekst(x + w / 2, ty + 40, "HOGER!", 3, GFX_TEKST);
+        } else if (gfx_spel_feedback == 2) {
+            gfx_tekst(x + w / 2, ty + 40, "LAGER!", 3, GFX_TEKST);
+        } else {
+            gfx_tekst(x + w / 2, ty + 40,
+                      "ALISSA DENKT AAN 1 TOT 10", 2, GFX_ZACHT);
+        }
+        for (int i = 0; i < 10; i++) {
+            int bx = tx + (i % 5) * 84;
+            int by = ty + 70 + (i / 5) * 52;
+            u32 kleur = 0x00ffffff;
+            if (gfx_spel_laatste == i + 1)
+                kleur = gfx_spel_feedback == 3 ? 0x0040c060
+                                               : 0x00e0c040;
+            gfx_vlak(bx, by, 76, 44, kleur);
+            gfx_vlak(bx, by, 76, 1, GFX_RAND);
+            gfx_vlak(bx, by + 43, 76, 1, GFX_RAND);
+            gfx_vlak(bx, by, 1, 44, GFX_RAND);
+            gfx_vlak(bx + 75, by, 1, 44, GFX_RAND);
+            n = voeg_getal_toe(regel, 0, i + 1);
+            gfx_tekst(bx + 38, by + 13, regel, 3,
+                      gfx_spel_laatste == i + 1 &&
+                      gfx_spel_feedback == 3 ? 0x00ffffff
+                                             : GFX_TEKST);
+        }
+        gfx_vlak(x + 150, y + 238, w - 300, 32, 0x004060e0);
+        gfx_tekst(x + w / 2, y + 247, "NIEUW SPEL", 2, 0x00ffffff);
+        gfx_tekst_links(tx, y + h - 24,
+                        "KLIK EEN GETAL - OOK: TYP SPEL",
+                        1, GFX_ZACHT);
+    } else {                                /* rest */
+        gfx_tekst(x + w / 2, ty + 40, naam, 4, GFX_ACCENT);
     }
 }
 
@@ -3436,7 +3531,8 @@ static void grafisch(void)
         print("Bestanden een map en lees een bestand,\n");
         print("klik GEERT in de menubalk voor\n");
         print("Instellingen (kleur, muziek, grapjes,\n");
-        print("stem).\n");
+        print("stem), en speel in Spel raad-het-getal\n");
+        print("met muisklik op de cijferknoppen.\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
