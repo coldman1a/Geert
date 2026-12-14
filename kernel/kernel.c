@@ -18,7 +18,7 @@
  *             knoei, certificaat, certificaat lees,
  *             handshake, x25519,
  *             handtekening, ed25519, ecdsa, keten, veilig,
- *             kernel, coldcore,
+ *             kernel, coldcore, logo,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -1801,6 +1801,384 @@ struct netwerkkaart {
     u8 mac[6];
     int mac_ok;
 };
+
+
+/* --- Grafisch scherm, eerste stap: Coldmania-logo ---
+ * Coldcore zet de videokaart in grafische modus via de
+ * Bochs/QEMU framebuffer (VBE-dispi-poorten 0x1ce/0x1cf):
+ * 640x480, 32-bit kleur, rechtstreeks pixels tekenen.
+ * Lukt dat niet (andere videokaart), dan tekent Alissa
+ * het logo eerlijk in tekstmodus met blokjes.
+ * Eerlijk: dit is nog geen grafisch bureaublad met muis
+ * en vensters; dat vraagt een eigen tekenbibliotheek,
+ * lettertypen en een muisdriver. Dit is de eerste stap:
+ * echte pixels op het scherm. */
+static void vbe_schrijf(u16 index, u16 waarde)
+{
+    outw(0x1ce, index);
+    outw(0x1cf, waarde);
+}
+
+static u16 vbe_lees(u16 index)
+{
+    outw(0x1ce, index);
+    return inw(0x1cf);
+}
+
+/* Framebuffer-adres van de VGA-kaart via PCI (BAR0) */
+static u32 vga_framebuffer(void)
+{
+    for (int bus = 0; bus < 256; bus++) {
+        for (int slot = 0; slot < 32; slot++) {
+            u32 id = pci_read32(bus, slot, 0, 0x00);
+            if (id == 0xffffffffu)
+                continue;
+            u32 klasse = pci_read32(bus, slot, 0, 0x08) >> 16;
+            if (klasse == 0x0300) {          /* VGA-beeldscherm */
+                u32 bar0 = pci_read32(bus, slot, 0, 0x10);
+                if (bar0 && !(bar0 & 1))
+                    return bar0 & ~0x0fu;
+            }
+        }
+    }
+    return 0;
+}
+
+#define GFX_BREED 640
+#define GFX_HOOG  480
+static volatile u32 *gfx_fb;
+
+static void gfx_pixel(int x, int y, u32 kleur)
+{
+    if (x < 0 || x >= GFX_BREED || y < 0 || y >= GFX_HOOG)
+        return;
+    gfx_fb[y * GFX_BREED + x] = kleur;
+}
+
+static void gfx_vlak(int x, int y, int breedte, int hoogte, u32 kleur)
+{
+    for (int rij = 0; rij < hoogte; rij++)
+        for (int kol = 0; kol < breedte; kol++)
+            gfx_pixel(x + kol, y + rij, kleur);
+}
+
+static void gfx_schijf(int cx, int cy, int straal, u32 kleur)
+{
+    for (int y = -straal; y <= straal; y++)
+        for (int x = -straal; x <= straal; x++)
+            if (x * x + y * y <= straal * straal)
+                gfx_pixel(cx + x, cy + y, kleur);
+}
+
+/* Dikke lijn: schijfjes langs de lijn (Bresenham) */
+static void gfx_lijn(int x1, int y1, int x2, int y2, int dikte, u32 kleur)
+{
+    int dx = x2 - x1, dy = y2 - y1;
+    int stappen = dx < 0 ? -dx : dx;
+    if ((dy < 0 ? -dy : dy) > stappen)
+        stappen = dy < 0 ? -dy : dy;
+    if (!stappen)
+        stappen = 1;
+    for (int i = 0; i <= stappen; i++)
+        gfx_schijf(x1 + dx * i / stappen, y1 + dy * i / stappen,
+                   dikte, kleur);
+}
+
+/* Simpel 5x7-lettertype voor de logo-tekst */
+static const char gfx_letters[] = "ACDEGHIKLMNOPRSTU ";
+static const u8 gfx_font[][7] = {
+    {0x0e,0x11,0x11,0x1f,0x11,0x11,0x11}, /* A */
+    {0x0e,0x11,0x10,0x10,0x10,0x11,0x0e}, /* C */
+    {0x1e,0x11,0x11,0x11,0x11,0x11,0x1e}, /* D */
+    {0x1f,0x10,0x10,0x1e,0x10,0x10,0x1f}, /* E */
+    {0x0e,0x11,0x10,0x17,0x11,0x11,0x0f}, /* G */
+    {0x11,0x11,0x11,0x1f,0x11,0x11,0x11}, /* H */
+    {0x0e,0x04,0x04,0x04,0x04,0x04,0x0e}, /* I */
+    {0x11,0x12,0x14,0x18,0x14,0x12,0x11}, /* K */
+    {0x10,0x10,0x10,0x10,0x10,0x10,0x1f}, /* L */
+    {0x11,0x1b,0x15,0x15,0x11,0x11,0x11}, /* M */
+    {0x11,0x19,0x15,0x13,0x11,0x11,0x11}, /* N */
+    {0x0e,0x11,0x11,0x11,0x11,0x11,0x0e}, /* O */
+    {0x1e,0x11,0x11,0x1e,0x10,0x10,0x10}, /* P */
+    {0x1e,0x11,0x11,0x1e,0x14,0x12,0x11}, /* R */
+    {0x0f,0x10,0x10,0x0e,0x01,0x01,0x1e}, /* S */
+    {0x1f,0x04,0x04,0x04,0x04,0x04,0x04}, /* T */
+    {0x11,0x11,0x11,0x11,0x11,0x11,0x0e}, /* U */
+    {0x00,0x00,0x00,0x00,0x00,0x00,0x00}, /* spatie */
+};
+
+static void gfx_tekst(int cx, int y, const char *tekst, int schaal,
+                      u32 kleur)
+{
+    int breedte = str_len(tekst) * 6 * schaal - schaal;
+    int x = cx - breedte / 2;
+    for (int i = 0; tekst[i]; i++) {
+        int idx = 17;                       /* onbekend = spatie */
+        for (int j = 0; gfx_letters[j]; j++)
+            if (gfx_letters[j] == tekst[i])
+                idx = j;
+        for (int rij = 0; rij < 7; rij++)
+            for (int kol = 0; kol < 5; kol++)
+                if (gfx_font[idx][rij] & (1 << (4 - kol)))
+                    gfx_vlak(x + i * 6 * schaal + kol * schaal,
+                             y + rij * schaal, schaal, schaal, kleur);
+    }
+}
+
+/* Het Coldmania-logo in echte pixels: unicursal hexagram
+ * (Thelema-symbool) met een klavertjevier in het midden,
+ * zoals op coldmania.be. Donker bureaublad, menubalk
+ * bovenaan en dock onderaan, zoals een iMac. */
+
+/* Alle VGA-registers bewaren en terugzetten, zodat de
+ * tekstmodus na het grafische logo weer netjes werkt.
+ * De VBE-modus verandert die registers; zonder herstel
+ * blijft het scherm een gekleurde streepjesbrij. */
+static u8 vga_misc, vga_seq[5], vga_crtc[25], vga_gfx[9], vga_attr[21];
+static u8 vga_dac[256][3];
+static u8 vga_font[8192];   /* lettertype uit plane 2 */
+
+static void vga_font_bewaar(void);
+static void vga_bewaar(void)
+{
+    vga_misc = inb(0x3cc);
+    for (int i = 0; i < 5; i++) {
+        outb(0x3c4, (u8)i);
+        vga_seq[i] = inb(0x3c5);
+    }
+    for (int i = 0; i < 25; i++) {
+        outb(0x3d4, (u8)i);
+        vga_crtc[i] = inb(0x3d5);
+    }
+    for (int i = 0; i < 9; i++) {
+        outb(0x3ce, (u8)i);
+        vga_gfx[i] = inb(0x3cf);
+    }
+    for (int i = 0; i < 21; i++) {
+        (void)inb(0x3da);                   /* flip-flop reset */
+        outb(0x3c0, (u8)i);
+        vga_attr[i] = inb(0x3c1);
+    }
+    (void)inb(0x3da);
+    outb(0x3c0, 0x20);                      /* beeld weer aan */
+    outb(0x3c7, 0);
+    for (int i = 0; i < 256; i++)
+        for (int j = 0; j < 3; j++)
+            vga_dac[i][j] = inb(0x3c9);
+    vga_font_bewaar();
+}
+
+
+/* Lettertype (plane 2) bewaren: de grafische modus kan
+ * dat vlak leegmaken, en dan wordt tekst streepjes. */
+static void vga_font_bewaar(void)
+{
+    volatile u8 *vlak = (volatile u8 *)0xa0000;
+    outb(0x3c4, 2); outb(0x3c5, 0x04);      /* alleen plane 2 */
+    outb(0x3c4, 4); outb(0x3c5, 0x06);      /* geen chain4/odd-even */
+    outb(0x3ce, 4); outb(0x3cf, 0x02);      /* lees plane 2 */
+    outb(0x3ce, 5); outb(0x3cf, 0x00);
+    outb(0x3ce, 6); outb(0x3cf, 0x05);      /* geheugen op 0xa0000 */
+    for (int i = 0; i < 8192; i++)
+        vga_font[i] = vlak[i];
+    /* Sequencer/graphics terug naar bewaarde tekststand */
+    for (int i = 1; i < 5; i++) {
+        outb(0x3c4, (u8)i);
+        outb(0x3c5, vga_seq[i]);
+    }
+    for (int i = 0; i < 9; i++) {
+        outb(0x3ce, (u8)i);
+        outb(0x3cf, vga_gfx[i]);
+    }
+}
+
+static void vga_font_herstel(void)
+{
+    volatile u8 *vlak = (volatile u8 *)0xa0000;
+    outb(0x3c4, 2); outb(0x3c5, 0x04);
+    outb(0x3c4, 4); outb(0x3c5, 0x06);
+    outb(0x3ce, 4); outb(0x3cf, 0x02);
+    outb(0x3ce, 5); outb(0x3cf, 0x00);
+    outb(0x3ce, 6); outb(0x3cf, 0x05);
+    for (int i = 0; i < 8192; i++)
+        vlak[i] = vga_font[i];
+    for (int i = 1; i < 5; i++) {
+        outb(0x3c4, (u8)i);
+        outb(0x3c5, vga_seq[i]);
+    }
+    for (int i = 0; i < 9; i++) {
+        outb(0x3ce, (u8)i);
+        outb(0x3cf, vga_gfx[i]);
+    }
+}
+
+static void vga_herstel(void)
+{
+    outb(0x3c2, vga_misc);
+    /* Sequencer: eerst in reset, dan registers, dan los */
+    outb(0x3c4, 0); outb(0x3c5, 0x01);
+    for (int i = 1; i < 5; i++) {
+        outb(0x3c4, (u8)i);
+        outb(0x3c5, vga_seq[i]);
+    }
+    outb(0x3c4, 0); outb(0x3c5, vga_seq[0]);
+    /* CRTC: registers 0-7 ontgrendelen */
+    outb(0x3d4, 0x11); outb(0x3d5, (u8)(vga_crtc[0x11] & 0x7f));
+    for (int i = 0; i < 25; i++) {
+        outb(0x3d4, (u8)i);
+        outb(0x3d5, vga_crtc[i]);
+    }
+    for (int i = 0; i < 9; i++) {
+        outb(0x3ce, (u8)i);
+        outb(0x3cf, vga_gfx[i]);
+    }
+    for (int i = 0; i < 21; i++) {
+        (void)inb(0x3da);
+        outb(0x3c0, (u8)i);
+        outb(0x3c0, vga_attr[i]);
+    }
+    (void)inb(0x3da);
+    outb(0x3c0, 0x20);                      /* beeld weer aan */
+    outb(0x3c8, 0);
+    for (int i = 0; i < 256; i++)
+        for (int j = 0; j < 3; j++)
+            outb(0x3c9, vga_dac[i][j]);
+    vga_font_herstel();
+    /* Hardware-cursor weer verbergen */
+    outb(0x3d4, 0x0a);
+    outb(0x3d5, 0x20);
+}
+
+static int gfx_logo(void)
+{
+    u16 vbe_id = vbe_lees(0);
+    if (vbe_id < 0xb0c0 || vbe_id > 0xb0c6)
+        return 0;                           /* geen Bochs-VBE */
+    u32 fb = vga_framebuffer();
+    if (!fb)
+        return 0;
+    gfx_fb = (volatile u32 *)fb;
+    vga_bewaar();
+
+    vbe_schrijf(4, 0x00);                   /* eerst uit */
+    vbe_schrijf(1, GFX_BREED);
+    vbe_schrijf(2, GFX_HOOG);
+    vbe_schrijf(3, 32);                     /* 32-bit kleur */
+    vbe_schrijf(4, 0x41);                   /* aan + framebuffer */
+
+    /* Donkere achtergrond met zachte gloed in het midden */
+    for (int y = 0; y < GFX_HOOG; y++)
+        for (int x = 0; x < GFX_BREED; x++) {
+            int dx = x - 320, dy = y - 220;
+            int afstand = dx * dx / 64 + dy * dy / 64;
+            int blauw = 46 - afstand / 90;
+            if (blauw < 14)
+                blauw = 14;
+            gfx_fb[y * GFX_BREED + x] =
+                (u32)((10 << 16) | (14 << 8) | blauw);
+        }
+
+    /* Menubalk bovenaan, dock onderaan */
+    gfx_vlak(0, 0, GFX_BREED, 24, 0x00d8d8dc);
+    gfx_schijf(18, 12, 6, 0x00111118);
+    gfx_tekst(70, 6, "GEERT", 2, 0x00111118);
+    gfx_vlak(150, 448, 340, 26, 0x00c8c8ce);
+    {
+        static const u32 dock_kleuren[] = {
+            0x00e04040, 0x0040a0e0, 0x00e0c040, 0x0040c060,
+            0x00a060e0, 0x004060e0, 0x00202028, 0x00808088
+        };
+        for (int i = 0; i < 8; i++)
+            gfx_vlak(162 + i * 41, 452, 18, 18, dock_kleuren[i]);
+    }
+
+    /* Unicursal hexagram: zes punten op een cirkel, in
+     * een keer getekend zoals het Thelema-symbool. */
+    {
+        static const int px[6] = {0, 95, 95, 0, -95, -95};
+        static const int py[6] = {-110, -55, 55, 110, 55, -55};
+        static const int driehoek1[4] = {0, 2, 4, 0};
+        static const int driehoek2[4] = {3, 5, 1, 3};
+        for (int i = 0; i < 3; i++) {
+            int a = driehoek1[i], b = driehoek1[i + 1];
+            gfx_lijn(320 + px[a], 205 + py[a],
+                     320 + px[b], 205 + py[b], 5, 0x00f2f2f5);
+            a = driehoek2[i]; b = driehoek2[i + 1];
+            gfx_lijn(320 + px[a], 205 + py[a],
+                     320 + px[b], 205 + py[b], 5, 0x00f2f2f5);
+        }
+    }
+    /* Klavertjevier in het midden */
+    gfx_schijf(320 - 17, 205 - 17, 17, 0x0030b050);
+    gfx_schijf(320 + 17, 205 - 17, 17, 0x0030b050);
+    gfx_schijf(320 - 17, 205 + 17, 17, 0x0030b050);
+    gfx_schijf(320 + 17, 205 + 17, 17, 0x0030b050);
+    gfx_lijn(320, 222, 332, 252, 3, 0x0030b050);
+
+    gfx_tekst(320, 345, "COLDMANIA", 4, 0x00f2f2f5);
+    gfx_tekst(320, 385, "GEERT", 2, 0x0090a0b8);
+    gfx_tekst(320, 415, "DRUK OP EEN TOETS", 2, 0x00708090);
+
+    wacht_op_toets();
+    vbe_schrijf(4, 0x00);                   /* grafisch uit */
+    vga_herstel();                          /* tekstmodus terug */
+    return 1;
+}
+
+/* Klein logo in tekstmodus, voor het opstartscherm en
+ * als grafisch niet lukt: hexagram met klavertje. */
+static void teken_logo_tekst(int x, int y, u8 attr)
+{
+    static const char *logo[] = {
+        "   /\\   ",
+        "  /  \\  ",
+        " /\\  /\\ ",
+        "/  \\/  \\",
+        "\\  /\\  /",
+        " \\/  \\/ ",
+        "  \\  /  ",
+        "   \\/   ",
+    };
+    for (int rij = 0; rij < 8; rij++)
+        print_at(x, y + rij, logo[rij], attr);
+    put_at(x + 3, y + 3, (char)0x09, 0x02); /* klavertje, groen */
+    put_at(x + 4, y + 3, (char)0x09, 0x02);
+    put_at(x + 3, y + 4, (char)0x09, 0x02);
+    put_at(x + 4, y + 4, (char)0x09, 0x02);
+}
+
+static void logo(void)
+{
+    if (gfx_logo()) {
+        clear_screen();
+        teken_menubalk();
+        cursor_x = 0;
+        cursor_y = 2;
+        print("Dat was het Coldmania-logo in echte pixels,\n");
+        print(gebruikersnaam);
+        print(": 640x480 grafisch, hexagram met klavertje.\n");
+        print("Eerlijk: een heel grafisch bureaublad met muis\n");
+        print("en vensters vraagt nog lessen (tekenbibliotheek,\n");
+        print("lettertypen, muisdriver). Dit is de eerste stap.\n");
+        return;
+    }
+    /* Terugval: logo in tekstmodus */
+    clear_screen();
+    teken_menubalk();
+    teken_logo_tekst(36, 4, attr_text);
+    print_centered(13, "C O L D M A N I A", attr_text);
+    print_centered(15, "Grafisch lukt hier niet, dus in tekstmodus.",
+                   attr_soft);
+    print_centered(24, "Druk op een toets om terug te gaan", attr_soft);
+    wacht_op_toets();
+    clear_screen();
+    teken_menubalk();
+    cursor_x = 0;
+    cursor_y = 2;
+    print("Terug bij Alissa, ");
+    print(gebruikersnaam);
+    print(". Waarmee kan ik helpen?\n");
+}
 
 /* Zoek een RTL8139 of Intel e1000 op de PCI-bus, zet de
  * kaart aan en lees het MAC-adres uit. */
@@ -9075,7 +9453,7 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  bureaublad - iMac-look: menubalk, vensters, dock\n");
+        print("  bureaublad - iMac-look, logo - Coldmania-logo grafisch\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP opzoeken\n");
         print("  browser <adres> - http-site openen\n");
@@ -9163,6 +9541,8 @@ static void voer_commando_uit(const char *cmd)
         compliment();
     } else if (str_equal_ci(woord, "bureaublad")) {
         bureaublad();
+    } else if (str_equal_ci(woord, "logo")) {
+        logo();
     } else if (str_equal_ci(woord, "coldmania")) {
         coldmania_app();
     } else if (str_equal_ci(woord, "site")) {
@@ -9289,6 +9669,8 @@ void kernel_main(void)
     /* Opstartscherm zoals een iMac: menubalk, groot Hallo,
      * daaronder Geert, en het dock onderaan */
     teken_menubalk();
+    teken_logo_tekst(3, 5, attr_soft);
+    teken_logo_tekst(69, 5, attr_soft);
     draw_hallo();
     print_centered(17, "Geert", attr_text);
     print_centered(19, "Welkom bij je eigen besturingssysteem", attr_soft);

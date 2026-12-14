@@ -128,6 +128,18 @@ Na de setup begroet Alissa je:
   Druk op een toets om terug te gaan. Eerlijk: het is
   VGA-tekst (80x25), dus het lijkt op macOS maar het is
   geen echte grafische macOS.
+- `logo` — grafisch scherm, eerste stap: het
+  Coldmania-logo (hexagram met klavertjevier) in echte
+  pixels, 640x480 via de Bochs/QEMU-framebuffer, met
+  menubalk en dock. Druk op een toets om terug te gaan
+  naar tekstmodus; Coldcore bewaart daarvoor alle
+  VGA-registers en het lettertype en zet ze terug.
+  Lukt grafisch niet (andere videokaart), dan tekent
+  Alissa het logo in tekstmodus met blokjes. Kleine
+  logo's staan ook naast "Hallo" op het opstartscherm.
+  Eerlijk: een heel grafisch bureaublad met muis en
+  vensters vraagt nog lessen (tekenbibliotheek,
+  lettertypen, muisdriver).
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
   meer Sir Memesalot en Grafhumor, geen echte data).
@@ -485,6 +497,9 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   (keten, naam, datum, CertificateVerify)
 - [ ] Echte root-lijst en RSA, zodat coldmania.be
   echt open kan
+- [x] Grafisch scherm eerste stap: Coldmania-logo in
+  echte pixels (`logo`, 640x480 framebuffer)
+- [ ] Grafisch bureaublad met muis en vensters
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
