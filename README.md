@@ -1302,6 +1302,21 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   Eerlijk: de programma's zelf zijn nog steeds
   ingebouwd of reeksen commando's die Alissa
   uitvoert, geen losse machinecode
+- [x] Snelkoppelingen op het bureaublad (nieuwe
+  reeks les 1 van 10): met `vast ochtend` zet je
+  een eigen programma linksboven op het grafische
+  bureaublad, als kleurrijk icoon met een wit
+  prikkertje, zoals op een iMac. Klikken draait
+  het meteen. Maximaal vier; `vast` toont de
+  lijst, `vast wis ochtend` haalt er een weg en
+  `bewaar` zet de snelkoppelingen mee op schijf,
+  zodat ze na herstart terugkomen. Een
+  snelkoppeling naar een gewist programma
+  verdwijnt netjes uit beeld. `help`, grafische
+  Help en Alissa-chat kennen vast/snelkoppeling.
+  Eerlijk: de programma's zelf zijn nog steeds
+  ingebouwd of reeksen commando's die Alissa
+  uitvoert, geen losse machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

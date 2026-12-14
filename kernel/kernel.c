@@ -39,7 +39,8 @@
  *             groot, venster, centrum,
  *             bedieningspaneel, achtergrond,
  *             als, anders, vraag, zolang,
- *             draai in een programma (elkaar draaien)
+ *             draai in een programma (elkaar draaien),
+ *             vast, snelkoppeling
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -556,7 +557,8 @@ static const char *const commando_namen[] = {
     "studio", "zet", "variabelen", "herhaal",
     "groot", "venster", "centrum",
     "bedieningspaneel", "achtergrond", "als",
-    "anders", "vraag", "zolang", 0
+    "anders", "vraag", "zolang", "vast",
+    "snelkoppeling", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6735,6 +6737,9 @@ static const char *gfx_eigen_naam(int nth);
 static int gfx_eigen_wis(int nth);
 static const char *gfx_eigen_inhoud(int nth);
 static int gfx_studio_voorbeeld(void);
+/* Snelkoppelingen (les 1 van 10), verderop */
+#define MAX_VAST 4
+static const char *vast_zichtbaar(int nth);
 static const char *eerste_woord(const char *arg, char *woord,
                                 int max);
 /* Programmawinkel (les 20): catalogus verderop,
@@ -7375,6 +7380,22 @@ static void gfx_chat_vraag_stel(const char *vraag)
                            "tekst kan het ook: groot "
                            "reken start Reken meteen "
                            "groot.");
+    } else if (gfx_bevat_ci(vraag, "vast") ||
+               gfx_bevat_ci(vraag, "snelkoppeling")) {
+        int zichtbaar = 0;
+        for (int i = 0; i < MAX_VAST; i++)
+            if (vast_zichtbaar(i))
+                zichtbaar++;
+        n = voeg_toe(a, n, "Je hebt ");
+        n = voeg_getal_toe(a, n, zichtbaar);
+        n = voeg_toe(a, n, zichtbaar == 1
+                           ? " snelkoppeling"
+                           : " snelkoppelingen");
+        n = voeg_toe(a, n, " linksboven op je bureaublad. "
+                           "Klik er een aan en het programma "
+                           "draait meteen. Vastzetten kan in "
+                           "tekst: vast ochtend. Weghalen: "
+                           "vast wis ochtend.");
     } else if (gfx_bevat_ci(vraag, "studio") ||
                gfx_bevat_ci(vraag, "variabele") ||
                gfx_bevat_ci(vraag, "herhaal") ||
@@ -7689,6 +7710,56 @@ static char gfx_studio_melding[64];
  * 'bewaar' neemt ze mee op schijf. */
 static int gfx_centrum = 0;
 static char gfx_centrum_melding[64];
+/* Snelkoppelingen op het bureaublad (nieuwe reeks
+ * les 1 van 10): met 'vast ochtend' zet je een eigen
+ * programma linksboven op het grafische bureaublad,
+ * zoals op een iMac. Klikken draait het meteen.
+ * Maximaal vier; 'vast' toont de lijst, 'vast wis
+ * ochtend' haalt er een weg en 'bewaar' zet de
+ * snelkoppelingen mee op schijf. Eerlijk: het zijn
+ * nog reeksen commando's die Alissa uitvoert, geen
+ * losse machinecode. */
+static char vast_namen[MAX_VAST][24];
+static int aantal_vast = 0;
+static int vast_eigen_bestaat(const char *naam)
+{
+    for (int i = 0; i < gfx_eigen_aantal(); i++) {
+        char buf[24];
+        const char *vol = gfx_eigen_naam(i);
+        int lengte = str_len(vol);
+        if (lengte > 10)
+            lengte -= 10;               /* .programma eraf */
+        int j = 0;
+        while (j < lengte && j < 23) {
+            buf[j] = vol[j];
+            j++;
+        }
+        buf[j] = '\0';
+        if (str_equal_ci(naam, buf))
+            return 1;
+    }
+    return 0;
+}
+static int vast_index(const char *naam)
+{
+    for (int i = 0; i < aantal_vast; i++)
+        if (str_equal_ci(naam, vast_namen[i]))
+            return i;
+    return -1;
+}
+/* Het nth zichtbare vastgezette programma dat nog
+ * echt bestaat, of 0. Zo verdwijnt een snelkoppeling
+ * netjes als het programma zelf gewist is. */
+static const char *vast_zichtbaar(int nth)
+{
+    for (int i = 0; i < aantal_vast; i++) {
+        if (!vast_eigen_bestaat(vast_namen[i]))
+            continue;
+        if (nth-- == 0)
+            return vast_namen[i];
+    }
+    return 0;
+}
 static const char *const winkel_namen[AANTAL_WINKEL] = {
     "ochtend", "avond", "gezondheid",
     "planten", "geld", "focus"
@@ -8420,7 +8491,22 @@ static void gfx_muis_lus(void)
         if (klik) {
             const char *naam = gfx_klik_naam(muis_x, muis_y);
             muis_cursor_wis();
-            if (gfx_centrum) {
+            if (!open_app && !gfx_centrum && !gfx_studio &&
+                !gfx_bibliotheek && !gfx_winkel &&
+                !gfx_monitor && !gfx_spotlight &&
+                !gfx_missie && !gfx_launchpad &&
+                muis_x >= 12 && muis_x < 12 + MAX_VAST * 41 &&
+                muis_y >= 28 && muis_y < 76 &&
+                (muis_x - 12) % 41 < 37 &&
+                vast_zichtbaar((muis_x - 12) / 41)) {
+                /* Klik op een snelkoppeling linksboven:
+                 * het eigen programma draait meteen,
+                 * in tekst zoals bij Mijn programma's. */
+                kopieer_tekst(gfx_eigen_te_draaien,
+                              vast_zichtbaar((muis_x - 12) / 41),
+                              sizeof(gfx_eigen_te_draaien));
+                break;
+            } else if (gfx_centrum) {
                 /* Klik in het Bedieningspaneel (les 4):
                  * schakelaar klapt om, tegel start een
                  * programma, buiten klikken sluit. */
@@ -10132,6 +10218,44 @@ static void gfx_bureaublad_teken(void)
     gfx_tekst(320, 67, "KLIK HIER OM MET ALISSA TE PRATEN", 1,
               0x00c8dcf8);
 
+    /* Snelkoppelingen linksboven (les 1 van 10):
+     * vastgezette eigen programma's als kleurrijke
+     * iconen met een wit prikkertje, zoals op een
+     * iMac-bureaublad. Klikken draait ze meteen. */
+    {
+        static const u32 vast_kleuren[MAX_VAST] = {
+            0x00e8a020, 0x0040a0e0, 0x00e04060, 0x0030b060
+        };
+        for (int i = 0; i < MAX_VAST; i++) {
+            const char *vast = vast_zichtbaar(i);
+            if (!vast)
+                break;
+            int ix = 12 + i * 41;
+            gfx_rond_vlak(ix + 2, 32, 36, 36, 10, 0x00081018);
+            gfx_rond_vlak(ix, 30, 36, 36, 10,
+                          gfx_lichter(vast_kleuren[i], -60));
+            gfx_rond_vlak(ix, 29, 36, 36, 10, vast_kleuren[i]);
+            gfx_rond_vlak(ix + 3, 32, 30, 14, 7,
+                          gfx_lichter(vast_kleuren[i], 55));
+            char letter[2] = { vast[0], '\0' };
+            gfx_tekst(ix + 19, 40, letter, 2,
+                      gfx_lichter(vast_kleuren[i], -80));
+            gfx_tekst(ix + 18, 39, letter, 2, 0x00ffffff);
+            /* Wit prikkertje: vastgezet op bureaublad */
+            gfx_schijf(ix + 33, 32, 5, 0x00ffffff);
+            gfx_schijf(ix + 33, 32, 2, vast_kleuren[i]);
+            char label[8];
+            int j = 0;
+            while (vast[j] && j < 7) {
+                label[j] = vast[j];
+                j++;
+            }
+            label[j] = '\0';
+            gfx_tekst(ix + 19, 68, label, 1, 0x000a1428);
+            gfx_tekst(ix + 18, 67, label, 1, 0x00ffffff);
+        }
+    }
+
     const int links = 24, rechts = 336, kaart_w = 280;
 
     /* Klok-kaart */
@@ -11086,11 +11210,12 @@ static void gfx_app_venster(const char *naam)
             "ZOEK = SPOTLIGHT - MONITOR = STOPPEN",
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "STUDIO: ZET, ALS, VRAAG, ZOLANG, DRAAI",
+            "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
             "AANDEEL/KOST: DIVIDEND EN MAANDKOSTEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
-        for (int i = 0; i < 21; i++)
+        for (int i = 0; i < 22; i++)
             gfx_tekst_links(tx, ty - 6 + i * 12, regels[i], 2,
                             GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
@@ -11300,6 +11425,10 @@ static void grafisch(void)
         print("Klik STUDIO om een programma regel voor\n");
         print("regel te zien, met zet/herhaal/als/zolang\n");
         print("in kleur per soort regel.\n");
+        print("Linksboven staan je snelkoppelingen:\n");
+        print("klik er een aan en je eigen programma\n");
+        print("draait meteen. Vastzetten kan in tekst\n");
+        print("met 'vast ochtend' (maximaal 4).\n");
         print("Klik MIJN APPS voor je eigen programma's\n");
         print("als kaarten, of WINKEL in de menubalk om\n");
         print("te installeren, te draaien en te verwijderen.\n");
@@ -11310,6 +11439,101 @@ static void grafisch(void)
     print(gebruikersnaam);
     print(". Typ 'bureaublad' voor de iMac-look\n");
     print("in tekstmodus, of 'logo' voor het logo.\n");
+}
+
+/* Snelkoppelingen (nieuwe reeks les 1 van 10):
+ * 'vast ochtend' zet een eigen programma linksboven
+ * op het grafische bureaublad, klikken draait het.
+ * 'vast' toont de lijst en 'vast wis ochtend' haalt
+ * er een weg. 'bewaar' zet ze mee op schijf. */
+static void vast_commando(const char *arg)
+{
+    char woord[24];
+    const char *rest = eerste_woord(arg, woord, sizeof(woord));
+    if (!*woord || str_equal_ci(woord, "lijst")) {
+        int zichtbaar = 0;
+        print("Snelkoppelingen op je bureaublad:\n");
+        for (int i = 0; i < aantal_vast; i++) {
+            if (!vast_eigen_bestaat(vast_namen[i]))
+                continue;
+            print("  ");
+            print(vast_namen[i]);
+            print("\n");
+            zichtbaar++;
+        }
+        if (!zichtbaar)
+            print("  nog geen, ");
+        else
+            print("Klik er een aan in 'grafisch', ");
+        print(gebruikersnaam);
+        print(".\n");
+        print("Vastzetten: vast <eigen programma>\n");
+        print("Weghalen: vast wis <naam> (maximaal 4)\n");
+        print("'bewaar' zet ze op schijf.\n");
+        return;
+    }
+    if (str_equal_ci(woord, "wis")) {
+        char naam[24];
+        eerste_woord(rest, naam, sizeof(naam));
+        if (!*naam) {
+            aantal_vast = 0;
+            print("Alle snelkoppelingen weg, ");
+            print(gebruikersnaam);
+            print(". 'bewaar' zet het op schijf.\n");
+            return;
+        }
+        int idx = vast_index(naam);
+        if (idx < 0) {
+            print("'");
+            print(naam);
+            print("' staat niet vast op je bureaublad, ");
+            print(gebruikersnaam);
+            print(".\n");
+            return;
+        }
+        for (int i = idx; i + 1 < aantal_vast; i++)
+            kopieer_tekst(vast_namen[i], vast_namen[i + 1],
+                          sizeof(vast_namen[i]));
+        aantal_vast--;
+        print("Snelkoppeling '");
+        print(naam);
+        print("' weg. 'bewaar' zet het op schijf.\n");
+        return;
+    }
+    if (!vast_eigen_bestaat(woord)) {
+        print("Sorry ");
+        print(gebruikersnaam);
+        print(", eigen programma '");
+        print(woord);
+        print("' ken ik nog niet.\n");
+        print("Maak er eerst een, bijvoorbeeld:\n");
+        print("  maak programma ochtend zeg Hallo; vandaag\n");
+        print("Of installeer er een met 'winkel'.\n");
+        return;
+    }
+    if (vast_index(woord) >= 0) {
+        print("'");
+        print(woord);
+        print("' staat al vast op je bureaublad, ");
+        print(gebruikersnaam);
+        print(".\n");
+        return;
+    }
+    if (aantal_vast >= MAX_VAST) {
+        print("Je bureaublad is vol, ");
+        print(gebruikersnaam);
+        print(": maximaal 4 snelkoppelingen.\n");
+        print("Haal er eerst een weg: vast wis <naam>\n");
+        return;
+    }
+    kopieer_tekst(vast_namen[aantal_vast++], woord,
+                  sizeof(vast_namen[0]));
+    print("'");
+    print(woord);
+    print("' staat nu vast linksboven op je\n");
+    print("bureaublad. Klik het aan in 'grafisch'\n");
+    print("om het meteen te draaien. 'bewaar' zet\n");
+    print("de snelkoppeling op schijf.\n");
 }
 
 /* Programma starten (les 16): 'programma' toont de
@@ -11368,6 +11592,11 @@ static void programma_lijst(void)
     print("Vragen: vraag naam Hoe heet je?; zeg Hallo $naam\n");
     print("Doorgaan: zet score = 0; zolang $score < 3\n");
     print("zet score = $score + 1 (maximaal 10 keer).\n");
+    print("Snelkoppeling op je bureaublad: 'vast\n");
+    print("ochtend' zet je eigen programma linksboven\n");
+    print("in 'grafisch'; klikken draait het meteen.\n");
+    print("'vast' toont ze, 'vast wis ochtend' haalt\n");
+    print("er een weg en 'bewaar' zet ze op schijf.\n");
 }
 
 static void programma_start(const char *arg)
@@ -20291,6 +20520,9 @@ static int opslag_bewaar(void)
     opslag_regel("kleur", kleur_naam);
     opslag_regel("achtergrond",
                  achtergrond_namen[achtergrond_thema]);
+    /* Les 1 van 10: snelkoppelingen mee op schijf */
+    for (int i = 0; i < aantal_vast; i++)
+        opslag_regel("vast", vast_namen[i]);
     opslag_vlag_regel("muziek", wil_muziek, "");
     opslag_vlag_regel("grapjes", wil_grapjes, "");
     opslag_vlag_regel("stem", vrouwenstem, "");
@@ -21079,6 +21311,14 @@ static int opslag_laden(void)
                 !snel_is_ingebouwd(naam) &&
                 snel_doel_ok(waarde + j + 1))
                 snel_zet(naam, waarde + j + 1);
+        } else if (opslag_begint(regel, "vast") && *waarde &&
+                   aantal_vast < MAX_VAST &&
+                   vast_index(waarde) < 0) {
+            /* Snelkoppeling teruglezen; het programma
+             * zelf komt als bestand= verderop, dus hier
+             * nog niet controleren of het bestaat. */
+            kopieer_tekst(vast_namen[aantal_vast++], waarde,
+                          sizeof(vast_namen[0]));
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -21235,6 +21475,12 @@ static void bewaar(void)
         print(aantal_kosten == 1 ? " maandkost"
                                  : " maandkosten");
     }
+    if (aantal_vast > 0) {
+        print(", ");
+        print_number(aantal_vast);
+        print(aantal_vast == 1 ? " snelkoppeling"
+                               : " snelkoppelingen");
+    }
     if (routine_gedaan) {
         print(", je routine (");
         print_number(routine_klaar_aantal());
@@ -21274,6 +21520,7 @@ static void voer_commando_uit(const char *cmd)
         print("  winkel - programma's installeren en draaien\n");
         print("  bibliotheek/mijnapps - je programma's als kaarten\n");
         print("  studio - programma regel voor regel, STUDIO-knop\n");
+        print("  vast ochtend - snelkoppeling op bureaublad\n");
         print("  groot reken - programma groot starten\n");
         print("  centrum - Bedieningspaneel, of klik klok\n");
         print("  achtergrond metal - oceaan/zonsondergang/bos\n");
@@ -21551,6 +21798,9 @@ static void voer_commando_uit(const char *cmd)
             grafisch();
             gfx_studio = 0;
         }
+    } else if (str_equal_ci(woord, "vast") ||
+               str_equal_ci(woord, "snelkoppeling")) {
+        vast_commando(arg);
     } else if (str_equal_ci(woord, "zet")) {
         zet_commando(arg);
     } else if (str_equal_ci(woord, "variabelen")) {
