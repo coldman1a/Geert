@@ -38,7 +38,7 @@
  *             studio, zet, variabelen, herhaal,
  *             groot, venster, centrum,
  *             bedieningspaneel, achtergrond,
- *             als, anders
+ *             als, anders, vraag
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -555,7 +555,7 @@ static const char *const commando_namen[] = {
     "studio", "zet", "variabelen", "herhaal",
     "groot", "venster", "centrum",
     "bedieningspaneel", "achtergrond", "als",
-    "anders", 0
+    "anders", "vraag", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -7378,7 +7378,8 @@ static void gfx_chat_vraag_stel(const char *vraag)
                gfx_bevat_ci(vraag, "als") ||
                gfx_bevat_ci(vraag, "keuze") ||
                gfx_bevat_ci(vraag, "rekenen") ||
-               gfx_bevat_ci(vraag, "groter")) {
+               gfx_bevat_ci(vraag, "groter") ||
+               gfx_bevat_ci(vraag, "vraag")) {
         n = voeg_toe(a, n, "Klik STUDIO in de "
                            "menubalk: daar zie je je "
                            "programma regel voor regel. "
@@ -7388,7 +7389,8 @@ static void gfx_chat_vraag_stel(const char *vraag)
                            "als $1 = ja zeg Goed; "
                            "anders zeg Jammer. Rekenen "
                            "kan ook: zet score = 5 + 3 "
-                           "en als $score > 5 zeg Goed. In "
+                           "en als $score > 5 zeg Goed. Vragen "
+                           "kan ook: vraag naam Hoe heet je? In "
                            "tekst kan het ook: studio.");
     } else if (gfx_bevat_ci(vraag, "bibliotheek") ||
                gfx_bevat_ci(vraag, "mijn apps") ||
@@ -9429,7 +9431,7 @@ static void gfx_bureaublad_teken(void)
                           56, 1, 0x001c5c2e);
         } else {
             gfx_tekst(320, 104,
-                      "VARIABELEN, HERHAAL, ALS EN REKENEN",
+                      "VARIABELEN, HERHAAL, ALS, REKENEN EN VRAAG",
                       1, GFX_ZACHT);
         }
         /* Links: je programma's als pillen */
@@ -9517,7 +9519,7 @@ static void gfx_bureaublad_teken(void)
         gfx_rond_vlak(398, 330, 162, 36, 12, GFX_ACCENT);
         gfx_tekst(479, 344, "VOORBEELD", 1, 0x00ffffff);
         gfx_tekst(320, 396,
-                  "ZET SCORE = 5 + 3 - ALS $SCORE > 5 ZEG GOED",
+                  "VRAAG NAAM HOE HEET JE? - ZEG HALLO $NAAM",
                   1, GFX_ZACHT);
         return;
     }
@@ -19355,6 +19357,64 @@ static void anders_commando(const char *arg)
     if (doen)
         voer_commando_uit(uitgebreid);
 }
+
+/* --- Programma's vragen iets (les 8 van 10) ---
+ * Een programma kan nu iets vragen en met het
+ * antwoord verder werken, zoals echte programma's:
+ *   maak programma groet2 vraag naam Hoe heet je?;
+ *                         zeg Hallo $naam
+ *   draai groet2  -> Alissa vraagt, jij typt, en
+ *                    $naam is je antwoord.
+ * Los in tekst kan het ook. Antwoord maximaal 32
+ * tekens, geen | of ; erin. */
+static void vraag_commando(const char *arg)
+{
+    char naam[24];
+    const char *rest = arg ? eerste_woord(arg, naam,
+                                          sizeof(naam))
+                           : "";
+    while (*rest == ' ')
+        rest++;
+    if (!eigen_naam_ok(naam) || !*rest ||
+        str_len(rest) > 48) {
+        print("Zo vraagt een programma iets:\n");
+        print("vraag naam Hoe heet je?\n");
+        print("Daarna: zeg Hallo $naam\n");
+        print("In een programma: maak programma groet2\n");
+        print("vraag naam Hoe heet je?; zeg Hallo $naam\n");
+        return;
+    }
+    char uitgebreid[64];
+    variabele_uitbreiden(rest, uitgebreid,
+                         sizeof(uitgebreid));
+    print(uitgebreid);
+    print("\n> ");
+    char antwoord[33];
+    lees_regel(antwoord, sizeof(antwoord));
+    if (!*antwoord) {
+        print("Geen antwoord, dus niks onthouden, ");
+        print(gebruikersnaam);
+        print(".\n");
+        return;
+    }
+    for (int i = 0; antwoord[i]; i++)
+        if (antwoord[i] == '|' || antwoord[i] == ';') {
+            print("Een | of ; mag niet in een antwoord, ");
+            print(gebruikersnaam);
+            print(".\n");
+            return;
+        }
+    char samen[64];
+    int n = 0;
+    while (naam[n] && n < 20) { samen[n] = naam[n]; n++; }
+    const char *midden = " = ";
+    for (int i = 0; midden[i] && n < 63; i++)
+        samen[n++] = midden[i];
+    for (int i = 0; antwoord[i] && n < 63; i++)
+        samen[n++] = antwoord[i];
+    samen[n] = '\0';
+    zet_commando(samen);
+}
 static void eigen_programma_maak(const char *arg)
 {
     char naam[24];
@@ -21077,6 +21137,7 @@ static void voer_commando_uit(const char *cmd)
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
         print("  als $1 = ja zeg Goed; anders zeg Jammer\n");
         print("  zet score = 5 + 3, als $score > 5 zeg Goed\n");
+        print("  vraag naam Hoe heet je? - antwoord in $naam\n");
         print("  installeer ochtend, verwijder ochtend\n");
         print("  maak programma ochtend zeg Hallo; vandaag\n");
         print("  draai ochtend - eigen programma, eigenprogrammas\n");
@@ -21353,6 +21414,8 @@ static void voer_commando_uit(const char *cmd)
         als_commando(arg);
     } else if (str_equal_ci(woord, "anders")) {
         anders_commando(arg);
+    } else if (str_equal_ci(woord, "vraag")) {
+        vraag_commando(arg);
     } else if (str_equal_ci(woord, "groot") ||
                str_equal_ci(woord, "venster")) {
         const char *app = *arg ? gfx_programma_zoek(arg) : 0;

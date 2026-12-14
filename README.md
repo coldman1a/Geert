@@ -1237,6 +1237,25 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   programma's zelf zijn nog steeds ingebouwd of
   reeksen commando's die Alissa uitvoert, geen
   losse machinecode
+- [x] Programma's leren iets vragen (nieuwe reeks
+  les 8 van 10): een eigen programma kan nu iets
+  vragen en met het antwoord verder werken, zoals
+  echte programma's. `maak programma groet2 vraag
+  naam Hoe heet je?; zeg Hallo $naam` en daarna
+  `draai groet2`: Alissa stelt de vraag, jij typt
+  het antwoord en $naam is dat antwoord. Los in
+  tekst kan het ook (`vraag naam Hoe heet je?`).
+  Leeg antwoord onthoudt niks, een | of ; in het
+  antwoord weigert ze netjes. Alissa Studio toont
+  het groter: VARIABELEN, HERHAAL, ALS, REKENEN EN
+  VRAAG in de kop en VRAAG NAAM HOE HEET JE? - ZEG
+  HALLO $NAAM onderaan, met het echte
+  Coldmania-logo. `help`, Tab-aanvulling en
+  Alissa-chat kennen vraag en `bewaar` zet het
+  programma op schijf. Eerlijk: de programma's
+  zelf zijn nog steeds ingebouwd of reeksen
+  commando's die Alissa uitvoert, geen losse
+  machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
