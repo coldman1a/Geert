@@ -25,6 +25,7 @@
  *             week, weekoverzicht, water, drink, slaap,
  *             bloeddruk, druk, routine, plant, planten,
  *             sport, roei, aquarium, aqua,
+ *             herinnering, herinneringen,
  *             wis, hallo, grap
  */
 
@@ -2494,6 +2495,341 @@ static void aquarium(const char *arg)
     print("op schijf.\n");
 }
 
+/* --- Herinneringen met datum (nieuwe reeks, les 8 van 20) ---
+ * 'herinnering morgen planten water' of
+ * 'herinnering 20-12-2026 tandarts' zet iets klaar op
+ * een datum. 'herinnering' (of 'herinneringen') toont de
+ * lijst op datum gesorteerd, met vandaag, morgen, over
+ * zoveel dagen of te laat erbij. 'herinnering klaar 1'
+ * haalt nummer 1 weg als het gedaan is, 'herinnering
+ * wis 1' wist er een en 'herinnering wis' wist alles.
+ * Dag- en weekoverzicht tonen ze mee en 'bewaar' zet ze
+ * op schijf, zodat ze na herstart blijven staan. */
+#define MAX_HERINNERINGEN 12
+static char herinnering_datums[MAX_HERINNERINGEN][12];
+static char herinnering_teksten[MAX_HERINNERINGEN][41];
+static int aantal_herinneringen = 0;
+
+static int herinnering_schrikkeljaar(int jaar)
+{
+    return (jaar % 4 == 0 && jaar % 100 != 0) ||
+           jaar % 400 == 0;
+}
+
+static int herinnering_dagen_in_maand(int jaar, int maand)
+{
+    static const int dagen[] = {
+        31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+    };
+    if (maand == 2 && herinnering_schrikkeljaar(jaar))
+        return 29;
+    return dagen[maand - 1];
+}
+
+static int herinnering_datum_geldig(int dag, int maand, int jaar)
+{
+    return jaar >= 2000 && jaar <= 2100 &&
+           maand >= 1 && maand <= 12 &&
+           dag >= 1 &&
+           dag <= herinnering_dagen_in_maand(jaar, maand);
+}
+
+static void herinnering_zet_datum(char *uit, int dag,
+                                  int maand, int jaar)
+{
+    uit[0] = (char)('0' + dag / 10);
+    uit[1] = (char)('0' + dag % 10);
+    uit[2] = '-';
+    uit[3] = (char)('0' + maand / 10);
+    uit[4] = (char)('0' + maand % 10);
+    uit[5] = '-';
+    uit[6] = (char)('0' + (jaar / 1000) % 10);
+    uit[7] = (char)('0' + (jaar / 100) % 10);
+    uit[8] = (char)('0' + (jaar / 10) % 10);
+    uit[9] = (char)('0' + jaar % 10);
+    uit[10] = '\0';
+}
+
+/* Lees vandaag, morgen, overmorgen of een datum zoals
+ * 20-12-2026 (20/12/2026 mag ook) en maak er altijd
+ * dd-mm-jjjj van. Geeft 1 als de datum echt bestaat. */
+static int herinnering_parse_datumwoord(const char *woord,
+                                        char *datum_uit)
+{
+    int extra = -1;
+    if (str_equal_ci(woord, "vandaag"))
+        extra = 0;
+    else if (str_equal_ci(woord, "morgen"))
+        extra = 1;
+    else if (str_equal_ci(woord, "overmorgen"))
+        extra = 2;
+    if (extra >= 0) {
+        char vandaag[12];
+        vandaag_datum(vandaag);
+        if (!datum_sleutel(vandaag))
+            return 0;
+        int dag = (vandaag[0] - '0') * 10 + (vandaag[1] - '0');
+        int maand = (vandaag[3] - '0') * 10 +
+                    (vandaag[4] - '0');
+        int jaar = (vandaag[6] - '0') * 1000 +
+                   (vandaag[7] - '0') * 100 +
+                   (vandaag[8] - '0') * 10 +
+                   (vandaag[9] - '0');
+        while (extra-- > 0) {
+            dag++;
+            if (dag > herinnering_dagen_in_maand(jaar, maand)) {
+                dag = 1;
+                maand++;
+                if (maand > 12) {
+                    maand = 1;
+                    jaar++;
+                }
+            }
+        }
+        if (!herinnering_datum_geldig(dag, maand, jaar))
+            return 0;
+        herinnering_zet_datum(datum_uit, dag, maand, jaar);
+        return 1;
+    }
+
+    int i = 0, dag = 0, maand = 0, jaar = 0, cijfers = 0;
+    while (woord[i] >= '0' && woord[i] <= '9' && cijfers < 2) {
+        dag = dag * 10 + (woord[i++] - '0');
+        cijfers++;
+    }
+    if (!cijfers || (woord[i] != '-' && woord[i] != '/'))
+        return 0;
+    i++;
+    cijfers = 0;
+    while (woord[i] >= '0' && woord[i] <= '9' && cijfers < 2) {
+        maand = maand * 10 + (woord[i++] - '0');
+        cijfers++;
+    }
+    if (!cijfers || (woord[i] != '-' && woord[i] != '/'))
+        return 0;
+    i++;
+    cijfers = 0;
+    while (woord[i] >= '0' && woord[i] <= '9' && cijfers < 4) {
+        jaar = jaar * 10 + (woord[i++] - '0');
+        cijfers++;
+    }
+    if (cijfers != 4 || woord[i] ||
+        !herinnering_datum_geldig(dag, maand, jaar))
+        return 0;
+    herinnering_zet_datum(datum_uit, dag, maand, jaar);
+    return 1;
+}
+
+/* Dagen tot herinnering i: negatief is te laat. */
+static int herinnering_dagen_tot(int i)
+{
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    if (!datum_sleutel(vandaag))
+        return 9999;
+    return planten_dagnummer(herinnering_datums[i]) -
+           planten_dagnummer(vandaag);
+}
+
+static int herinnering_te_doen_aantal(void)
+{
+    int aantal = 0;
+    for (int i = 0; i < aantal_herinneringen; i++)
+        if (herinnering_dagen_tot(i) <= 0)
+            aantal++;
+    return aantal;
+}
+
+/* Te laat, vandaag en de komende 6 dagen: samen de
+ * eerstvolgende 7 kalenderdagen. */
+static int herinnering_week_aantal(void)
+{
+    int aantal = 0;
+    for (int i = 0; i < aantal_herinneringen; i++)
+        if (herinnering_dagen_tot(i) <= 6)
+            aantal++;
+    return aantal;
+}
+
+static void herinnering_print_status(int verschil)
+{
+    if (verschil < -1) {
+        print_number(-verschil);
+        print(" dagen te laat");
+    } else if (verschil == -1) {
+        print("1 dag te laat");
+    } else if (verschil == 0) {
+        print("vandaag");
+    } else if (verschil == 1) {
+        print("morgen");
+    } else {
+        print("over ");
+        print_number(verschil);
+        print(" dagen");
+    }
+}
+
+static void herinnering_lijst(void)
+{
+    if (!aantal_herinneringen) {
+        print("Nog geen herinneringen, ");
+        print(gebruikersnaam);
+        print(".\nZet er een klaar met: herinnering morgen "
+              "planten water\n");
+        print("Of met datum: herinnering 20-12-2026 "
+              "tandarts\n");
+        return;
+    }
+    print("Je herinneringen:\n");
+    for (int i = 0; i < aantal_herinneringen; i++) {
+        print("  ");
+        print_number(i + 1);
+        print(". ");
+        print(herinnering_datums[i]);
+        print(" (");
+        herinnering_print_status(herinnering_dagen_tot(i));
+        print(") ");
+        print(herinnering_teksten[i]);
+        put_char('\n');
+    }
+    int te_doen = herinnering_te_doen_aantal();
+    if (te_doen > 0) {
+        print_number(te_doen);
+        print(te_doen == 1 ?
+              " herinnering is voor vandaag of te laat.\n" :
+              " herinneringen zijn voor vandaag of te laat.\n");
+    }
+    print("Klaar? herinnering klaar <nummer>\n");
+    print("Nieuw: herinnering morgen <tekst>\n");
+}
+
+static void herinnering_verwijder(int index)
+{
+    for (int i = index + 1; i < aantal_herinneringen; i++) {
+        kopieer_tekst(herinnering_datums[i - 1],
+                      herinnering_datums[i],
+                      sizeof(herinnering_datums[0]));
+        kopieer_tekst(herinnering_teksten[i - 1],
+                      herinnering_teksten[i],
+                      sizeof(herinnering_teksten[0]));
+    }
+    aantal_herinneringen--;
+}
+
+static int herinnering_nummer(const char *arg, int *nummer)
+{
+    const char *p = arg;
+    if (!arg || !lees_getal(&p, nummer))
+        return 0;
+    while (*p == ' ')
+        p++;
+    return !*p && *nummer >= 1 &&
+           *nummer <= aantal_herinneringen;
+}
+
+static void herinnering(const char *arg)
+{
+    if (!arg || !*arg) {
+        herinnering_lijst();
+        return;
+    }
+    char woord[24];
+    int i = 0;
+    while (arg[i] && arg[i] != ' ' && i < 23) {
+        woord[i] = arg[i];
+        i++;
+    }
+    woord[i] = '\0';
+    const char *rest = arg + i;
+    while (*rest == ' ')
+        rest++;
+
+    if (str_equal_ci(woord, "wis")) {
+        if (!*rest) {
+            aantal_herinneringen = 0;
+            print("Alle herinneringen gewist.\n");
+            return;
+        }
+        int nummer;
+        if (!herinnering_nummer(rest, &nummer)) {
+            print("Welke herinnering wis ik? "
+                  "Bijvoorbeeld: herinnering wis 1\n");
+            print("Typ 'herinneringen' om de nummers "
+                  "te zien.\n");
+            return;
+        }
+        print("Herinnering gewist: ");
+        print(herinnering_teksten[nummer - 1]);
+        print(" (");
+        print(herinnering_datums[nummer - 1]);
+        print(").\n");
+        herinnering_verwijder(nummer - 1);
+        return;
+    }
+    if (str_equal_ci(woord, "klaar")) {
+        int nummer;
+        if (!herinnering_nummer(rest, &nummer)) {
+            print("Welke herinnering is klaar? "
+                  "Bijvoorbeeld: herinnering klaar 1\n");
+            print("Typ 'herinneringen' om de nummers "
+                  "te zien.\n");
+            return;
+        }
+        print("Knap, ");
+        print(gebruikersnaam);
+        print("! Klaar: ");
+        print(herinnering_teksten[nummer - 1]);
+        print(" (");
+        print(herinnering_datums[nummer - 1]);
+        print(").\n");
+        herinnering_verwijder(nummer - 1);
+        return;
+    }
+
+    char datum[12];
+    if (!herinnering_parse_datumwoord(woord, datum) || !*rest) {
+        print("Zo zet je een herinnering klaar:\n");
+        print("herinnering morgen planten water\n");
+        print("herinnering 20-12-2026 tandarts\n");
+        print("Typ 'herinneringen' voor de lijst.\n");
+        return;
+    }
+    if (aantal_herinneringen >= MAX_HERINNERINGEN) {
+        print("Je herinneringenlijst is vol (");
+        print_number(MAX_HERINNERINGEN);
+        print("). Maak er eerst een klaar met:\n");
+        print("herinnering klaar <nummer>\n");
+        return;
+    }
+    int sleutel = datum_sleutel(datum);
+    int plek = aantal_herinneringen;
+    while (plek > 0 &&
+           datum_sleutel(herinnering_datums[plek - 1]) > sleutel) {
+        kopieer_tekst(herinnering_datums[plek],
+                      herinnering_datums[plek - 1],
+                      sizeof(herinnering_datums[0]));
+        kopieer_tekst(herinnering_teksten[plek],
+                      herinnering_teksten[plek - 1],
+                      sizeof(herinnering_teksten[0]));
+        plek--;
+    }
+    kopieer_tekst(herinnering_datums[plek], datum,
+                  sizeof(herinnering_datums[0]));
+    kopieer_tekst(herinnering_teksten[plek], rest,
+                  sizeof(herinnering_teksten[0]));
+    aantal_herinneringen++;
+    print("Herinnering gezet, ");
+    print(gebruikersnaam);
+    print(": ");
+    print(herinnering_datums[plek]);
+    print(" (");
+    herinnering_print_status(herinnering_dagen_tot(plek));
+    print(") ");
+    print(herinnering_teksten[plek]);
+    print(".\nTyp 'herinneringen' voor de lijst, 'bewaar' zet\n");
+    print("ze op schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -3221,6 +3557,28 @@ static void dagoverzicht(void)
         print("nog geen meting (aquarium 23,1)");
     }
     put_char('\n');
+    print("  Herinneringen: ");
+    if (aantal_herinneringen > 0) {
+        int te_doen = herinnering_te_doen_aantal();
+        if (te_doen > 0) {
+            print_number(te_doen);
+            print(te_doen == 1 ?
+                  " voor vandaag of te laat, eerst: " :
+                  " voor vandaag of te laat, eerst: ");
+        } else {
+            print("eerst ");
+            herinnering_print_status(
+                herinnering_dagen_tot(0));
+            print(": ");
+        }
+        print(herinnering_teksten[0]);
+        print(" (");
+        print(herinnering_datums[0]);
+        print(")");
+    } else {
+        print("geen (herinnering morgen <tekst>)");
+    }
+    put_char('\n');
     int open_taken = 0, eerste_taak = -1;
     for (int i = 0; i < aantal_taken; i++)
         if (!taken_klaar[i]) {
@@ -3475,6 +3833,18 @@ static void weekoverzicht(void)
         print_number(aqua_n);
         print(aqua_n == 1 ? " meting, richtlijn rond 23,0).\n"
                           : " metingen, richtlijn rond 23,0).\n");
+    }
+    int herinneringen_week = herinnering_week_aantal();
+    if (herinneringen_week > 0) {
+        print("Herinneringen tot en met komende week: ");
+        print_number(herinneringen_week);
+        print(", eerst: ");
+        print(herinnering_teksten[0]);
+        print(" (");
+        print(herinnering_datums[0]);
+        print(", ");
+        herinnering_print_status(herinnering_dagen_tot(0));
+        print(").\n");
     }
     print("Typ 'vandaag' voor het dagoverzicht.\n");
 }
@@ -4796,6 +5166,39 @@ static void gfx_chat_vraag_stel(const char *vraag)
         n = voeg_toe(a, n, ", ");
         n = voeg_toe(a, n, gebruikersnaam);
         n = voeg_toe(a, n, ".");
+    } else if (gfx_bevat_ci(vraag, "herinnering")) {
+        if (!aantal_herinneringen) {
+            n = voeg_toe(a, n, "Ge hebt geen herinneringen. "
+                               "Typ in tekst: herinnering "
+                               "morgen planten water.");
+        } else {
+            int te_doen = herinnering_te_doen_aantal();
+            if (te_doen > 0) {
+                n = voeg_getal_toe(a, n, te_doen);
+                n = voeg_toe(a, n, te_doen == 1 ?
+                    " herinnering voor vandaag of te laat. "
+                    "Eerst: " :
+                    " herinneringen voor vandaag of te laat. "
+                    "Eerst: ");
+            } else {
+                n = voeg_toe(a, n,
+                             "Eerstvolgende herinnering: ");
+            }
+            n = voeg_toe(a, n, herinnering_teksten[0]);
+            n = voeg_toe(a, n, " op ");
+            n = voeg_toe(a, n, herinnering_datums[0]);
+            if (te_doen == 0) {
+                int verschil = herinnering_dagen_tot(0);
+                if (verschil == 1) {
+                    n = voeg_toe(a, n, " (morgen)");
+                } else {
+                    n = voeg_toe(a, n, " (over ");
+                    n = voeg_getal_toe(a, n, verschil);
+                    n = voeg_toe(a, n, " dagen)");
+                }
+            }
+            n = voeg_toe(a, n, ".");
+        }
     } else if (gfx_bevat_ci(vraag, "datum") ||
                gfx_bevat_ci(vraag, "vandaag")) {
         n = voeg_toe(a, n, "Vandaag is het ");
@@ -5097,8 +5500,8 @@ static void gfx_chat_vraag_stel(const char *vraag)
         n = voeg_toe(a, n, "!");
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
-        n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
-                           "vandaag, week, water, slaap, routine, planten, sport, taken, agenda, gewicht, calorieen of een grap.");
+        n = voeg_toe(a, n, "Vraag mij naar tijd, "
+                           "herinneringen, vandaag, week, water, slaap, routine, planten, sport, taken, agenda, gewicht, calorieen of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -6842,7 +7245,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "SLAAP/BLOEDDRUK/ROUTINE/PLANTEN/SPORT/AQUA: TEKST",
+            "TRACKERS + HERINNERING: VIA TEKST",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -14733,6 +15136,20 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("aquarium", waarde);
     }
+    /* Nieuwe reeks les 8: ook de herinneringen mee op
+     * schijf, als datum|tekst, bijvoorbeeld
+     * herinnering=15-12-2026|planten water. */
+    for (int i = 0; i < aantal_herinneringen; i++) {
+        char waarde[56];
+        int n = 0;
+        for (int j = 0; herinnering_datums[i][j] && n < 54; j++)
+            waarde[n++] = herinnering_datums[i][j];
+        waarde[n++] = '|';
+        for (int j = 0; herinnering_teksten[i][j] && n < 54; j++)
+            waarde[n++] = herinnering_teksten[i][j];
+        waarde[n] = '\0';
+        opslag_regel("herinnering", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -14837,6 +15254,7 @@ static int opslag_laden(void)
     aantal_plantendagen = 0;        /* nieuwe reeks les 5 */
     aantal_sport = 0;               /* nieuwe reeks les 6 */
     aantal_aquarium = 0;            /* nieuwe reeks les 7 */
+    aantal_herinneringen = 0;       /* nieuwe reeks les 8 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -15070,6 +15488,30 @@ static int opslag_laden(void)
                               sizeof(aquarium_datums[0]));
                 aantal_aquarium++;
             }
+        } else if (opslag_begint(regel, "herinnering") &&
+                   aantal_herinneringen < MAX_HERINNERINGEN) {
+            /* datum|tekst, datum altijd dd-mm-jjjj */
+            char datum[12];
+            int j = 0;
+            while (waarde[j] && waarde[j] != '|' && j < 11) {
+                datum[j] = waarde[j];
+                j++;
+            }
+            datum[j] = '\0';
+            char gecontroleerd[12];
+            if (waarde[j] == '|' && waarde[j + 1] &&
+                herinnering_parse_datumwoord(datum,
+                                             gecontroleerd)) {
+                kopieer_tekst(
+                    herinnering_datums[aantal_herinneringen],
+                    gecontroleerd,
+                    sizeof(herinnering_datums[0]));
+                kopieer_tekst(
+                    herinnering_teksten[aantal_herinneringen],
+                    waarde + j + 1,
+                    sizeof(herinnering_teksten[0]));
+                aantal_herinneringen++;
+            }
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -15196,6 +15638,12 @@ static void bewaar(void)
         print(aantal_aquarium == 1 ? " aquariummeting"
                                    : " aquariummetingen");
     }
+    if (aantal_herinneringen > 0) {
+        print(", ");
+        print_number(aantal_herinneringen);
+        print(aantal_herinneringen == 1 ? " herinnering"
+                                        : " herinneringen");
+    }
     if (routine_gedaan) {
         print(", je routine (");
         print_number(routine_klaar_aantal());
@@ -15240,6 +15688,8 @@ static void voer_commando_uit(const char *cmd)
         print("  plant water - planten gegeven, planten - lijst\n");
         print("  sport 20 roeien - noteer, sport - lijst+weekdoel\n");
         print("  aquarium 23,1 - noteer, aquarium - lijst\n");
+        print("  herinnering morgen <tekst> - zet klaar\n");
+        print("  herinneringen - lijst, herinnering klaar 1\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -15337,6 +15787,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "aquarium") ||
                str_equal_ci(woord, "aqua")) {
         aquarium(arg);
+    } else if (str_equal_ci(woord, "herinnering") ||
+               str_equal_ci(woord, "herinneringen")) {
+        herinnering(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();

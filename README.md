@@ -243,8 +243,8 @@ Na de setup begroet Alissa je:
   Alissa antwoordt meteen in het venster. Ze kent
   tijd, datum, taken, agenda, boodschappen, je
   notitie, gewicht, calorieen, water, slaap,
-  bloeddruk, routine, planten, sport, aquarium
-  en grapjes;
+  bloeddruk, routine, planten, sport, aquarium,
+  herinneringen en grapjes;
   wat ze
   nog niet kent, zegt
   ze eerlijk.
@@ -356,17 +356,33 @@ Na de setup begroet Alissa je:
   `aquarium wis` wist alles. In de Alissa-chat kent
   ze ook "aquarium", en het dag- en weekoverzicht
   tonen het mee.
+- `herinnering morgen planten water` — een herinnering
+  klaarzetten voor morgen. `vandaag` en `overmorgen`
+  kunnen ook, of een echte datum:
+  `herinnering 20-12-2026 tandarts` (`20/12/2026` mag
+  ook). De lijst blijft op datum gesorteerd, tot
+  12 herinneringen. Een datum die niet bestaat, zoals
+  32-12-2026, weigert Alissa netjes.
+- `herinnering` (of `herinneringen`) — je lijst met
+  nummer, datum en erbij of het vandaag, morgen, over
+  zoveel dagen of te laat is. `herinnering klaar 1`
+  haalt nummer 1 weg als het gedaan is,
+  `herinnering wis 1` wist er een en
+  `herinnering wis` wist alles. In de Alissa-chat kent
+  ze ook "herinneringen", en het dag- en weekoverzicht
+  tonen ze mee.
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
   slaap, bloeddruk, routine, planten, sport,
-  aquarium, taken,
+  aquarium, herinneringen, taken,
   agenda, boodschappen en je notitie.
 - `week` (of `weekoverzicht`) — de laatste 7 dagen
   naast elkaar: calorieen per dag met balkje, gewicht,
   slaap, bloeddruk, sport en aquarium als er die
   dag iets
-  genoteerd was, gemiddelden en gewichtsverschil
-  over de week.
+  genoteerd was, gemiddelden, gewichtsverschil
+  over de week en je herinneringen tot en met
+  komende week.
   In de Alissa-chat kent ze ook "week".
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
@@ -696,8 +712,8 @@ Na de setup begroet Alissa je:
   boodschappen, mappen, bestanden, je gewichten,
   je calorieen, je waterdagen, je slaapdagen, je
   bloeddrukmetingen, je routine van vandaag, je
-  plantendagen, je sport, je aquariummetingen en
-  je tekening uit de
+  plantendagen, je sport, je aquariummetingen, je
+  herinneringen en je tekening uit de
   Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
@@ -840,6 +856,13 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   tegen de richtlijn van rond 23,0 graden, dag- en
   weekoverzicht tonen het mee en `bewaar` zet het
   op schijf
+- [x] Herinneringen met datum (nieuwe reeks les 8 van 20):
+  `herinnering morgen planten water` of met echte
+  datum (`herinnering 20-12-2026 tandarts`),
+  `herinneringen` toont de gesorteerde lijst met
+  vandaag/morgen/te laat, `herinnering klaar 1`
+  haalt er een weg, dag- en weekoverzicht tonen
+  ze mee en `bewaar` zet ze op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
