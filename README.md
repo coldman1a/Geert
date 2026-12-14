@@ -18,7 +18,7 @@ met een AZERTY-toetsenbord (België).
 ## Wat zit erin?
 
 - `boot/boot.asm` — bootloader: laadt Coldcore van schijf
-  (max. 128 KiB), schakelt naar 32-bit protected mode en
+  (max. 192 KiB), schakelt naar 32-bit protected mode en
   springt naar Coldcore.
 - `kernel/kernel.c` — Coldcore, de kernel in C:
   VGA-tekstscherm, het grote Hallo-opstartscherm, toetsenbord-invoer (AZERTY België) en de
@@ -204,9 +204,10 @@ Na de setup begroet Alissa je:
   controleren en daarna alles versleuteld versturen,
   met hashes als bewaking tegen veranderingen onderweg.
   Sinds les 11 kan de handshake echt over TCP
-  (`veilig coldmania.be`); eerlijk: het
-  X.509-certificaat van de site lezen en controleren
-  kan nog niet. Echte versleuteling met
+  (`veilig coldmania.be`) en sinds les 12 kan hij een
+  X.509-certificaat lezen (`certificaat lees`); eerlijk:
+  de handtekening en vertrouwensketen controleren kan
+  nog niet. Echte versleuteling met
   ChaCha20 kan hij sinds les 7 wel, bewaking tegen
   knoeien met Poly1305 sinds les 8, de echte
   sleutelafspraak X25519 plus een nagespeelde
@@ -266,8 +267,23 @@ Na de setup begroet Alissa je:
   kan nog niet; handtekeningen tekenen en controleren
   kan sinds les 10 wel met Ed25519 (`handtekening`),
   maar echte certificaten gebruiken meestal ECDSA of
-  RSA en staan in X.509-formaat. Dat lezen is nog een
-  les. De TLS-handshake naspelen kan sinds les 9.
+  RSA en staan in X.509-formaat. Dat lezen kan sinds
+  les 12 met `certificaat lees`. De TLS-handshake
+  naspelen kan sinds les 9.
+- `certificaat lees` (of `certificaat x509`) — internet
+  les 12: een echt X.509-certificaat lezen. Het
+  certificaat is ASN.1/DER: dozen in dozen, elk met een
+  soort (tag), een lengte en inhoud. Alissa leest een
+  ingebouwd oefencertificaat voor coldmania.be (514
+  bytes, EC P-256-sleutel, getekend door de oefen-CA
+  'Alissa Oefen-CA') en toont naam, extra DNS-namen
+  (subjectAltName), uitgever, geldigheid, serienummer,
+  handtekening-algoritme (ECDSA met SHA-256), openbare
+  sleutel en SHA-256-vingerafdruk. Kapotte of afgeknotte
+  data wordt geweigerd (zelftest). Eerlijk: alleen lezen
+  bewijst niks; de ECDSA/RSA-handtekening controleren
+  en de vertrouwensketen tot een vertrouwde uitgever
+  volgen zijn de volgende lessen.
 - `handshake` (of `x25519`) — internet les 9: echte
   sleutelafspraak met X25519 (Curve25519, modulo
   2^255-19, zelftest tegen de testvector uit RFC 7748:
@@ -283,7 +299,7 @@ Na de setup begroet Alissa je:
   `bewaak`. Eerlijk: nog geen echte verbinding met
   coldmania.be; het oefencertificaat wordt nog niet
   echt gecontroleerd (handtekeningen controleren kan
-  sinds les 10 wel, X.509 lezen nog niet) en de
+  sinds les 10 wel, X.509 lezen sinds les 12) en de
   berichten gaan nog niet echt over TCP.
 - `handtekening` (of `ed25519`) — internet les 10:
   echte digitale handtekeningen met Ed25519
@@ -304,8 +320,8 @@ Na de setup begroet Alissa je:
   `e5564300...438e7a100b`) en dat een omgedraaid bit
   in de handtekening geweigerd wordt. Eerlijk: het
   algoritme is echt, maar site-certificaten gebruiken
-  meestal ECDSA of RSA in X.509-formaat; dat lezen is
-  een volgende les. De handshake echt over TCP
+  meestal ECDSA of RSA in X.509-formaat; dat lezen kan
+  sinds les 12 (`certificaat lees`). De handshake echt over TCP
   versturen kan sinds les 11 (`veilig`).
 - `veilig coldmania.be` — internet les 11: de
   TLS-handshake echt over TCP. ClientHello met een
@@ -324,8 +340,9 @@ Na de setup begroet Alissa je:
   hij coldmania.be op poort 443; een pad en poort mag
   ook (`veilig example.com/pad`). Eerlijk: het
   certificaat van de site controleren kan Geert nog
-  niet (X.509 lezen en ECDSA/RSA-handtekening zijn
-  volgende lessen), dus dat de site echt is wie hij
+  niet (ECDSA/RSA-handtekening en vertrouwensketen
+  zijn volgende lessen; X.509 lezen kan sinds les 12),
+  dus dat de site echt is wie hij
   zegt, is nog niet bewezen. Stuurt een echte site
   een certificaat mee, dan stopt Alissa eerlijk in
   plaats van te doen alsof het klopt. Getest in QEMU
@@ -388,7 +405,8 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Internet les 9: X25519 + TLS-handshake naspelen
 - [x] Internet les 10: handtekeningen met Ed25519
 - [x] Internet les 11: TLS-handshake echt over TCP (`veilig`)
-- [ ] Certificaat controleren (X.509 + ECDSA/RSA), zodat coldmania.be echt open kan
+- [x] Internet les 12: X.509-certificaat lezen (`certificaat lees`)
+- [ ] Certificaat controleren (ECDSA/RSA + vertrouwensketen), zodat coldmania.be echt open kan
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

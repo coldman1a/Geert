@@ -15,7 +15,8 @@
  *             browser, open, versleutel, ontsleutel, hash, https,
  *             toevalsgetal, willekeurig, sleutel,
  *             geheim, ongeheim, bewaak, controleer,
- *             knoei, certificaat, handshake, x25519,
+ *             knoei, certificaat, certificaat lees,
+ *             handshake, x25519,
  *             handtekening, ed25519, veilig,
  *             kernel, coldcore,
  *             slot, wachtwoord, instellingen, over mij,
@@ -3684,9 +3685,10 @@ static void https_uitleg(void)
     print("controleren met Ed25519 (typ\n");
     print("'handtekening').\n");
     print("Echte https naar coldmania.be vraagt nog:\n");
-    print("het X.509-certificaat van de site lezen en\n");
-    print("de ECDSA/RSA-handtekening controleren\n");
-    print("(typ 'certificaat'). De handshake over TCP\n");
+    print("de ECDSA/RSA-handtekening controleren en de\n");
+    print("vertrouwensketen volgen. Het X.509-\n");
+    print("certificaat lezen kan sinds les 12: typ\n");
+    print("'certificaat lees'. De handshake over TCP\n");
     print("kan sinds les 11: typ 'veilig coldmania.be'.\n");
 }
 
@@ -4465,10 +4467,11 @@ static void certificaat_uitleg(void)
     print("Eerlijk: Geert kan site-certificaten nog\n");
     print("niet controleren. Handtekeningen tekenen en\n");
     print("controleren kan hij sinds les 10 wel met\n");
-    print("Ed25519: typ 'handtekening'. Maar echte\n");
+    print("Ed25519: typ 'handtekening'. Echte\n");
     print("certificaten gebruiken meestal ECDSA of RSA\n");
-    print("en staan in X.509-formaat; dat lezen moet\n");
-    print("hij nog leren. De TLS-handshake naspelen\n");
+    print("en staan in X.509-formaat; dat lezen kan hij\n");
+    print("sinds les 12: typ 'certificaat lees'. De\n");
+    print("TLS-handshake naspelen\n");
     print("kan hij sinds les 9 (typ 'handshake') en\n");
     print("echt over TCP sinds les 11 (typ\n");
     print("'veilig coldmania.be'); stuurt een echte\n");
@@ -4476,6 +4479,486 @@ static void certificaat_uitleg(void)
     print("eerlijk. Bewaking tegen knoeien kan\n");
     print("ook: typ 'bewaak hallo geert', 'knoei' en\n");
     print("'controleer'.\n");
+}
+
+
+/* --- Internet, les 12: certificaat lezen (X.509) ---
+ * Een echt certificaat is ASN.1 in DER-vorm: dozen in
+ * dozen. Elke doos begint met een soort (tag) en een
+ * lengte, daarna volgt de inhoud. Alissa leest hier een
+ * ingebouwd oefencertificaat voor coldmania.be, gemaakt
+ * met een oefen-CA, en haalt er naam, extra namen,
+ * uitgever, geldigheid, serienummer, algoritmes en de
+ * openbare sleutel uit.
+ * Eerlijk: dit is alleen lezen. De ECDSA/RSA-hand-
+ * tekening controleren en de vertrouwensketen tot een
+ * vertrouwde uitgever volgen kan Geert nog niet; dus is
+ * nog niet bewezen dat een site echt is wie hij zegt. */
+static const u8 oefencertificaat_der[] = {
+    0x30,0x82,0x01,0xfe,0x30,0x82,0x01,0xa3,0xa0,0x03,0x02,0x01,
+    0x02,0x02,0x14,0x2b,0x14,0x5d,0x48,0x90,0xd2,0x5f,0xfd,0xca,
+    0x7f,0xb1,0x67,0x4f,0x9a,0x0e,0xaa,0x62,0x4b,0x28,0xf9,0x30,
+    0x0a,0x06,0x08,0x2a,0x86,0x48,0xce,0x3d,0x04,0x03,0x02,0x30,
+    0x2e,0x31,0x12,0x30,0x10,0x06,0x03,0x55,0x04,0x0a,0x0c,0x09,
+    0x43,0x6f,0x6c,0x64,0x6d,0x61,0x6e,0x69,0x61,0x31,0x18,0x30,
+    0x16,0x06,0x03,0x55,0x04,0x03,0x0c,0x0f,0x41,0x6c,0x69,0x73,
+    0x73,0x61,0x20,0x4f,0x65,0x66,0x65,0x6e,0x2d,0x43,0x41,0x30,
+    0x1e,0x17,0x0d,0x32,0x36,0x31,0x32,0x31,0x34,0x30,0x39,0x31,
+    0x35,0x32,0x32,0x5a,0x17,0x0d,0x32,0x37,0x31,0x32,0x31,0x34,
+    0x30,0x39,0x31,0x35,0x32,0x32,0x5a,0x30,0x2b,0x31,0x12,0x30,
+    0x10,0x06,0x03,0x55,0x04,0x0a,0x0c,0x09,0x43,0x6f,0x6c,0x64,
+    0x6d,0x61,0x6e,0x69,0x61,0x31,0x15,0x30,0x13,0x06,0x03,0x55,
+    0x04,0x03,0x0c,0x0c,0x63,0x6f,0x6c,0x64,0x6d,0x61,0x6e,0x69,
+    0x61,0x2e,0x62,0x65,0x30,0x59,0x30,0x13,0x06,0x07,0x2a,0x86,
+    0x48,0xce,0x3d,0x02,0x01,0x06,0x08,0x2a,0x86,0x48,0xce,0x3d,
+    0x03,0x01,0x07,0x03,0x42,0x00,0x04,0x33,0xb5,0xe4,0x6f,0x46,
+    0x3c,0xab,0x6d,0x4d,0xdf,0x77,0xdf,0x04,0x2b,0xae,0x92,0xdf,
+    0xbe,0xff,0xf7,0xaf,0x94,0xaf,0xdd,0x9e,0x82,0x00,0x29,0xdc,
+    0x87,0xc1,0x9d,0x00,0x1c,0xbe,0xc8,0x7a,0x55,0x4d,0x39,0xdc,
+    0x30,0xc3,0x9d,0xba,0xd9,0xc9,0x2d,0x6c,0xec,0x52,0x66,0x0d,
+    0xb6,0xcf,0x05,0x26,0x8b,0x81,0x16,0x08,0xc1,0x79,0x7d,0xa3,
+    0x81,0xa1,0x30,0x81,0x9e,0x30,0x29,0x06,0x03,0x55,0x1d,0x11,
+    0x04,0x22,0x30,0x20,0x82,0x0c,0x63,0x6f,0x6c,0x64,0x6d,0x61,
+    0x6e,0x69,0x61,0x2e,0x62,0x65,0x82,0x10,0x77,0x77,0x77,0x2e,
+    0x63,0x6f,0x6c,0x64,0x6d,0x61,0x6e,0x69,0x61,0x2e,0x62,0x65,
+    0x30,0x0c,0x06,0x03,0x55,0x1d,0x13,0x01,0x01,0xff,0x04,0x02,
+    0x30,0x00,0x30,0x0e,0x06,0x03,0x55,0x1d,0x0f,0x01,0x01,0xff,
+    0x04,0x04,0x03,0x02,0x07,0x80,0x30,0x13,0x06,0x03,0x55,0x1d,
+    0x25,0x04,0x0c,0x30,0x0a,0x06,0x08,0x2b,0x06,0x01,0x05,0x05,
+    0x07,0x03,0x01,0x30,0x1d,0x06,0x03,0x55,0x1d,0x0e,0x04,0x16,
+    0x04,0x14,0x1e,0x00,0xf0,0x70,0x87,0x34,0xec,0x73,0x8d,0x8e,
+    0xdf,0x0f,0x0e,0xf3,0x4b,0xd5,0x36,0x49,0xe3,0xc5,0x30,0x1f,
+    0x06,0x03,0x55,0x1d,0x23,0x04,0x18,0x30,0x16,0x80,0x14,0xa8,
+    0xee,0x6a,0xc4,0x4f,0x86,0xde,0x8a,0xf6,0x2a,0xed,0x7d,0x29,
+    0x22,0x77,0xcc,0x6e,0xf7,0xa5,0x8d,0x30,0x0a,0x06,0x08,0x2a,
+    0x86,0x48,0xce,0x3d,0x04,0x03,0x02,0x03,0x49,0x00,0x30,0x46,
+    0x02,0x21,0x00,0xf5,0x75,0xd1,0xc8,0xf5,0x93,0x1b,0xd1,0x39,
+    0x07,0xde,0xf7,0xa2,0xa2,0x45,0x43,0xb6,0xfd,0xc4,0xaa,0x1d,
+    0x34,0xcb,0x1f,0x37,0x2c,0x7a,0xea,0xe2,0x14,0xd8,0x5d,0x02,
+    0x21,0x00,0xbf,0x16,0x83,0x11,0x74,0x91,0xf9,0x8b,0xb6,0x6e,
+    0x3c,0x77,0xde,0x95,0x92,0x40,0xa7,0x5d,0x9c,0x22,0x9c,0x81,
+    0x0d,0x0f,0xad,0x39,0x5d,0x27,0x61,0xe9,0x15,0x4e,
+};
+
+typedef struct {
+    int tag;
+    const u8 *inhoud;
+    int inhoud_lengte;
+    int totaal_lengte;
+} der_doos;
+
+/* Lees een DER-doos. Weiger kapotte of afgeknotte data:
+ * een certificaat van het netwerk is nooit te vertrouwen
+ * tot elke lengte binnen de ontvangen bytes past. */
+static int der_lees(const u8 *data, int lengte, der_doos *doos)
+{
+    if (!data || lengte < 2)
+        return 0;
+    int pos = 0;
+    doos->tag = data[pos++];
+    if ((doos->tag & 0x1f) == 0x1f)
+        return 0;                 /* meerbyte-tags nog niet */
+    if (pos >= lengte)
+        return 0;
+    int eerste_lengte = data[pos++];
+    int inhoud_lengte;
+    if (eerste_lengte < 0x80) {
+        inhoud_lengte = eerste_lengte;
+    } else {
+        int aantal = eerste_lengte & 0x7f;
+        if (aantal == 0 || aantal > 4 || pos + aantal > lengte)
+            return 0;             /* onbepaald of te groot */
+        inhoud_lengte = 0;
+        for (int i = 0; i < aantal; i++) {
+            if (inhoud_lengte > 0x1fffff)
+                return 0;
+            inhoud_lengte = (inhoud_lengte << 8) | data[pos++];
+        }
+    }
+    if (inhoud_lengte < 0 || pos + inhoud_lengte > lengte)
+        return 0;
+    doos->inhoud = data + pos;
+    doos->inhoud_lengte = inhoud_lengte;
+    doos->totaal_lengte = pos + inhoud_lengte;
+    return 1;
+}
+
+static int der_volgende(const u8 **cursor, const u8 *einde,
+                        der_doos *doos)
+{
+    if (*cursor >= einde)
+        return 0;
+    if (!der_lees(*cursor, (int)(einde - *cursor), doos))
+        return 0;
+    *cursor += doos->totaal_lengte;
+    return 1;
+}
+
+static int der_is(const der_doos *doos, const u8 *oid, int lengte)
+{
+    if (doos->tag != 0x06 || doos->inhoud_lengte != lengte)
+        return 0;
+    for (int i = 0; i < lengte; i++)
+        if (doos->inhoud[i] != oid[i])
+            return 0;
+    return 1;
+}
+
+static void der_print_tekst(const der_doos *doos)
+{
+    if (doos->tag == 0x1e) {      /* BMPString: 2 bytes per teken */
+        for (int i = 0; i + 1 < doos->inhoud_lengte; i += 2) {
+            u8 c = doos->inhoud[i + 1];
+            put_char(doos->inhoud[i] == 0 && c >= ' ' && c < 127
+                     ? (char)c : '?');
+        }
+        return;
+    }
+    for (int i = 0; i < doos->inhoud_lengte; i++) {
+        u8 c = doos->inhoud[i];
+        put_char(c >= ' ' && c < 127 ? (char)c : '?');
+    }
+}
+
+/* Een X.501-naam: reeks van verzamelingen met soort=waarde,
+ * bijvoorbeeld O=Coldmania, CN=coldmania.be. */
+static int der_print_naam(const der_doos *naam)
+{
+    static const u8 oid_cn[] = {0x55, 0x04, 0x03};
+    static const u8 oid_o[]  = {0x55, 0x04, 0x0a};
+    static const u8 oid_ou[] = {0x55, 0x04, 0x0b};
+    static const u8 oid_c[]  = {0x55, 0x04, 0x06};
+    static const u8 oid_l[]  = {0x55, 0x04, 0x07};
+    static const u8 oid_st[] = {0x55, 0x04, 0x08};
+    if (naam->tag != 0x30)
+        return 0;
+    const u8 *cursor = naam->inhoud;
+    const u8 *einde = cursor + naam->inhoud_lengte;
+    int eerste = 1;
+    while (cursor < einde) {
+        der_doos verzameling;
+        if (!der_volgende(&cursor, einde, &verzameling) ||
+            verzameling.tag != 0x31)
+            return 0;
+        const u8 *binnen = verzameling.inhoud;
+        const u8 *binnen_einde = binnen + verzameling.inhoud_lengte;
+        while (binnen < binnen_einde) {
+            der_doos paar, soort, waarde;
+            if (!der_volgende(&binnen, binnen_einde, &paar) ||
+                paar.tag != 0x30)
+                return 0;
+            const u8 *p = paar.inhoud;
+            const u8 *p_einde = p + paar.inhoud_lengte;
+            if (!der_volgende(&p, p_einde, &soort) ||
+                !der_volgende(&p, p_einde, &waarde) || p != p_einde)
+                return 0;
+            if (!eerste)
+                print(", ");
+            eerste = 0;
+            if (der_is(&soort, oid_cn, 3)) print("CN=");
+            else if (der_is(&soort, oid_o, 3)) print("O=");
+            else if (der_is(&soort, oid_ou, 3)) print("OU=");
+            else if (der_is(&soort, oid_c, 3)) print("C=");
+            else if (der_is(&soort, oid_l, 3)) print("L=");
+            else if (der_is(&soort, oid_st, 3)) print("ST=");
+            else print("?=");
+            der_print_tekst(&waarde);
+        }
+    }
+    return !eerste;
+}
+
+static int der_cijfer(const der_doos *tijd, int pos)
+{
+    if (pos < 0 || pos >= tijd->inhoud_lengte ||
+        tijd->inhoud[pos] < '0' || tijd->inhoud[pos] > '9')
+        return -1;
+    return tijd->inhoud[pos] - '0';
+}
+
+static int der_getal2(const der_doos *tijd, int pos)
+{
+    int a = der_cijfer(tijd, pos), b = der_cijfer(tijd, pos + 1);
+    return (a < 0 || b < 0) ? -1 : a * 10 + b;
+}
+
+/* UTCTime (JJMMDD...) of GeneralizedTime (JJJJMMDD...). */
+static int der_print_tijd(const der_doos *tijd)
+{
+    int jaar, pos;
+    if (tijd->tag == 0x17) {              /* UTCTime */
+        int kort = der_getal2(tijd, 0);
+        if (kort < 0)
+            return 0;
+        jaar = kort < 50 ? 2000 + kort : 1900 + kort;
+        pos = 2;
+    } else if (tijd->tag == 0x18) {       /* GeneralizedTime */
+        int eeuw = der_getal2(tijd, 0), rest = der_getal2(tijd, 2);
+        if (eeuw < 0 || rest < 0)
+            return 0;
+        jaar = eeuw * 100 + rest;
+        pos = 4;
+    } else {
+        return 0;
+    }
+    int maand = der_getal2(tijd, pos);
+    int dag = der_getal2(tijd, pos + 2);
+    int uur = der_getal2(tijd, pos + 4);
+    int minuut = der_getal2(tijd, pos + 6);
+    if (maand < 1 || maand > 12 || dag < 1 || dag > 31 ||
+        uur < 0 || uur > 23 || minuut < 0 || minuut > 59)
+        return 0;
+    print_number2(dag); put_char('-');
+    print_number2(maand); put_char('-');
+    print_number(jaar); put_char(' ');
+    print_number2(uur); put_char(':');
+    print_number2(minuut);
+    print(" UTC");
+    return 1;
+}
+
+static const char *der_algoritme_naam(const der_doos *oid)
+{
+    static const u8 ecdsa_sha256[] =
+        {0x2a,0x86,0x48,0xce,0x3d,0x04,0x03,0x02};
+    static const u8 ecdsa_sha384[] =
+        {0x2a,0x86,0x48,0xce,0x3d,0x04,0x03,0x03};
+    static const u8 ec_sleutel[] =
+        {0x2a,0x86,0x48,0xce,0x3d,0x02,0x01};
+    static const u8 rsa[] =
+        {0x2a,0x86,0x48,0x86,0xf7,0x0d,0x01,0x01,0x01};
+    static const u8 rsa_sha256[] =
+        {0x2a,0x86,0x48,0x86,0xf7,0x0d,0x01,0x01,0x0b};
+    static const u8 ed25519[] = {0x2b,0x65,0x70};
+    if (der_is(oid, ecdsa_sha256, 8)) return "ECDSA met SHA-256";
+    if (der_is(oid, ecdsa_sha384, 8)) return "ECDSA met SHA-384";
+    if (der_is(oid, ec_sleutel, 7)) return "EC";
+    if (der_is(oid, rsa, 9)) return "RSA";
+    if (der_is(oid, rsa_sha256, 9)) return "RSA met SHA-256";
+    if (der_is(oid, ed25519, 3)) return "Ed25519";
+    return "onbekend algoritme";
+}
+
+static int der_algoritme(const der_doos *alg, der_doos *oid,
+                         der_doos *parameter, int *heeft_parameter)
+{
+    if (alg->tag != 0x30)
+        return 0;
+    const u8 *cursor = alg->inhoud;
+    const u8 *einde = cursor + alg->inhoud_lengte;
+    if (!der_volgende(&cursor, einde, oid) || oid->tag != 0x06)
+        return 0;
+    *heeft_parameter = cursor < einde;
+    if (*heeft_parameter &&
+        !der_volgende(&cursor, einde, parameter))
+        return 0;
+    return cursor == einde;
+}
+
+/* Extra DNS-namen uit de subjectAltName-extensie. */
+static int der_print_extra_namen(const der_doos *tbs)
+{
+    static const u8 oid_san[] = {0x55, 0x1d, 0x11};
+    const u8 *cursor = tbs->inhoud;
+    const u8 *einde = cursor + tbs->inhoud_lengte;
+    der_doos veld;
+    /* Sla de velden tot en met de openbare sleutel over. */
+    for (int i = 0; i < 7; i++) {
+        if (!der_volgende(&cursor, einde, &veld))
+            return 0;
+        if (i == 0 && veld.tag != 0xa0)
+            i = 1;        /* geen versieveld: dit was het serienummer */
+    }
+    while (cursor < einde) {
+        if (!der_volgende(&cursor, einde, &veld))
+            return 0;
+        if (veld.tag != 0xa3)     /* alleen [3] extensies */
+            continue;
+        const u8 *p = veld.inhoud;
+        const u8 *p_einde = p + veld.inhoud_lengte;
+        der_doos extensies;
+        if (!der_volgende(&p, p_einde, &extensies) ||
+            extensies.tag != 0x30 || p != p_einde)
+            return 0;
+        const u8 *e = extensies.inhoud;
+        const u8 *e_einde = e + extensies.inhoud_lengte;
+        while (e < e_einde) {
+            der_doos extensie, oid, waarde;
+            if (!der_volgende(&e, e_einde, &extensie) ||
+                extensie.tag != 0x30)
+                return 0;
+            const u8 *q = extensie.inhoud;
+            const u8 *q_einde = q + extensie.inhoud_lengte;
+            if (!der_volgende(&q, q_einde, &oid))
+                return 0;
+            if (!der_is(&oid, oid_san, 3))
+                continue;
+            /* Optioneel 'kritiek' BOOLEAN, dan OCTET STRING. */
+            if (!der_volgende(&q, q_einde, &waarde))
+                return 0;
+            if (waarde.tag == 0x01 &&
+                !der_volgende(&q, q_einde, &waarde))
+                return 0;
+            if (waarde.tag != 0x04)
+                return 0;
+            const u8 *r = waarde.inhoud;
+            const u8 *r_einde = r + waarde.inhoud_lengte;
+            der_doos namen;
+            if (!der_volgende(&r, r_einde, &namen) ||
+                namen.tag != 0x30 || r != r_einde)
+                return 0;
+            const u8 *n = namen.inhoud;
+            const u8 *n_einde = n + namen.inhoud_lengte;
+            int eerste = 1;
+            while (n < n_einde) {
+                der_doos naam;
+                if (!der_volgende(&n, n_einde, &naam))
+                    return 0;
+                if (naam.tag != 0x82)     /* dNSName */
+                    continue;
+                if (!eerste)
+                    print(", ");
+                eerste = 0;
+                der_print_tekst(&naam);
+            }
+            return !eerste;
+        }
+    }
+    return 0;
+}
+
+/* Commando 'certificaat lees': X.509 echt uitlezen. */
+static void certificaat_lees(void)
+{
+    int lengte = (int)sizeof(oefencertificaat_der);
+    der_doos certificaat, tbs, handtekening_alg, handtekening;
+    der_doos veld, serie, tbs_alg, uitgever, geldigheid;
+    der_doos van, tot, onderwerp, sleutel_info;
+    der_doos alg_oid, alg_parameter;
+    int heeft_parameter;
+
+    print("Internet les 12: certificaat lezen (X.509).\n");
+    print("Alissa: plezant, we openen het paspoort\n");
+    print("doos per doos (ASN.1/DER: soort + lengte +\n");
+    print("inhoud). Oefencertificaat: ");
+    print_number(lengte);
+    print(" bytes.\n");
+
+    /* Zelftest: afgeknotte data moet netjes geweigerd worden. */
+    der_doos test;
+    if (der_lees(oefencertificaat_der, lengte - 1, &test)) {
+        print("Zelftest mislukt: kapot certificaat aanvaard.\n");
+        return;
+    }
+    print("Zelftest: afgekapt certificaat geweigerd.\n");
+
+    const u8 *cursor = oefencertificaat_der;
+    const u8 *einde = cursor + lengte;
+    if (!der_volgende(&cursor, einde, &certificaat) ||
+        certificaat.tag != 0x30 || cursor != einde)
+        goto kapot;
+    cursor = certificaat.inhoud;
+    einde = cursor + certificaat.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &tbs) || tbs.tag != 0x30 ||
+        !der_volgende(&cursor, einde, &handtekening_alg) ||
+        !der_volgende(&cursor, einde, &handtekening) ||
+        handtekening.tag != 0x03 || handtekening.inhoud_lengte < 1 ||
+        cursor != einde)
+        goto kapot;
+
+    cursor = tbs.inhoud;
+    einde = cursor + tbs.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &veld))
+        goto kapot;
+    if (veld.tag == 0xa0) {               /* versie [0], meestal v3 */
+        if (!der_volgende(&cursor, einde, &serie))
+            goto kapot;
+    } else {
+        serie = veld;
+    }
+    if (serie.tag != 0x02 ||
+        !der_volgende(&cursor, einde, &tbs_alg) ||
+        !der_volgende(&cursor, einde, &uitgever) ||
+        !der_volgende(&cursor, einde, &geldigheid) ||
+        geldigheid.tag != 0x30 ||
+        !der_volgende(&cursor, einde, &onderwerp) ||
+        !der_volgende(&cursor, einde, &sleutel_info) ||
+        sleutel_info.tag != 0x30)
+        goto kapot;
+
+    print("Naam:      ");
+    if (!der_print_naam(&onderwerp))
+        goto kapot;
+    print("\nExtra:     ");
+    if (!der_print_extra_namen(&tbs))
+        print("(geen extra DNS-namen)");
+    print("\nUitgever:  ");
+    if (!der_print_naam(&uitgever))
+        goto kapot;
+
+    cursor = geldigheid.inhoud;
+    einde = cursor + geldigheid.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &van) ||
+        !der_volgende(&cursor, einde, &tot) || cursor != einde)
+        goto kapot;
+    print("\nGeldig:    ");
+    if (!der_print_tijd(&van))
+        goto kapot;
+    print(" tot\n           ");
+    if (!der_print_tijd(&tot))
+        goto kapot;
+
+    print("\nSerie:     ");
+    for (int i = 0; i < serie.inhoud_lengte; i++)
+        print_hex2(serie.inhoud[i]);
+
+    if (!der_algoritme(&handtekening_alg, &alg_oid,
+                       &alg_parameter, &heeft_parameter))
+        goto kapot;
+    print("\nTekening:  ");
+    print(der_algoritme_naam(&alg_oid));
+    print(", ");
+    print_number(handtekening.inhoud_lengte - 1);
+    print(" bytes\n");
+
+    cursor = sleutel_info.inhoud;
+    einde = cursor + sleutel_info.inhoud_lengte;
+    der_doos sleutel_alg, openbare_sleutel;
+    if (!der_volgende(&cursor, einde, &sleutel_alg) ||
+        !der_volgende(&cursor, einde, &openbare_sleutel) ||
+        openbare_sleutel.tag != 0x03 ||
+        openbare_sleutel.inhoud_lengte < 1 || cursor != einde)
+        goto kapot;
+    if (!der_algoritme(&sleutel_alg, &alg_oid,
+                       &alg_parameter, &heeft_parameter))
+        goto kapot;
+    static const u8 oid_p256[] =
+        {0x2a,0x86,0x48,0xce,0x3d,0x03,0x01,0x07};
+    print("Sleutel:   ");
+    print(der_algoritme_naam(&alg_oid));
+    if (heeft_parameter && der_is(&alg_parameter, oid_p256, 8))
+        print(" P-256");
+    print(", ");
+    print_number(openbare_sleutel.inhoud_lengte - 1);
+    print(" bytes, begint ");
+    for (int i = 1; i < openbare_sleutel.inhoud_lengte && i <= 8; i++)
+        print_hex2(openbare_sleutel.inhoud[i]);
+
+    u8 vingerafdruk[32];
+    sha256(oefencertificaat_der, lengte, vingerafdruk);
+    print("\nVingerafdruk (SHA-256): ");
+    for (int i = 0; i < 16; i++)
+        print_hex2(vingerafdruk[i]);
+    print("...\n");
+    print("Gelezen! Maar eerlijk: alleen lezen bewijst\n");
+    print("niks. De ECDSA/RSA-handtekening controleren\n");
+    print("en de vertrouwensketen tot een vertrouwde\n");
+    print("uitgever volgen zijn de volgende lessen.\n");
+    return;
+
+kapot:
+    print("\nDit certificaat is kapot of te ingewikkeld;\n");
+    print("ik stop eerlijk in plaats van te gokken.\n");
 }
 
 /* --- Internet, les 9: X25519 + TLS-handshake-oefening ---
@@ -4919,9 +5402,8 @@ static void handshake(void)
     print_hex_kort(vingerafdruk, 8);
     print("\n  Eerlijk: dit paspoort is een oefening.\n");
     print("  Handtekeningen controleren kan ik sinds\n");
-    print("  les 10 wel (typ 'handtekening'), maar het\n");
-    print("  X.509-formaat van echte certificaten nog\n");
-    print("  niet (typ 'certificaat').\n");
+    print("  les 10 wel (typ 'handtekening') en X.509\n");
+    print("  lezen sinds les 12 (typ 'certificaat lees').\n");
 
     /* Stap 3: sleutel afspreken met X25519 */
     x25519(client_geheim, site_openbaar, geheim_client);
@@ -5008,7 +5490,7 @@ static void handshake(void)
     print("Eerlijk: dit was een oefening in Geert zelf.\n");
     print("De handshake echt over TCP kan sinds les 11:\n");
     print("typ 'veilig coldmania.be'. Het X.509-\n");
-    print("certificaat lezen moet hij nog leren.\n");
+    print("certificaat lezen kan sinds les 12.\n");
 }
 
 /* --- Internet, les 10: handtekeningen controleren ---
@@ -5024,8 +5506,8 @@ static void handshake(void)
  * Eerlijk: Ed25519 zelf is echt en wordt hieronder tegen
  * de testvector uit RFC 8032 gecontroleerd. Maar echte
  * site-certificaten gebruiken meestal ECDSA of RSA in
- * X.509-formaat; dat lezen kan Geert nog niet, en de
- * handshake gaat ook nog niet echt over TCP.
+ * X.509-formaat; dat lezen kan Geert sinds les 12, en
+ * de handshake gaat sinds les 11 echt over TCP.
  * Ed25519 heeft SHA-512 nodig, dus die leren we eerst. */
 
 static u64 rotr64(u64 x, int n)
@@ -5617,8 +6099,9 @@ static void handtekening(const char *arg)
  *    ChaCha20-Poly1305 (les 7 en 8) en een volgnummer
  *    in de nonce, zoals echte TLS-records.
  * Eerlijk: het certificaat van de site controleren kan
- * Geert nog niet (X.509 lezen en ECDSA/RSA-handtekening
- * controleren zijn volgende lessen). Versleuteld praten
+ * Geert nog niet (ECDSA/RSA-handtekening en keten
+ * controleren zijn volgende lessen; X.509 lezen kan
+ * sinds les 12). Versleuteld praten
  * lukt dus wel, maar dat de site echt is wie hij zegt,
  * is nog niet bewezen. Een echte site zoals
  * coldmania.be stuurt een certificaat mee; dan stopt
@@ -6347,8 +6830,8 @@ static void veilig(const char *arg)
     if (certificaat_gezien) {
         print("4. De server stuurt een certificaat mee.\n");
         print("Eerlijk: dat kan ik nog niet controleren\n");
-        print("(X.509 lezen en ECDSA/RSA-handtekening\n");
-        print("zijn volgende lessen), dus ik stop hier\n");
+        print("(handtekening en keten controleren zijn\n");
+        print("volgende lessen), dus ik stop hier\n");
         print("in plaats van te doen alsof het klopt.\n");
         tls_sluit();
         return;
@@ -6503,7 +6986,7 @@ static void veilig(const char *arg)
     print("\nVersleuteld gepraat met TLS 1.3-achtige\n");
     print("handshake over TCP. Eerlijk: het certificaat\n");
     print("van de site is nog niet gecontroleerd\n");
-    print("(X.509/ECDSA zijn volgende lessen), dus dat\n");
+    print("(ECDSA/keten zijn volgende lessen), dus dat\n");
     print("de site echt is wie hij zegt, is nog niet\n");
     print("bewezen. Waarmee kan ik helpen?\n");
 }
@@ -7107,7 +7590,7 @@ static void voer_commando_uit(const char *cmd)
         print("  browser <adres> - http-site openen\n");
         print("  veilig <adres> - TLS over TCP, versleuteld (les 11)\n");
         print("  versleutel <tekst>, ontsleutel, hash <tekst>\n");
-        print("  https, certificaat - uitleg TLS en certificaten\n");
+        print("  https, certificaat [lees] - TLS/certificaat (les 12)\n");
         print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
         print("  geheim <tekst>, ongeheim - ChaCha20 echt (les 7)\n");
         print("  bewaak <tekst>, controleer, knoei - Poly1305\n");
@@ -7230,7 +7713,10 @@ static void voer_commando_uit(const char *cmd)
         knoei();
     } else if (str_equal_ci(woord, "certificaat") ||
                str_equal_ci(woord, "certificaten")) {
-        certificaat_uitleg();
+        if (str_equal_ci(arg, "lees") || str_equal_ci(arg, "x509"))
+            certificaat_lees();
+        else
+            certificaat_uitleg();
     } else if (str_equal_ci(woord, "handshake") ||
                str_equal_ci(woord, "x25519")) {
         handshake();
