@@ -9,7 +9,7 @@ LD     := ld
 OBJCOPY := objcopy
 QEMU   := qemu-system-i386
 
-CFLAGS := -m32 -ffreestanding -fno-pie -fno-stack-protector -nostdlib -Wall -Wextra -O2
+CFLAGS := -m32 -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -fno-unwind-tables -nostdlib -Wall -Wextra -O2
 
 all: geert.img
 
@@ -30,7 +30,7 @@ kernel.bin: kernel.elf
 
 # Schijfimage: sector 0 = bootloader, daarna de kernel
 geert.img: boot.bin kernel.bin
-	@test $$(wc -c < kernel.bin) -le 393216 || { echo "Coldcore is groter dan 384 KiB"; exit 1; }
+	@test $$(wc -c < kernel.bin) -le 458752 || { echo "Coldcore is groter dan 448 KiB"; exit 1; }
 	cat boot.bin kernel.bin > $@
 	truncate -s 1M $@
 

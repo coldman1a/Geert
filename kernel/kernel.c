@@ -35,7 +35,8 @@
  *             monitor, activiteit, taakbeheer,
  *             winkel, appstore, programmawinkel,
  *             installeer, verwijder, bibliotheek, mijnapps,
- *             studio, zet, variabelen, herhaal
+ *             studio, zet, variabelen, herhaal,
+ *             groot, venster
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -547,7 +548,8 @@ static const char *const commando_namen[] = {
     "taakbeheer", "winkel", "appstore",
     "programmawinkel", "installeer", "verwijder",
     "verwijderprogramma", "bibliotheek", "mijnapps",
-    "studio", "zet", "variabelen", "herhaal", 0
+    "studio", "zet", "variabelen", "herhaal",
+    "groot", "venster", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6782,6 +6784,36 @@ static const char *gfx_klik_naam(int x, int y)
 /* Plek van het open app-venster; slepen aan de
  * titelbalk verplaatst het (les: vensters slepen). */
 static int venster_x = 90, venster_y = 52;
+/* Groot venster (nieuwe reeks les 3 van 10): de groene
+ * stoplichtknop maakt het programma-venster groot,
+ * bijna het hele bureaublad zoals op een iMac, en nog
+ * eens klikken zet het terug op de oude plek en maat.
+ * In tekst start 'groot reken' een programma meteen
+ * groot. Coldcore kreeg deze les ook meer ruimte:
+ * de bootloader laadt nu tot 448 KiB kernel (was
+ * 384 KiB) en de stapel staat hoger in het geheugen,
+ * zodat er plaats blijft voor grotere programma's. */
+static int venster_w = 460, venster_h = 300;
+static int venster_groot = 0;
+static int venster_oud_x = 90, venster_oud_y = 52;
+static void venster_zet_groot(int groot)
+{
+    if (groot && !venster_groot) {
+        venster_oud_x = venster_x;
+        venster_oud_y = venster_y;
+        venster_x = 16;
+        venster_y = 32;
+        venster_w = 608;
+        venster_h = 328;
+        venster_groot = 1;
+    } else if (!groot && venster_groot) {
+        venster_x = venster_oud_x;
+        venster_y = venster_oud_y;
+        venster_w = 460;
+        venster_h = 300;
+        venster_groot = 0;
+    }
+}
 /* Invoerregels van de grafische Taken- en Agenda-app */
 static char gfx_taak_invoer[48];
 static char gfx_agenda_invoer[48];
@@ -7276,6 +7308,17 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, ". Typ routine in tekst "
                                "om af te vinken.");
         }
+    } else if (gfx_bevat_ci(vraag, "venster") ||
+               gfx_bevat_ci(vraag, "groot")) {
+        n = voeg_toe(a, n, "Klik de groene knop "
+                           "links boven in een "
+                           "programma-venster: dan wordt "
+                           "het groot, bijna het hele "
+                           "bureaublad. Nog eens klikken "
+                           "maakt het weer klein. In "
+                           "tekst kan het ook: groot "
+                           "reken start Reken meteen "
+                           "groot.");
     } else if (gfx_bevat_ci(vraag, "studio") ||
                gfx_bevat_ci(vraag, "variabele") ||
                gfx_bevat_ci(vraag, "herhaal")) {
@@ -7761,8 +7804,8 @@ static void gfx_spel_nieuw(void)
     gfx_spel_laatste = 0;
     gfx_spel_feedback = 0;
 }
-#define VENSTER_W 460
-#define VENSTER_H 300
+#define VENSTER_W venster_w
+#define VENSTER_H venster_h
 
 static void gfx_onderbalk(const char *open_app)
 {
@@ -7836,8 +7879,8 @@ static void gfx_onderbalk(const char *open_app)
         gfx_tekst(320, 448, "KLIK < > = MAAND - KLIK DAG = KIEZEN", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app) {
-        gfx_tekst(320, 448, "RODE KNOP SLUIT - SLEEP TITELBALK = VERPLAATS", 1, 0x0090a8c8);
-        gfx_tekst(320, 460, "KLIK DOCK OM TE WISSELEN - TOETS = TEKST", 1, 0x0090a8c8);
+        gfx_tekst(320, 448, "ROOD SLUIT - GEEL MINIMALISEERT - GROEN GROOT", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - TOETS = TEKST", 1, 0x0090a8c8);
     } else {
         gfx_tekst(320, 448, "KLIK DOCK/KAART OF PROGRAMMA'S IN MENUBALK", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "TOETS = TERUG NAAR TEKST", 1, 0x0090a8c8);
@@ -8230,7 +8273,7 @@ static void gfx_muis_lus(void)
             muis_cursor_wis();
             muis_x = nieuw_x;
             muis_y = nieuw_y;
-            if (sleept && open_app) {
+            if (sleept && open_app && !venster_groot) {
                 /* Venster volgt de muis, binnen het scherm
                  * en boven het dock. */
                 int vx = muis_x - sleep_dx;
@@ -8647,6 +8690,15 @@ static void gfx_muis_lus(void)
                 open_app = 0;
                 gfx_bureaublad_teken();
                 gfx_onderbalk(0);
+            } else if (open_app &&
+                muis_x >= venster_x + 42 && muis_x < venster_x + 60 &&
+                muis_y >= venster_y + 6 && muis_y < venster_y + 26) {
+                /* Groene stoplichtknop: venster groot of
+                 * weer klein, zoals op een iMac (les 3). */
+                venster_zet_groot(!venster_groot);
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
             } else if (open_app && str_equal_ci(open_app, "TAKEN") &&
                        muis_x >= venster_x + 16 &&
                        muis_x < venster_x + VENSTER_W - 16 &&
@@ -8947,8 +8999,11 @@ static void gfx_muis_lus(void)
                        muis_x >= venster_x &&
                        muis_x < venster_x + VENSTER_W &&
                        muis_y >= venster_y &&
-                       muis_y < venster_y + 22) {
-                /* Titelbalk vastpakken: venster slepen */
+                       muis_y < venster_y + 22 &&
+                       !venster_groot) {
+                /* Titelbalk vastpakken: venster slepen
+                 * (een groot venster blijft staan tot je
+                 * het met de groene knop weer klein maakt) */
                 sleept = 1;
                 sleep_dx = muis_x - venster_x;
                 sleep_dy = muis_y - venster_y;
@@ -10680,6 +10735,7 @@ static void gfx_app_venster(const char *naam)
     } else if (str_equal_ci(naam, "HELP")) {
         static const char *regels[] = {
             "MONITOR/MISSIE: DRAAIEND, KLIK = WISSEL",
+            "GROENE KNOP: VENSTER GROOT OF KLEIN",
             "SLEEP TITELBALK: VENSTER VERPLAATSEN",
             "NOTITIES: TYPEN KAN IN HET VENSTER",
             "TAKEN: KLIK VINKT AF, TYP + ENTER NIEUW",
@@ -10700,7 +10756,7 @@ static void gfx_app_venster(const char *naam)
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 21; i++)
             gfx_tekst_links(tx, ty - 6 + i * 12, regels[i], 2,
                             GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
@@ -10938,7 +10994,10 @@ static void programma_lijst(void)
     print("In het grafische bureaublad kan het ook:\n");
     print("klik PROGRAMMA'S in de menubalk.\n");
     print("Gele knop minimaliseert (blijft draaien),\n");
-    print("rode knop stopt. 'missie' toont alles wat\n");
+    print("rode knop stopt en de groene knop maakt het\n");
+    print("venster groot of weer klein. 'groot reken'\n");
+    print("start een programma meteen groot. 'missie'\n");
+    print("toont alles wat\n");
     print("draait, 'draait' de lijst, 'stop reken' stopt.\n");
     print("Beheren kan met 'monitor' of MONITOR in de\n");
     print("menubalk: wisselen of stoppen per programma.\n");
@@ -20430,6 +20489,8 @@ static void voer_commando_uit(const char *cmd)
         print("  winkel - programma's installeren en draaien\n");
         print("  bibliotheek/mijnapps - je programma's als kaarten\n");
         print("  studio - programma regel voor regel, STUDIO-knop\n");
+        print("  groot reken - programma groot starten\n");
+        print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
         print("  installeer ochtend, verwijder ochtend\n");
@@ -20703,6 +20764,34 @@ static void voer_commando_uit(const char *cmd)
         variabelen_lijst();
     } else if (str_equal_ci(woord, "herhaal")) {
         herhaal_commando(arg);
+    } else if (str_equal_ci(woord, "groot") ||
+               str_equal_ci(woord, "venster")) {
+        const char *app = *arg ? gfx_programma_zoek(arg) : 0;
+        if (!app) {
+            print("Zo start je een programma groot:\n");
+            print("  groot reken\n");
+            print("Of klik in een programma-venster op de\n");
+            print("groene knop links boven: groot, en nog\n");
+            print("eens klikken maakt het weer klein.\n");
+            if (*arg) {
+                print("Programma '");
+                print(arg);
+                print("' ken ik nog niet, ");
+                print(gebruikersnaam);
+                print(".\n");
+            }
+        } else {
+            print("Alissa start ");
+            print(app);
+            print(" groot voor je, ");
+            print(gebruikersnaam);
+            print(". Groene knop maakt het weer klein.\n");
+            venster_zet_groot(1);
+            gfx_start_app = app;
+            grafisch();
+            gfx_start_app = 0;
+            venster_zet_groot(0);
+        }
     } else if (str_equal_ci(woord, "bibliotheek") ||
                str_equal_ci(woord, "mijnapps")) {
         char tweede[24];

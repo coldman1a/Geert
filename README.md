@@ -18,7 +18,7 @@ met een AZERTY-toetsenbord (België).
 ## Wat zit erin?
 
 - `boot/boot.asm` — bootloader: laadt Coldcore van schijf
-  (max. 384 KiB), schakelt naar 32-bit protected mode en
+  (max. 448 KiB), schakelt naar 32-bit protected mode en
   springt naar Coldcore.
 - `kernel/kernel.c` — Coldcore, de kernel in C:
   VGA-tekstscherm, het grote Hallo-opstartscherm, toetsenbord-invoer (AZERTY België) en de
@@ -1137,6 +1137,24 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   zodat het na herstart terugkomt. Eerlijk: nog
   steeds reeksen commando's die Alissa uitvoert,
   geen losse machinecode
+- [x] Groot venster + meer ruimte voor programma's
+  (nieuwe reeks les 3 van 10): klik de groene
+  stoplichtknop links boven in een
+  programma-venster en het wordt groot, bijna het
+  hele bureaublad zoals op een iMac; nog eens
+  klikken zet het terug op de oude plek en maat.
+  In tekst start `groot reken` een programma meteen
+  groot en `groot` legt het uit. Rood sluit nog
+  altijd echt en geel minimaliseert (blijft
+  draaien). Coldcore kreeg ook meer ruimte: de
+  bootloader laadt nu tot 448 KiB kernel (was
+  384 KiB), de stapel staat hoger in het geheugen
+  en onnodige unwind-tabellen worden niet meer
+  meegebouwd, zodat er plaats blijft voor grotere
+  programma's in de volgende lessen. Eerlijk: de
+  programma's zelf zijn nog steeds ingebouwd of
+  reeksen commando's die Alissa uitvoert, geen
+  losse machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

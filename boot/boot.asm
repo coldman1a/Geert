@@ -5,7 +5,7 @@
 [bits 16]
 
 KERNEL_ADDR   equ 0x8000
-KERNEL_SECTORS equ 768         ; max 384 KiB Coldcore-kernel
+KERNEL_SECTORS equ 896         ; max 448 KiB Coldcore-kernel
 CHUNK_SECTORS  equ 32          ; 16 KiB per keer (geen 64K-grens kruisen)
 
 start:
@@ -66,7 +66,7 @@ protected_mode:
     mov fs, ax
     mov gs, ax
     mov ss, ax
-    mov esp, 0x90000
+    mov esp, 0x180000       ; stapel hoog, vrij van de kernel
     jmp KERNEL_ADDR
 
 [bits 16]

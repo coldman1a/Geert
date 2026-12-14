@@ -6,4 +6,5 @@ SECTIONS
     .rodata : { *(.rodata) }
     .data : { *(.data) }
     .bss : { *(.bss) *(COMMON) }
+    /DISCARD/ : { *(.eh_frame) *(.comment) *(.note*) }
 }
