@@ -243,7 +243,8 @@ Na de setup begroet Alissa je:
   Alissa antwoordt meteen in het venster. Ze kent
   tijd, datum, taken, agenda, boodschappen, je
   notitie, gewicht, calorieen, water, slaap,
-  bloeddruk, routine, planten en grapjes; wat ze
+  bloeddruk, routine, planten, sport en grapjes;
+  wat ze
   nog niet kent, zegt
   ze eerlijk.
   Typ `grafiek` voor de Gewicht-app: een staaf
@@ -328,14 +329,27 @@ Na de setup begroet Alissa je:
   wil evenveel). `planten wis` wist alles. In de
   Alissa-chat kent ze ook "planten", en het
   dagoverzicht toont de laatste keer mee.
+- `sport 20 roeien` — 20 minuten sporten noteren
+  (zonder soort is het roeien; `roei 20` kan ook).
+  Een oude keer kan met datum erbij, bijvoorbeeld
+  `sport 20 roeien 13-12-2026`; de lijst blijft op
+  datum gesorteerd, tot 60 keren. Een datum in de
+  toekomst en meer dan 600 minuten weigert Alissa
+  netjes.
+- `sport` — je laatste 7 sportkeren, het totaal van
+  vandaag en van de laatste 7 dagen, met als doel
+  150 minuten beweging per week. `sport wis` wist
+  alles. In de Alissa-chat kent ze ook "sport", en
+  het dag- en weekoverzicht tonen het mee.
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
-  slaap, bloeddruk, routine, planten, taken, agenda,
-  boodschappen en je notitie.
+  slaap, bloeddruk, routine, planten, sport, taken,
+  agenda, boodschappen en je notitie.
 - `week` (of `weekoverzicht`) — de laatste 7 dagen
-  naast elkaar: calorieen per dag met balkje, gewicht
-  slaap en bloeddruk als er die dag iets genoteerd
-  was, gemiddelden en gewichtsverschil over de week.
+  naast elkaar: calorieen per dag met balkje, gewicht,
+  slaap, bloeddruk en sport als er die dag iets
+  genoteerd was, gemiddelden en gewichtsverschil
+  over de week.
   In de Alissa-chat kent ze ook "week".
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
@@ -665,8 +679,7 @@ Na de setup begroet Alissa je:
   boodschappen, mappen, bestanden, je gewichten,
   je calorieen, je waterdagen, je slaapdagen, je
   bloeddrukmetingen, je routine van vandaag, je
-  plantendagen en je
-  tekening uit de
+  plantendagen, je sport en je tekening uit de
   Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
@@ -795,6 +808,13 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   keren en hoeveel dagen geleden, met richtlijn om
   de 7 dagen controleren, dagoverzicht toont het
   mee en `bewaar` zet het op schijf
+- [x] Sport bijhouden (nieuwe reeks les 6 van 20):
+  `sport 20 roeien` noteert minuten (oude keer met
+  datum erbij kan ook, `roei 20` kan ook), `sport`
+  toont de laatste keren en het totaal van de
+  laatste 7 dagen tegen het weekdoel van 150
+  minuten, dag- en weekoverzicht tonen het mee en
+  `bewaar` zet het op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

@@ -24,6 +24,7 @@
  *             calorie, calorieen, kcal, vandaag, dagoverzicht,
  *             week, weekoverzicht, water, drink, slaap,
  *             bloeddruk, druk, routine, plant, planten,
+ *             sport, roei,
  *             wis, hallo, grap
  */
 
@@ -2049,6 +2050,244 @@ static void planten(const char *arg)
     print("op schijf.\n");
 }
 
+/* --- Sport bijhouden (nieuwe reeks, les 6 van 20) ---
+ * 'sport 20 roeien' noteert 20 minuten sporten van
+ * vandaag; zonder soort is het roeien, en een oude
+ * keer kan met datum erbij, zoals
+ * 'sport 20 roeien 13-12-2026'. 'roei 20' kan ook.
+ * 'sport' toont de laatste keren, het totaal van
+ * vandaag en van de laatste 7 dagen, met als doel
+ * 150 minuten beweging per week. 'sport wis' wist
+ * alles. 'bewaar' zet het mee op schijf. */
+#define MAX_SPORT 60
+#define SPORT_WEEKDOEL 150      /* minuten per week */
+static int sport_minuten[MAX_SPORT];
+static char sport_soorten[MAX_SPORT][16];
+static char sport_datums[MAX_SPORT][12];
+static int aantal_sport = 0;
+
+/* Minuten sport op een bepaalde datum */
+static int sport_op_datum(const char *datum)
+{
+    int totaal = 0;
+    for (int i = 0; i < aantal_sport; i++)
+        if (str_equal_ci(sport_datums[i], datum))
+            totaal += sport_minuten[i];
+    return totaal;
+}
+
+static int sport_vandaag(void)
+{
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    return sport_op_datum(vandaag);
+}
+
+/* Minuten sport in de laatste 7 dagen (vandaag erbij) */
+static int sport_week_totaal(void)
+{
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    if (!datum_sleutel(vandaag))
+        return 0;
+    int nu = planten_dagnummer(vandaag);
+    int totaal = 0;
+    for (int i = 0; i < aantal_sport; i++) {
+        int geleden = nu - planten_dagnummer(sport_datums[i]);
+        if (geleden >= 0 && geleden < 7)
+            totaal += sport_minuten[i];
+    }
+    return totaal;
+}
+
+static void sport_lijst(void)
+{
+    if (!aantal_sport) {
+        print("Nog geen sport genoteerd, ");
+        print(gebruikersnaam);
+        print(".\nNoteer met: sport 20 roeien\n");
+        print("Oude keer kan ook: sport 20 roeien "
+              "13-12-2026\n");
+        return;
+    }
+    int begin = aantal_sport > 7 ? aantal_sport - 7 : 0;
+    print("Je sport:\n");
+    for (int i = begin; i < aantal_sport; i++) {
+        print("  ");
+        print(sport_datums[i]);
+        print("  ");
+        print_number(sport_minuten[i]);
+        print(" min ");
+        print(sport_soorten[i]);
+        put_char('\n');
+    }
+    print("Vandaag: ");
+    print_number(sport_vandaag());
+    print(" min.\nLaatste 7 dagen: ");
+    int week = sport_week_totaal();
+    print_number(week);
+    print(" van ");
+    print_number(SPORT_WEEKDOEL);
+    print(" min");
+    if (week >= SPORT_WEEKDOEL)
+        print(" (weekdoel bereikt!). Knap, ");
+    else {
+        print(" (nog ");
+        print_number(SPORT_WEEKDOEL - week);
+        print(" min te gaan). Ge kunt dat, ");
+    }
+    print(gebruikersnaam);
+    print("!\n");
+    print("Noteer met: sport 20 roeien\n");
+}
+
+/* Noteer een sportkeer, lijst blijft op datum gesorteerd */
+static void sport_noteer(int minuten, const char *soort,
+                         const char *datum)
+{
+    if (aantal_sport >= MAX_SPORT) {
+        for (int i = 1; i < aantal_sport; i++) {
+            sport_minuten[i - 1] = sport_minuten[i];
+            kopieer_tekst(sport_soorten[i - 1],
+                          sport_soorten[i],
+                          sizeof(sport_soorten[0]));
+            kopieer_tekst(sport_datums[i - 1],
+                          sport_datums[i],
+                          sizeof(sport_datums[0]));
+        }
+        aantal_sport--;
+    }
+    int sleutel = datum_sleutel(datum);
+    int plek = aantal_sport;
+    while (plek > 0 &&
+           datum_sleutel(sport_datums[plek - 1]) > sleutel) {
+        sport_minuten[plek] = sport_minuten[plek - 1];
+        kopieer_tekst(sport_soorten[plek],
+                      sport_soorten[plek - 1],
+                      sizeof(sport_soorten[0]));
+        kopieer_tekst(sport_datums[plek],
+                      sport_datums[plek - 1],
+                      sizeof(sport_datums[0]));
+        plek--;
+    }
+    sport_minuten[plek] = minuten;
+    kopieer_tekst(sport_soorten[plek], soort,
+                  sizeof(sport_soorten[0]));
+    kopieer_tekst(sport_datums[plek], datum,
+                  sizeof(sport_datums[0]));
+    aantal_sport++;
+}
+
+static void sport(const char *arg)
+{
+    if (!arg || !*arg) {
+        sport_lijst();
+        return;
+    }
+    if (str_equal_ci(arg, "wis")) {
+        aantal_sport = 0;
+        print("Alle sport gewist.\n");
+        return;
+    }
+    /* Eerst de minuten */
+    const char *p = arg;
+    int minuten = 0, cijfers = 0;
+    while (*p >= '0' && *p <= '9') {
+        minuten = minuten * 10 + (*p - '0');
+        p++;
+        cijfers++;
+    }
+    if (!cijfers || minuten < 1 || minuten > 600 ||
+        (*p && *p != ' ')) {
+        print("Zo noteer je sport: sport 20 roeien\n");
+        print("Oude keer kan ook: sport 20 roeien "
+              "13-12-2026\n");
+        print("Typ 'sport' voor de lijst.\n");
+        return;
+    }
+    while (*p == ' ')
+        p++;
+    /* Daarna een soort en/of een datum, in die volgorde */
+    char soort[16] = "roeien";
+    int soort_gezet = 0, datum_gezet = 0;
+    char datum[12];
+    vandaag_datum(datum);
+    for (int ronde = 0; ronde < 2 && *p; ronde++) {
+        char woord[16];
+        int i = 0;
+        while (p[i] && p[i] != ' ' && i < 15) {
+            woord[i] = p[i] == '/' ? '-' : p[i];
+            i++;
+        }
+        woord[i] = '\0';
+        if (p[i] && p[i] != ' ') {
+            print("Zo noteer je sport: sport 20 roeien\n");
+            return;
+        }
+        if (datum_sleutel(woord) && !datum_gezet) {
+            datum_gezet = 1;
+            /* Normaliseren naar dd-mm-jjjj met nullen */
+            int sleutel = datum_sleutel(woord);
+            int dag = sleutel % 100;
+            int maand = (sleutel / 100) % 100;
+            int jaar = sleutel / 10000;
+            datum[0] = (char)('0' + dag / 10);
+            datum[1] = (char)('0' + dag % 10);
+            datum[2] = '-';
+            datum[3] = (char)('0' + maand / 10);
+            datum[4] = (char)('0' + maand % 10);
+            datum[5] = '-';
+            datum[6] = (char)('0' + (jaar / 1000) % 10);
+            datum[7] = (char)('0' + (jaar / 100) % 10);
+            datum[8] = (char)('0' + (jaar / 10) % 10);
+            datum[9] = (char)('0' + jaar % 10);
+            datum[10] = '\0';
+        } else if (!soort_gezet) {
+            kopieer_tekst(soort, woord, sizeof(soort));
+            soort_gezet = 1;
+        } else {
+            print("Zo noteer je sport: sport 20 roeien\n");
+            print("Oude keer kan ook: sport 20 roeien "
+                  "13-12-2026\n");
+            return;
+        }
+        p += i;
+        while (*p == ' ')
+            p++;
+    }
+    if (*p) {
+        print("Zo noteer je sport: sport 20 roeien\n");
+        return;
+    }
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    if (datum_sleutel(datum) > datum_sleutel(vandaag)) {
+        print("Die datum ligt in de toekomst, ");
+        print(gebruikersnaam);
+        print(". Dat kan ik nog niet noteren.\n");
+        return;
+    }
+    sport_noteer(minuten, soort, datum);
+    print("Genoteerd, ");
+    print(gebruikersnaam);
+    print(": ");
+    print_number(minuten);
+    print(" min ");
+    print(soort);
+    print(" op ");
+    print(datum);
+    print(".\nLaatste 7 dagen: ");
+    int week = sport_week_totaal();
+    print_number(week);
+    print(" van ");
+    print_number(SPORT_WEEKDOEL);
+    print(" min");
+    if (week >= SPORT_WEEKDOEL)
+        print(" (weekdoel bereikt!)");
+    print(".\nTyp 'sport' voor de lijst, 'bewaar' zet "
+          "het\nop schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -2751,6 +2990,21 @@ static void dagoverzicht(void)
         print("nog niet genoteerd (plant water)");
     }
     put_char('\n');
+    print("  Sport: ");
+    if (aantal_sport > 0) {
+        print_number(sport_vandaag());
+        print(" min vandaag, ");
+        int week = sport_week_totaal();
+        print_number(week);
+        print(" van ");
+        print_number(SPORT_WEEKDOEL);
+        print(" min deze week");
+        if (week >= SPORT_WEEKDOEL)
+            print(" (weekdoel bereikt!)");
+    } else {
+        print("nog niet genoteerd (sport 20 roeien)");
+    }
+    put_char('\n');
     int open_taken = 0, eerste_taak = -1;
     for (int i = 0; i < aantal_taken; i++)
         if (!taken_klaar[i]) {
@@ -2909,6 +3163,12 @@ static void weekoverzicht(void)
                 totaal_slaap += slaap_minuten[k];
                 slaap_dagen++;
             }
+        int sport_dag = sport_op_datum(datum);
+        if (sport_dag > 0) {
+            print("  sport ");
+            print_number(sport_dag);
+            print(" min");
+        }
         put_char('\n');
     }
     if (dagen_genoteerd > 0) {
@@ -2962,6 +3222,23 @@ static void weekoverzicht(void)
         print(" (");
         print_number(bd_n);
         print(bd_n == 1 ? " meting).\n" : " metingen).\n");
+    }
+    int sport_week = sport_week_totaal();
+    if (sport_week > 0) {
+        print("Sport deze week: ");
+        print_number(sport_week);
+        print(" van ");
+        print_number(SPORT_WEEKDOEL);
+        print(" min");
+        if (sport_week >= SPORT_WEEKDOEL)
+            print(" (weekdoel bereikt!). Knap, ");
+        else {
+            print(" (nog ");
+            print_number(SPORT_WEEKDOEL - sport_week);
+            print(" min te gaan). Ge kunt dat, ");
+        }
+        print(gebruikersnaam);
+        print("!\n");
     }
     print("Typ 'vandaag' voor het dagoverzicht.\n");
 }
@@ -4470,6 +4747,25 @@ static void gfx_chat_vraag_stel(const char *vraag)
             else
                 n = voeg_toe(a, n, ".");
         }
+    } else if (gfx_bevat_ci(vraag, "sport") ||
+               gfx_bevat_ci(vraag, "roei") ||
+               gfx_bevat_ci(vraag, "beweging")) {
+        int week = sport_week_totaal();
+        n = voeg_toe(a, n, "Vandaag ");
+        n = voeg_getal_toe(a, n, sport_vandaag());
+        n = voeg_toe(a, n, " min sport, laatste 7 dagen ");
+        n = voeg_getal_toe(a, n, week);
+        n = voeg_toe(a, n, " van ");
+        n = voeg_getal_toe(a, n, SPORT_WEEKDOEL);
+        n = voeg_toe(a, n, " min");
+        if (week >= SPORT_WEEKDOEL)
+            n = voeg_toe(a, n, ". Weekdoel bereikt, knap!");
+        else {
+            n = voeg_toe(a, n, ", nog ");
+            n = voeg_getal_toe(a, n, SPORT_WEEKDOEL - week);
+            n = voeg_toe(a, n, " min te gaan. Typ sport 20 "
+                               "roeien in tekst om te noteren.");
+        }
     } else if (gfx_bevat_ci(vraag, "routine")) {
         int klaar = routine_klaar_aantal();
         n = voeg_toe(a, n, "Routine vandaag: ");
@@ -4546,7 +4842,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
-                           "vandaag, week, water, slaap, routine, planten, taken, agenda, gewicht, calorieen of een grap.");
+                           "vandaag, week, water, slaap, routine, planten, sport, taken, agenda, gewicht, calorieen of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -6290,7 +6586,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "SLAAP/BLOEDDRUK/ROUTINE/PLANTEN: TYP IN TEKST",
+            "SLAAP/BLOEDDRUK/ROUTINE/PLANTEN/SPORT: TEKST",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -14136,6 +14432,30 @@ static int opslag_bewaar(void)
      * planten=14-12-2026. */
     for (int i = 0; i < aantal_plantendagen; i++)
         opslag_regel("planten", planten_datums[i]);
+    /* Nieuwe reeks les 6: ook de sport mee op schijf,
+     * als minuten|datum|soort, bijvoorbeeld
+     * sport=20|14-12-2026|roeien. */
+    for (int i = 0; i < aantal_sport; i++) {
+        char waarde[40];
+        int n = 0;
+        int v = sport_minuten[i];
+        char omgekeerd[8];
+        int m = 0;
+        while (v > 0) {
+            omgekeerd[m++] = (char)('0' + v % 10);
+            v /= 10;
+        }
+        while (m > 0)
+            waarde[n++] = omgekeerd[--m];
+        waarde[n++] = '|';
+        for (int j = 0; sport_datums[i][j] && n < 36; j++)
+            waarde[n++] = sport_datums[i][j];
+        waarde[n++] = '|';
+        for (int j = 0; sport_soorten[i][j] && n < 38; j++)
+            waarde[n++] = sport_soorten[i][j];
+        waarde[n] = '\0';
+        opslag_regel("sport", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -14238,6 +14558,7 @@ static int opslag_laden(void)
     routine_gedaan = 0;             /* nieuwe reeks les 4 */
     routine_datum[0] = '\0';
     aantal_plantendagen = 0;        /* nieuwe reeks les 5 */
+    aantal_sport = 0;               /* nieuwe reeks les 6 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -14422,6 +14743,37 @@ static int opslag_laden(void)
                           waarde,
                           sizeof(planten_datums[0]));
             aantal_plantendagen++;
+        } else if (opslag_begint(regel, "sport") &&
+                   aantal_sport < MAX_SPORT) {
+            /* minuten|datum|soort */
+            int v = 0, cijfers = 0;
+            const char *p = waarde;
+            while (*p >= '0' && *p <= '9') {
+                v = v * 10 + (*p - '0');
+                p++;
+                cijfers++;
+            }
+            if (cijfers && v >= 1 && v <= 600 && *p == '|') {
+                p++;
+                char datum[12];
+                int j = 0;
+                while (p[j] && p[j] != '|' && j < 11) {
+                    datum[j] = p[j];
+                    j++;
+                }
+                datum[j] = '\0';
+                if (p[j] == '|' && datum_sleutel(datum) &&
+                    p[j + 1]) {
+                    sport_minuten[aantal_sport] = v;
+                    kopieer_tekst(sport_datums[aantal_sport],
+                                  datum,
+                                  sizeof(sport_datums[0]));
+                    kopieer_tekst(sport_soorten[aantal_sport],
+                                  p + j + 1,
+                                  sizeof(sport_soorten[0]));
+                    aantal_sport++;
+                }
+            }
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -14536,6 +14888,12 @@ static void bewaar(void)
         print(aantal_plantendagen == 1 ? " plantendag"
                                        : " plantendagen");
     }
+    if (aantal_sport > 0) {
+        print(", ");
+        print_number(aantal_sport);
+        print(aantal_sport == 1 ? " sportkeer"
+                                : " sportkeren");
+    }
     if (routine_gedaan) {
         print(", je routine (");
         print_number(routine_klaar_aantal());
@@ -14578,6 +14936,7 @@ static void voer_commando_uit(const char *cmd)
         print("  slaap 23u30 7u00, bloeddruk 131 79 76 - meten\n");
         print("  routine - checklist, routine klaar 1 - vink af\n");
         print("  plant water - planten gegeven, planten - lijst\n");
+        print("  sport 20 roeien - noteer, sport - lijst+weekdoel\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -14656,6 +15015,22 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "plant") ||
                str_equal_ci(woord, "planten")) {
         planten(arg);
+    } else if (str_equal_ci(woord, "sport")) {
+        sport(arg);
+    } else if (str_equal_ci(woord, "roei") ||
+               str_equal_ci(woord, "roeien")) {
+        /* 'roei 20' is sporten met soort roeien erbij */
+        char samen[48];
+        int n = 0;
+        while (arg[n] && n < 30) {
+            samen[n] = arg[n];
+            n++;
+        }
+        const char *staart = " roeien";
+        for (int j = 0; staart[j] && n < 47; j++)
+            samen[n++] = staart[j];
+        samen[n] = '\0';
+        sport(*arg ? samen : arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();
