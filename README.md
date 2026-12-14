@@ -222,6 +222,13 @@ Na de setup begroet Alissa je:
   tijd ernaast en een stopwatch met klikbare
   START/STOP- en RESET-knoppen, zoals bij het
   commando `stopwatch` (in seconden).
+  In de Teken-app (TEKEN in het dock, of typ
+  `teken`) kies je een kleur in het palet en
+  teken je door de muisknop ingedrukt te houden
+  en te slepen; snel slepen wordt een vloeiende
+  lijn. WIS maakt het tekenvel leeg. Eerlijk:
+  de tekening blijft alleen tijdens de sessie
+  staan, `bewaar` neemt hem nog niet mee.
   Esc (of een toets buiten Notities, Taken,
   Agenda en Boodschappen)
   gaat terug naar tekstmodus. Lukt
@@ -622,6 +629,8 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   cijfers en + - x / = in het dock (REKEN)
 - [x] Klok-app grafisch bedienen: analoge klok
   die live meeloopt + stopwatch START/STOP/RESET
+- [x] Teken-app grafisch bedienen: kleur kiezen,
+  slepen met muisknop ingedrukt, WIS maakt leeg
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

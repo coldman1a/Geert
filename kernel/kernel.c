@@ -2457,10 +2457,10 @@ static const char *gfx_klik_naam(int x, int y)
     static const char *apps[] = {
         "KALENDER", "BROWSER", "NOTITIES", "TAKEN",
         "BOODSCHAPPEN", "MUZIEK", "SPEL", "BESTANDEN",
-        "COLDMANIA", "REKEN", "HELP"
+        "COLDMANIA", "REKEN", "TEKEN", "HELP"
     };
-    if (y >= 368 && y < 436 && x >= 67 && x < 573)
-        return apps[(x - 67) / 46];         /* dock */
+    if (y >= 368 && y < 436 && x >= 43 && x < 595)
+        return apps[(x - 43) / 46];         /* dock */
     if (y < 26 && x < 96)
         return "INSTELLINGEN";  /* logo + GEERT in menubalk */
     if (y < 26)
@@ -2507,6 +2507,17 @@ static int gfx_reken_fout = 0;      /* delen door nul */
 static int gfx_stopwatch_loopt = 0;
 static int gfx_stopwatch_start = 0;  /* seconden van de dag */
 static int gfx_stopwatch_verstreken = 0;
+/* Grafische Teken-app: klein tekenvel in het geheugen.
+ * Elke cel is een kleurindex; 0 = wit papier. */
+#define TEKEN_BREED 68
+#define TEKEN_HOOG 28
+static u8 gfx_teken_vel[TEKEN_BREED * TEKEN_HOOG];
+static int gfx_teken_kleur = 1;
+static const u32 gfx_teken_kleuren[] = {
+    0x00ffffff, 0x00111111, 0x00e04040, 0x00e08030,
+    0x00e0c040, 0x0040c060, 0x0040a0e0, 0x00a060e0
+};
+static const char *gfx_start_app = 0;
 static const int gfx_sin60[60] = {
     0, 105, 208, 309, 407, 500, 588, 669, 743, 809,
     866, 914, 951, 978, 995, 1000, 995, 978, 951, 914,
@@ -2630,6 +2641,9 @@ static void gfx_onderbalk(const char *open_app)
     } else if (open_app && str_equal_ci(open_app, "KLOK")) {
         gfx_tekst(320, 448, "KLOK LOOPT MEE - KLIK START/STOP OF RESET", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "TEKEN")) {
+        gfx_tekst(320, 448, "KIES KLEUR - HOUD MUISKNOP IN OM TE TEKENEN", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "WIS MAAKT LEEG - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "SPEL")) {
         gfx_tekst(320, 448, "KLIK EEN GETAL - ALISSA ZEGT HOGER OF LAGER", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
@@ -2660,6 +2674,24 @@ static void gfx_melding(const char *tekst)
  * klikken om apps te openen, venster slepen aan de
  * titelbalk, typen in de Notities-app (AZERTY), of
  * Esc/een toets om terug te gaan naar tekst. */
+/* Eén kwaststip (2x2 cellen) op het tekenvel zetten
+ * en meteen op het scherm tonen. */
+static void gfx_teken_stip(int cx, int cy)
+{
+    for (int dy = 0; dy < 2; dy++)
+        for (int dx = 0; dx < 2; dx++) {
+            int px = cx + dx, py = cy + dy;
+            if (px >= 0 && px < TEKEN_BREED &&
+                py >= 0 && py < TEKEN_HOOG) {
+                gfx_teken_vel[py * TEKEN_BREED + px] =
+                    (u8)gfx_teken_kleur;
+                gfx_vlak(venster_x + 24 + px * 6,
+                         venster_y + 84 + py * 6, 6, 6,
+                         gfx_teken_kleuren[gfx_teken_kleur]);
+            }
+        }
+}
+
 static void gfx_muis_lus(void)
 {
     muis_x = 320;
@@ -2674,8 +2706,15 @@ static void gfx_muis_lus(void)
 
     u8 pakket[3];
     int idx = 0;
-    const char *open_app = 0;
+    const char *open_app = gfx_start_app;
+    if (open_app) {
+        gfx_app_venster(open_app);
+        gfx_onderbalk(open_app);
+        if (heeft_muis)
+            muis_cursor_teken();
+    }
     int sleept = 0, sleep_dx = 0, sleep_dy = 0;
+    int teken_vorige_x = -1, teken_vorige_y = -1;
     int shift = 0, uitgebreid = 0;
     for (;;) {
         u8 status = inb(0x64);
@@ -2884,10 +2923,45 @@ static void gfx_muis_lus(void)
                     gfx_onderbalk(open_app);
                 }
             }
+            if ((knoppen & 1) && open_app &&
+                str_equal_ci(open_app, "TEKEN") &&
+                muis_x >= venster_x + 24 &&
+                muis_x < venster_x + 24 + TEKEN_BREED * 6 &&
+                muis_y >= venster_y + 84 &&
+                muis_y < venster_y + 84 + TEKEN_HOOG * 6) {
+                /* Tekenen terwijl de knop ingedrukt blijft:
+                 * kwast van 2x2 cellen, meteen zichtbaar. */
+                int cx = (muis_x - (venster_x + 24)) / 6;
+                int cy = (muis_y - (venster_y + 84)) / 6;
+                if (teken_vorige_x < 0) {
+                    teken_vorige_x = cx;
+                    teken_vorige_y = cy;
+                }
+                /* Lijn tussen vorige en nieuwe plek, zodat
+                 * snel slepen geen stippen achterlaat. */
+                int stappen = cx - teken_vorige_x;
+                if (stappen < 0) stappen = -stappen;
+                int stappen_y = cy - teken_vorige_y;
+                if (stappen_y < 0) stappen_y = -stappen_y;
+                if (stappen_y > stappen) stappen = stappen_y;
+                for (int i = 0; i <= stappen; i++) {
+                    int px = teken_vorige_x, py = teken_vorige_y;
+                    if (stappen > 0) {
+                        px += (cx - teken_vorige_x) * i / stappen;
+                        py += (cy - teken_vorige_y) * i / stappen;
+                    }
+                    gfx_teken_stip(px, py);
+                }
+                teken_vorige_x = cx;
+                teken_vorige_y = cy;
+            }
             muis_cursor_teken();
         }
-        if (los)
+        if (los) {
             sleept = 0;
+            teken_vorige_x = -1;
+            teken_vorige_y = -1;
+        }
         if (klik) {
             const char *naam = gfx_klik_naam(muis_x, muis_y);
             muis_cursor_wis();
@@ -3046,6 +3120,44 @@ static void gfx_muis_lus(void)
                     gfx_stopwatch_loopt = 0;
                     gfx_stopwatch_verstreken = 0;
                 }
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       str_equal_ci(open_app, "TEKEN") &&
+                       muis_y >= venster_y + 44 &&
+                       muis_y < venster_y + 76 &&
+                       ((muis_x >= venster_x + 24 &&
+                         muis_x < venster_x + 24 + 8 * 36) ||
+                        (muis_x >= venster_x + 340 &&
+                         muis_x < venster_x + VENSTER_W - 24))) {
+                /* Kleur kiezen of het tekenvel wissen */
+                if (muis_x >= venster_x + 340) {
+                    for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
+                        gfx_teken_vel[i] = 0;
+                } else {
+                    gfx_teken_kleur =
+                        (muis_x - (venster_x + 24)) / 36;
+                }
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       str_equal_ci(open_app, "TEKEN") &&
+                       muis_x >= venster_x + 24 &&
+                       muis_x < venster_x + 24 + TEKEN_BREED * 6 &&
+                       muis_y >= venster_y + 84 &&
+                       muis_y < venster_y + 84 + TEKEN_HOOG * 6) {
+                /* Eerste stip van een lijn (slepen tekent verder) */
+                int cx = (muis_x - (venster_x + 24)) / 6;
+                int cy = (muis_y - (venster_y + 84)) / 6;
+                for (int dy = 0; dy < 2; dy++)
+                    for (int dx = 0; dx < 2; dx++) {
+                        int px = cx + dx, py = cy + dy;
+                        if (px < TEKEN_BREED && py < TEKEN_HOOG)
+                            gfx_teken_vel[py * TEKEN_BREED + px] =
+                                (u8)gfx_teken_kleur;
+                    }
                 gfx_bureaublad_teken();
                 gfx_app_venster(open_app);
                 gfx_onderbalk(open_app);
@@ -3301,14 +3413,14 @@ static void gfx_bureaublad_teken(void)
         static const char *apps[] = {
             "KALEND", "BROWSER", "NOTITIE", "TAKEN",
             "BOODSCH", "MUZIEK", "SPEL", "BESTAND",
-            "COLDM", "REKEN", "HELP"
+            "COLDM", "REKEN", "TEKEN", "HELP"
         };
         static const u32 kleuren[] = {
             0x00e04040, 0x0040a0e0, 0x00e0c040, 0x0040c060,
             0x00e08030, 0x00a060e0, 0x004060e0, 0x0040b0c0,
-            0x00f2f2f5, 0x00208040, 0x00808088
+            0x00f2f2f5, 0x00208040, 0x00e040a0, 0x00808088
         };
-        const int dock_x = 59, dock_y = 368, dock_w = 522, dock_h = 68;
+        const int dock_x = 35, dock_y = 368, dock_w = 570, dock_h = 68;
         gfx_vlak(dock_x + 4, dock_y + 5, dock_w, dock_h, 0x000a0e18);
         gfx_vlak(dock_x, dock_y, dock_w, dock_h, 0x00c8c8ce);
         gfx_vlak(dock_x, dock_y, 4, 4, GFX_DONKER);
@@ -3316,7 +3428,7 @@ static void gfx_bureaublad_teken(void)
         gfx_vlak(dock_x, dock_y + dock_h - 4, 4, 4, GFX_DONKER);
         gfx_vlak(dock_x + dock_w - 4, dock_y + dock_h - 4, 4, 4,
                  GFX_DONKER);
-        for (int i = 0; i < 11; i++) {
+        for (int i = 0; i < 12; i++) {
             int slot_x = dock_x + 8 + i * 46;
             gfx_vlak(slot_x + 6, dock_y + 7, 36, 36, kleuren[i]);
             gfx_vlak(slot_x + 6, dock_y + 7, 3, 3, 0x00c8c8ce);
@@ -3674,6 +3786,37 @@ static void gfx_app_venster(const char *naam)
         gfx_vlak(x + 236, y + 238, w - 260, 32, 0x004060e0);
         gfx_tekst(x + 236 + (w - 260) / 2, y + 247, "RESET",
                   2, 0x00ffffff);
+    } else if (str_equal_ci(naam, "TEKEN")) {
+        /* Tekenvel met kleurenpalet en WIS-knop. Het
+         * tekenvel blijft tijdens de sessie staan. */
+        for (int i = 0; i < 8; i++) {
+            int bx = tx + i * 36;
+            gfx_vlak(bx, ty, 32, 32, gfx_teken_kleuren[i]);
+            gfx_vlak(bx, ty, 32, 1, GFX_RAND);
+            gfx_vlak(bx, ty + 31, 32, 1, GFX_RAND);
+            gfx_vlak(bx, ty, 1, 32, GFX_RAND);
+            gfx_vlak(bx + 31, ty, 1, 32, GFX_RAND);
+            if (i == gfx_teken_kleur) {
+                gfx_vlak(bx - 2, ty - 2, 36, 3, GFX_ACCENT);
+                gfx_vlak(bx - 2, ty + 31, 36, 3, GFX_ACCENT);
+                gfx_vlak(bx - 2, ty - 2, 3, 36, GFX_ACCENT);
+                gfx_vlak(bx + 31, ty - 2, 3, 36, GFX_ACCENT);
+            }
+        }
+        gfx_vlak(x + 340, ty, w - 364, 32, 0x00e04040);
+        gfx_tekst(x + 340 + (w - 364) / 2, ty + 9, "WIS",
+                  2, 0x00ffffff);
+        for (int py = 0; py < TEKEN_HOOG; py++)
+            for (int px = 0; px < TEKEN_BREED; px++)
+                gfx_vlak(tx + px * 6, ty + 40 + py * 6, 6, 6,
+                         gfx_teken_kleuren[
+                             gfx_teken_vel[py * TEKEN_BREED + px]]);
+        gfx_vlak(tx, ty + 40, TEKEN_BREED * 6, 1, GFX_RAND);
+        gfx_vlak(tx, ty + 40 + TEKEN_HOOG * 6 - 1,
+                 TEKEN_BREED * 6, 1, GFX_RAND);
+        gfx_tekst_links(tx, y + h - 24,
+                        "HOUD MUISKNOP IN EN SLEEP OM TE TEKENEN",
+                        1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "HELP")) {
         static const char *regels[] = {
             "KLIK OP DOCK OF KAART: APP OPENT",
@@ -3688,12 +3831,13 @@ static void gfx_app_venster(const char *naam)
             "MUZIEK: KLIK EEN LIEDJE OM TE SPELEN",
             "REKEN: KLIK OF TYP CIJFERS EN + - X / =",
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
+            "TEKEN: KLEUR KIEZEN, SLEEP MET MUISKNOP IN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "BROWSER, VEILIG EN BEWAAR."
         };
-        for (int i = 0; i < 15; i++)
-            gfx_tekst_links(tx, ty + i * 17, regels[i], 2, GFX_TEKST);
+        for (int i = 0; i < 16; i++)
+            gfx_tekst_links(tx, ty + i * 16, regels[i], 2, GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         static const char *liedjes[] = {
             "VADER JACOB", "ODE AAN DE VREUGDE",
@@ -3870,7 +4014,9 @@ static void grafisch(void)
         print("klik in Muziek een liedje om te spelen\n");
         print("en reken in Reken met klikbare knoppen,\n");
         print("en de Klok toont een analoge klok met\n");
-        print("stopwatch (START/STOP en RESET klikken).\n");
+        print("stopwatch (START/STOP en RESET klikken),\n");
+        print("en in Teken kies je een kleur en sleep je\n");
+        print("met de muisknop ingedrukt om te tekenen.\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
@@ -11607,6 +11753,7 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
         print("  grafisch/muis - klik apps, GEERT=instellingen\n");
+        print("  teken - Teken-app in grafisch bureaublad\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
@@ -11686,6 +11833,10 @@ static void voer_commando_uit(const char *cmd)
         compliment();
     } else if (str_equal_ci(woord, "bureaublad")) {
         bureaublad();
+    } else if (str_equal_ci(woord, "teken")) {
+        gfx_start_app = "TEKEN";
+        grafisch();
+        gfx_start_app = 0;
     } else if (str_equal_ci(woord, "grafisch") ||
                str_equal_ci(woord, "muis")) {
         grafisch();
