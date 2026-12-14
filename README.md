@@ -688,6 +688,10 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   noteert met datum, `calorieen` toont totaal van
   vandaag en nog over tot budget 1.400 kcal,
   `bewaar` zet ze op schijf
+- [x] Dagoverzicht: `vandaag` (of `dagoverzicht`) toont
+  datum, laatste gewicht, calorieen van vandaag, open
+  taken, agenda, boodschappen en je notitie in een
+  oogopslag; Alissa kent in de chat ook "vandaag"
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

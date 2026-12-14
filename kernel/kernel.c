@@ -21,7 +21,7 @@
  *             kernel, coldcore, logo, grafisch, muis, bewaar,
  *             slot, wachtwoord, instellingen, over mij,
  *             alissa, chat, gewicht, gewichten, grafiek,
- *             calorie, calorieen, kcal,
+ *             calorie, calorieen, kcal, vandaag, dagoverzicht,
  *             wis, hallo, grap
  */
 
@@ -1687,6 +1687,97 @@ static void gekocht(const char *arg)
     print("!\n");
 }
 
+/* --- Les 19 van 20: dagoverzicht ---
+ * Alles van vandaag in een oogopslag: datum, gewicht,
+ * calorieen, taken, agenda, boodschappen en notitie.
+ * Leest alleen de bestaande lijsten, verandert niets. */
+static void dagoverzicht(void)
+{
+    print("Dagoverzicht voor ");
+    print(gebruikersnaam);
+    print(":\n");
+    print("  ");
+    print_datum();
+    if (aantal_gewichten > 0) {
+        int laatste = gewichten[aantal_gewichten - 1];
+        print("  Gewicht: ");
+        print_kg(laatste);
+        print(" kg (");
+        print(gewicht_datums[aantal_gewichten - 1]);
+        print(")");
+        if (laatste > GEWICHT_DOEL) {
+            print(", nog ");
+            print_kg(laatste - GEWICHT_DOEL);
+            print(" kg tot 85,0 kg");
+        } else {
+            print(", doel bereikt!");
+        }
+        put_char('\n');
+    } else {
+        print("  Gewicht: nog geen meting (gewicht 91,1)\n");
+    }
+    int kcal = calorie_totaal_vandaag();
+    print("  Calorieen: ");
+    print_number(kcal);
+    print(" van 1400 kcal");
+    if (kcal < CALORIE_BUDGET) {
+        print(", nog ");
+        print_number(CALORIE_BUDGET - kcal);
+        print(" over");
+    } else if (kcal > CALORIE_BUDGET) {
+        print(", ");
+        print_number(kcal - CALORIE_BUDGET);
+        print(" over je budget");
+    } else {
+        print(", precies op je budget");
+    }
+    put_char('\n');
+    int open_taken = 0, eerste_taak = -1;
+    for (int i = 0; i < aantal_taken; i++)
+        if (!taken_klaar[i]) {
+            open_taken++;
+            if (eerste_taak < 0) eerste_taak = i;
+        }
+    print("  Taken: ");
+    print_number(open_taken);
+    print(open_taken == 1 ? " open" : " open");
+    if (eerste_taak >= 0) {
+        print(", eerst: ");
+        print(taken_lijst[eerste_taak]);
+    }
+    put_char('\n');
+    print("  Agenda: ");
+    print_number(aantal_agenda);
+    print(aantal_agenda == 1 ? " afspraak" : " afspraken");
+    if (aantal_agenda > 0) {
+        print(", eerst: ");
+        print(agenda_lijst[0]);
+    }
+    put_char('\n');
+    int open_boodschappen = 0, eerste_boodschap = -1;
+    for (int i = 0; i < aantal_boodschappen; i++)
+        if (!boodschappen_gekocht[i]) {
+            open_boodschappen++;
+            if (eerste_boodschap < 0) eerste_boodschap = i;
+        }
+    print("  Boodschappen: ");
+    print_number(open_boodschappen);
+    print(" te kopen");
+    if (eerste_boodschap >= 0) {
+        print(", eerst: ");
+        print(boodschappen_lijst[eerste_boodschap]);
+    }
+    put_char('\n');
+    if (heeft_notitie) {
+        print("  Notitie: ");
+        print(notitie_tekst);
+        put_char('\n');
+    }
+    print("Dat was het voor vandaag. Ge kunt dat, ");
+    print(gebruikersnaam);
+    print("!\n");
+}
+
 /* --- Slot: simpele vergrendeling tijdens de sessie ---
  * Let op: dit is speelgoed-beveiliging, geen echte beveiliging.
  * De code staat alleen in het geheugen, wordt bewust niet
@@ -3095,6 +3186,24 @@ static void gfx_chat_vraag_stel(const char *vraag)
                 n = voeg_toe(a, n, "Doel bereikt, knap!");
             }
         }
+    } else if (gfx_bevat_ci(vraag, "dagoverzicht") ||
+               gfx_bevat_ci(vraag, "vandaag")) {
+        int open_taken = 0;
+        for (int i = 0; i < aantal_taken; i++)
+            if (!taken_klaar[i]) open_taken++;
+        int kcal = calorie_totaal_vandaag();
+        n = voeg_toe(a, n, "Vandaag: ");
+        n = voeg_getal_toe(a, n, kcal);
+        n = voeg_toe(a, n, " van 1400 kcal, ");
+        n = voeg_getal_toe(a, n, open_taken);
+        n = voeg_toe(a, n, open_taken == 1 ? " taak open, "
+                                           : " taken open, ");
+        n = voeg_getal_toe(a, n, aantal_agenda);
+        n = voeg_toe(a, n, aantal_agenda == 1
+                               ? " afspraak. Typ dagoverzicht "
+                                 "in tekst voor alles."
+                               : " afspraken. Typ dagoverzicht "
+                                 "in tekst voor alles.");
     } else if (gfx_bevat_ci(vraag, "calorie") ||
                gfx_bevat_ci(vraag, "kcal")) {
         int totaal = calorie_totaal_vandaag();
@@ -3138,7 +3247,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
-                           "taken, agenda, gewicht, calorieen of een grap.");
+                           "vandaag, taken, agenda, gewicht, calorieen of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -12951,6 +13060,7 @@ static void voer_commando_uit(const char *cmd)
         print("  gewicht 94,3 03-09-2026 - oude meting erbij\n");
         print("  grafiek - Gewicht-app, calorie 350 ontbijt\n");
         print("  calorieen - totaal vandaag, budget 1400 kcal\n");
+        print("  vandaag - dagoverzicht in een oogopslag\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
@@ -13014,6 +13124,9 @@ static void voer_commando_uit(const char *cmd)
         calorie(arg);
     } else if (str_equal_ci(woord, "calorieen")) {
         calorie_lijst();
+    } else if (str_equal_ci(woord, "vandaag") ||
+               str_equal_ci(woord, "dagoverzicht")) {
+        dagoverzicht();
     } else if (str_equal_ci(woord, "weer")) {
         weer();
     } else if (str_equal_ci(woord, "muziek")) {
