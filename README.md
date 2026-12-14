@@ -226,9 +226,10 @@ Na de setup begroet Alissa je:
   `teken`) kies je een kleur in het palet en
   teken je door de muisknop ingedrukt te houden
   en te slepen; snel slepen wordt een vloeiende
-  lijn. WIS maakt het tekenvel leeg. Eerlijk:
-  de tekening blijft alleen tijdens de sessie
-  staan, `bewaar` neemt hem nog niet mee.
+  lijn. WIS maakt het tekenvel leeg. Met
+  `bewaar` gaat de tekening (en de gekozen
+  kleur) mee op schijf, zodat ze na herstart
+  weer in de Teken-app staat.
   Esc (of een toets buiten Notities, Taken,
   Agenda en Boodschappen)
   gaat terug naar tekstmodus. Lukt
@@ -559,7 +560,8 @@ Na de setup begroet Alissa je:
   geen echte beveiliging; de code wordt bewust niet op
   schijf bewaard en is na herstart weg.
 - `bewaar` — instellingen, notitie, taken, agenda,
-  boodschappen, mappen en bestanden op schijf zetten
+  boodschappen, mappen, bestanden en je tekening
+  uit de Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
   de setup over; ook `herstart` bewaart eerst automatisch.

@@ -2513,6 +2513,15 @@ static int gfx_stopwatch_verstreken = 0;
 #define TEKEN_HOOG 28
 static u8 gfx_teken_vel[TEKEN_BREED * TEKEN_HOOG];
 static int gfx_teken_kleur = 1;
+/* Staat er iets op het tekenvel? (les 13 van 20: dan neemt
+ * 'bewaar' de tekening mee op schijf) */
+static int gfx_teken_heeft(void)
+{
+    for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
+        if (gfx_teken_vel[i])
+            return 1;
+    return 0;
+}
 static const u32 gfx_teken_kleuren[] = {
     0x00ffffff, 0x00111111, 0x00e04040, 0x00e08030,
     0x00e0c040, 0x0040c060, 0x0040a0e0, 0x00a060e0
@@ -3787,8 +3796,9 @@ static void gfx_app_venster(const char *naam)
         gfx_tekst(x + 236 + (w - 260) / 2, y + 247, "RESET",
                   2, 0x00ffffff);
     } else if (str_equal_ci(naam, "TEKEN")) {
-        /* Tekenvel met kleurenpalet en WIS-knop. Het
-         * tekenvel blijft tijdens de sessie staan. */
+        /* Tekenvel met kleurenpalet en WIS-knop. Met
+         * 'bewaar' gaat de tekening mee op schijf en
+         * staat ze er na herstart weer (les 13 van 20). */
         for (int i = 0; i < 8; i++) {
             int bx = tx + i * 36;
             gfx_vlak(bx, ty, 32, 32, gfx_teken_kleuren[i]);
@@ -3831,7 +3841,7 @@ static void gfx_app_venster(const char *naam)
             "MUZIEK: KLIK EEN LIEDJE OM TE SPELEN",
             "REKEN: KLIK OF TYP CIJFERS EN + - X / =",
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
-            "TEKEN: KLEUR KIEZEN, SLEEP MET MUISKNOP IN",
+            "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "BROWSER, VEILIG EN BEWAAR."
@@ -11390,7 +11400,8 @@ static void wis_bestand(const char *arg)
 
 /* --- Les 10 van 10: bewaren op schijf (ATA PIO) ---
  * Coldcore schrijft instellingen, notitie, taken, agenda,
- * boodschappen, mappen en bestanden naar een vaste plek in
+ * boodschappen, mappen, bestanden en (les 13 van 20) de
+ * tekening uit de Teken-app naar een vaste plek in
  * de schijfimage (LBA 1024, 16 sectoren = 8 KiB, ruim voorbij
  * bootloader en kernel). Bij het opstarten leest hij ze terug,
  * zodat alles blijft staan na herstart.
@@ -11529,6 +11540,23 @@ static int opslag_bewaar(void)
         opslag_tekst(bestanden_lijst[i].inhoud);
         opslag_tekst("\n");
     }
+    /* Les 13 van 20: ook de tekening mee op schijf, rij
+     * per rij als cijfers 0-7 (kleurindex per cel), plus
+     * de gekozen kleur. Leeg tekenvel = niets bewaren. */
+    if (gfx_teken_heeft()) {
+        char kleur_tekst[2];
+        kleur_tekst[0] = (char)('0' + gfx_teken_kleur);
+        kleur_tekst[1] = '\0';
+        opslag_regel("tekenkleur", kleur_tekst);
+        for (int y = 0; y < TEKEN_HOOG; y++) {
+            char rij[TEKEN_BREED + 1];
+            for (int x = 0; x < TEKEN_BREED; x++)
+                rij[x] = (char)('0' +
+                    gfx_teken_vel[y * TEKEN_BREED + x]);
+            rij[TEKEN_BREED] = '\0';
+            opslag_regel("teken", rij);
+        }
+    }
     u32 som = 0;
     for (int i = 0; i < opslag_pos; i++)
         som += opslag_buf[i];
@@ -11608,6 +11636,9 @@ static int opslag_laden(void)
     notitie_tekst[0] = '\0';
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
+    for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
+        gfx_teken_vel[i] = 0;
+    int teken_rij = 0;              /* les 13 van 20 */
 
     int pos = 15;                   /* na "GEERT-OPSLAG-1\n" */
     while (pos < som_plek) {
@@ -11662,6 +11693,17 @@ static int opslag_laden(void)
             kopieer_tekst(map_namen[aantal_mappen], waarde,
                           sizeof(map_namen[0]));
             aantal_mappen++;
+        } else if (opslag_begint(regel, "tekenkleur") &&
+                   waarde[0] >= '0' && waarde[0] <= '7') {
+            gfx_teken_kleur = waarde[0] - '0';
+        } else if (opslag_begint(regel, "teken") &&
+                   teken_rij < TEKEN_HOOG) {
+            /* Eén rij van de tekening: cijfers 0-7 */
+            for (int x = 0; x < TEKEN_BREED && waarde[x]; x++)
+                if (waarde[x] >= '0' && waarde[x] <= '7')
+                    gfx_teken_vel[teken_rij * TEKEN_BREED + x] =
+                        (u8)(waarde[x] - '0');
+            teken_rij++;
         } else if (opslag_begint(regel, "bestand") &&
                    waarde[0] >= '0' && waarde[0] <= '7' &&
                    waarde[1] == '|') {
@@ -11729,7 +11771,9 @@ static void bewaar(void)
     print_number(aantal_mappen - 1);
     print(" mappen en ");
     print_number(bestanden_aantal);
-    print(" bestanden.\n");
+    print(" bestanden");
+    print(gfx_teken_heeft() ? " en je tekening" : "");
+    print(".\n");
     print("Na herstart lees ik alles vanzelf terug.\n");
     print("Je slotcode bewaar ik bewust niet op schijf.\n");
 }
