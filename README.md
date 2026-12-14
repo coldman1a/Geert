@@ -272,6 +272,14 @@ Na de setup begroet Alissa je:
 - `calorieen` — lijst van vandaag met totaal, balkje
   en nog over tot 1.400 kcal. `calorie wis` wist
   alles. In de Alissa-chat kent ze ook "calorieen".
+- `vandaag` (of `dagoverzicht`) — alles van vandaag in
+  een oogopslag: datum, gewicht, calorieen, taken,
+  agenda, boodschappen en je notitie.
+- `week` (of `weekoverzicht`) — de laatste 7 dagen
+  naast elkaar: calorieen per dag met balkje, gewicht
+  als er die dag een meting was, gemiddelde per
+  genoteerde dag en gewichtsverschil over de week.
+  In de Alissa-chat kent ze ook "week".
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
   meer Sir Memesalot en Grafhumor, geen echte data).
@@ -692,6 +700,10 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   datum, laatste gewicht, calorieen van vandaag, open
   taken, agenda, boodschappen en je notitie in een
   oogopslag; Alissa kent in de chat ook "vandaag"
+- [x] Weekoverzicht: `week` (of `weekoverzicht`) toont
+  de laatste 7 dagen met calorieen per dag, gewicht
+  per meting, gemiddelde en gewichtsverschil;
+  Alissa kent in de chat ook "week"
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

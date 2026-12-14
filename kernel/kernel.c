@@ -1778,6 +1778,136 @@ static void dagoverzicht(void)
     print("!\n");
 }
 
+/* --- Les 20 van 20: weekoverzicht ---
+ * De laatste 7 dagen naast elkaar: calorieen per dag
+ * met balkje, gewicht als er die dag een meting was,
+ * plus gemiddelde en gewichtsverschil over de week.
+ * Leest alleen de bestaande lijsten. */
+static int dagen_in_maand(int jaar, int maand)
+{
+    static const int dagen[] = {
+        31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+    };
+    if (maand == 2 &&
+        ((jaar % 4 == 0 && jaar % 100 != 0) || jaar % 400 == 0))
+        return 29;
+    return dagen[maand - 1];
+}
+
+static void weekoverzicht(void)
+{
+    struct rtc t;
+    rtc_lees(&t);
+    int jaar[7], maand[7], dag[7];
+    int j = t.year, m = t.month, d = t.day;
+    for (int i = 6; i >= 0; i--) {
+        jaar[i] = j;
+        maand[i] = m;
+        dag[i] = d;
+        d--;
+        if (d < 1) {
+            m--;
+            if (m < 1) {
+                m = 12;
+                j--;
+            }
+            d = dagen_in_maand(j, m);
+        }
+    }
+    print("Weekoverzicht voor ");
+    print(gebruikersnaam);
+    print(" (laatste 7 dagen):\n");
+    int totaal_kcal = 0, dagen_genoteerd = 0, onder_budget = 0;
+    int eerste_gewicht = -1, laatste_gewicht = -1;
+    for (int i = 0; i < 7; i++) {
+        char datum[12];
+        datum[0] = (char)('0' + dag[i] / 10);
+        datum[1] = (char)('0' + dag[i] % 10);
+        datum[2] = '-';
+        datum[3] = (char)('0' + maand[i] / 10);
+        datum[4] = (char)('0' + maand[i] % 10);
+        datum[5] = '-';
+        datum[6] = (char)('0' + (jaar[i] / 1000) % 10);
+        datum[7] = (char)('0' + (jaar[i] / 100) % 10);
+        datum[8] = (char)('0' + (jaar[i] / 10) % 10);
+        datum[9] = (char)('0' + jaar[i] % 10);
+        datum[10] = '\0';
+        int kcal = 0, genoteerd = 0;
+        for (int k = 0; k < aantal_calorieen; k++)
+            if (str_equal_ci(calorie_datums[k], datum)) {
+                kcal += calorie_kcal[k];
+                genoteerd = 1;
+            }
+        int gewicht_vandaag = -1;
+        for (int k = 0; k < aantal_gewichten; k++)
+            if (str_equal_ci(gewicht_datums[k], datum))
+                gewicht_vandaag = gewichten[k];
+        print("  ");
+        print_number2(dag[i]);
+        put_char('-');
+        print_number2(maand[i]);
+        print(i == 6 ? " (vandaag) " : "           ");
+        if (genoteerd) {
+            print_number(kcal);
+            print(" kcal ");
+            int balk = kcal / 70;
+            if (balk > 20) balk = 20;
+            for (int b = 0; b < balk; b++)
+                put_char('#');
+            totaal_kcal += kcal;
+            dagen_genoteerd++;
+            if (kcal <= CALORIE_BUDGET)
+                onder_budget++;
+        } else {
+            print("geen calorieen genoteerd");
+        }
+        if (gewicht_vandaag >= 0) {
+            print("  ");
+            print_kg(gewicht_vandaag);
+            print(" kg");
+            if (eerste_gewicht < 0)
+                eerste_gewicht = gewicht_vandaag;
+            laatste_gewicht = gewicht_vandaag;
+        }
+        put_char('\n');
+    }
+    if (dagen_genoteerd > 0) {
+        print("Gemiddeld ");
+        print_number(totaal_kcal / dagen_genoteerd);
+        print(" kcal per genoteerde dag, ");
+        print_number(onder_budget);
+        print(" van ");
+        print_number(dagen_genoteerd);
+        print(" dagen binnen budget.\n");
+    } else {
+        print("Nog geen calorieen deze week. Noteer met:\n");
+        print("calorie 350 ontbijt\n");
+    }
+    if (eerste_gewicht >= 0 && laatste_gewicht != eerste_gewicht) {
+        int verschil = laatste_gewicht - eerste_gewicht;
+        print("Gewicht deze week: ");
+        print_kg(eerste_gewicht);
+        print(" naar ");
+        print_kg(laatste_gewicht);
+        print(" kg (");
+        print_kg(verschil < 0 ? -verschil : verschil);
+        print(verschil < 0 ? " kg eraf). Knap, " : " kg erbij). ");
+        print(gebruikersnaam);
+        print("!\n");
+    } else if (laatste_gewicht >= 0) {
+        print("Laatste gewicht deze week: ");
+        print_kg(laatste_gewicht);
+        print(" kg, nog ");
+        if (laatste_gewicht > GEWICHT_DOEL) {
+            print_kg(laatste_gewicht - GEWICHT_DOEL);
+            print(" kg tot 85,0 kg.\n");
+        } else {
+            print("0,0 kg: doel bereikt!\n");
+        }
+    }
+    print("Typ 'vandaag' voor het dagoverzicht.\n");
+}
+
 /* --- Slot: simpele vergrendeling tijdens de sessie ---
  * Let op: dit is speelgoed-beveiliging, geen echte beveiliging.
  * De code staat alleen in het geheugen, wordt bewust niet
@@ -3186,6 +3316,10 @@ static void gfx_chat_vraag_stel(const char *vraag)
                 n = voeg_toe(a, n, "Doel bereikt, knap!");
             }
         }
+    } else if (gfx_bevat_ci(vraag, "week")) {
+        n = voeg_toe(a, n, "Typ week in tekst voor je "
+                           "laatste 7 dagen: calorieen en "
+                           "gewicht naast elkaar.");
     } else if (gfx_bevat_ci(vraag, "dagoverzicht") ||
                gfx_bevat_ci(vraag, "vandaag")) {
         int open_taken = 0;
@@ -3247,7 +3381,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
-                           "vandaag, taken, agenda, gewicht, calorieen of een grap.");
+                           "vandaag, week, taken, agenda, gewicht, calorieen of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -13060,7 +13194,7 @@ static void voer_commando_uit(const char *cmd)
         print("  gewicht 94,3 03-09-2026 - oude meting erbij\n");
         print("  grafiek - Gewicht-app, calorie 350 ontbijt\n");
         print("  calorieen - totaal vandaag, budget 1400 kcal\n");
-        print("  vandaag - dagoverzicht in een oogopslag\n");
+        print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
@@ -13127,6 +13261,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();
+    } else if (str_equal_ci(woord, "week") ||
+               str_equal_ci(woord, "weekoverzicht")) {
+        weekoverzicht();
     } else if (str_equal_ci(woord, "weer")) {
         weer();
     } else if (str_equal_ci(woord, "muziek")) {
