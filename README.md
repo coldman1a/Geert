@@ -192,9 +192,25 @@ Na de setup begroet de assistent je:
   controleren en daarna alles versleuteld versturen,
   met hashes als bewaking tegen veranderingen onderweg.
   Eerlijk: echte https naar coldmania.be kan nog niet;
-  daarvoor zijn nog lessen nodig (toevalsgetallen,
-  sleutels afspreken, certificaten controleren en de
-  TLS-handshake zelf).
+  daarvoor zijn nog lessen nodig (certificaten
+  controleren, de TLS-handshake zelf en echte
+  versleuteling zoals AES of ChaCha).
+- `toevalsgetal` (of `willekeurig`) — internet les 6:
+  verse toevalsbytes, getoond als hex en als getal.
+  Heeft de processor RDRAND, dan komt het toeval uit de
+  hardware. Anders worden timer (PIT), klok (RTC) en de
+  processorteller (RDTSC) gemengd met SHA-256; het OS
+  zegt er eerlijk bij welke bron gebruikt is en dat de
+  tweede bron zwakker is (niet goed genoeg voor echte
+  sleutels). TLS begint elke verbinding met verse
+  toevalsgetallen, zodat sleutels nooit hetzelfde zijn.
+- `sleutel` — Diffie-Hellman als oefening met kleine
+  getallen (p=10007, g=5): jij en de site spreken een
+  gedeeld geheim af zonder het ooit te versturen, en
+  daarvan wordt met SHA-256 een sessiesleutel gemaakt.
+  Een meekijker ziet alleen p, g, A en B. Eerlijk: p is
+  hier piepklein en zo te kraken; echte TLS gebruikt
+  enorme getallen (X25519).
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten
@@ -236,6 +252,9 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Internet les 3: ARP en DNS (namen opzoeken)
 - [x] Internet les 4: TCP en een simpele browser
   (Netscape-stijl, alleen http)
+- [x] Internet les 5: versleuteling-oefening + SHA-256
+- [x] Internet les 6: toevalsgetallen + sleutel
+  afspreken (Diffie-Hellman-oefening)
 - [ ] https (TLS), zodat coldmania.be echt open kan
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm

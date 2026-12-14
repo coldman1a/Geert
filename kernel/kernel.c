@@ -10,6 +10,7 @@
  *             map, mappen, ga, waar, bestand, bestanden, lees,
  *             coldmania, site, internet, netwerk, dns, zoek,
  *             browser, open, versleutel, ontsleutel, hash, https,
+ *             toevalsgetal, willekeurig, sleutel,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -3250,7 +3251,8 @@ static void browser(const char *arg)
         print(": https kan ik nog niet.\n");
         print("Daarvoor moet Geert eerst versleuteling (TLS)\n");
         print("leren (les 5: typ 'https', 'hash abc' of\n");
-        print("'versleutel hallo'). Een http-site lukt wel:\n");
+        print("'versleutel hallo', 'toevalsgetal', 'sleutel').\n");
+        print("Een http-site lukt wel:\n");
         print("browser example.com\n");
         return;
     }
@@ -3643,7 +3645,7 @@ static void hash(const char *arg)
  * wat Geert nog moet leren voor coldmania.be echt open kan. */
 static void https_uitleg(void)
 {
-    print("Internet les 5: wat doet https (TLS)?\n");
+    print("Internet les 5 en 6: wat doet https (TLS)?\n");
     print("Bij http kan iedereen onderweg meelezen en zelfs\n");
     print("de pagina veranderen. Bij https spreken browser\n");
     print("en site eerst geheime sleutels af (de handshake),\n");
@@ -3654,10 +3656,243 @@ static void https_uitleg(void)
     print("veranderd is onderweg.\n");
     print("Eerlijk: Geert kan dit nog niet. Oefenen kan met\n");
     print("'versleutel <tekst>' en 'ontsleutel', maar dat is\n");
-    print("speelgoed, geen echte beveiliging. Echte https\n");
-    print("naar coldmania.be vraagt nog lessen: toevals-\n");
-    print("getallen, sleutels afspreken, certificaten\n");
-    print("controleren en de TLS-handshake zelf.\n");
+    print("speelgoed, geen echte beveiliging. Toevals-\n");
+    print("getallen en sleutels afspreken kan hij nu als\n");
+    print("oefening (typ 'toevalsgetal' en 'sleutel').\n");
+    print("Echte https naar coldmania.be vraagt nog lessen:\n");
+    print("certificaten controleren, de TLS-handshake zelf\n");
+    print("en echte versleuteling zoals AES of ChaCha.\n");
+}
+
+/* --- Internet, les 6: toevalsgetallen en sleutels afspreken ---
+ * Volgende TLS-bouwstenen na SHA-256 (les 5):
+ *  - 'toevalsgetal': verse toevalsbytes. Heeft de processor
+ *    RDRAND, dan komt het toeval uit de hardware. Anders
+ *    mengen we timer (PIT), klok (RTC) en de processorteller
+ *    (RDTSC) met SHA-256. Eerlijk: die tweede bron is zwakker
+ *    en niet goed genoeg voor echte sleutels.
+ *  - 'sleutel': Diffie-Hellman als oefening met kleine
+ *    getallen. Twee kanten spreken een geheim af zonder het
+ *    ooit te versturen. Echte TLS doet hetzelfde idee met
+ *    enorme getallen (X25519) en verse toevalsgetallen. */
+
+static void cpuid1(u32 *ecx, u32 *edx)
+{
+    u32 eax, ebx;
+    __asm__ volatile ("push %%ebx\n\t"
+                      "cpuid\n\t"
+                      "mov %%ebx, %1\n\t"
+                      "pop %%ebx"
+                      : "=a"(eax), "=r"(ebx), "=c"(*ecx), "=d"(*edx)
+                      : "a"(1u));
+    (void)eax; (void)ebx;
+}
+
+/* RDRAND: toevalsgetal rechtstreeks uit de processor.
+ * Geeft 1 als het gelukt is. */
+static int rdrand32(u32 *uit)
+{
+    for (int poging = 0; poging < 10; poging++) {
+        u8 gelukt;
+        __asm__ volatile ("rdrand %0\n\t"
+                          "setc %1"
+                          : "=r"(*uit), "=qm"(gelukt));
+        if (gelukt)
+            return 1;
+    }
+    return 0;
+}
+
+/* Processorteller (RDTSC): telt razendsnel, dus het exacte
+ * moment waarop je hem leest is moeilijk te voorspellen. */
+static u32 processorteller(void)
+{
+    u32 ecx, edx;
+    cpuid1(&ecx, &edx);
+    if (!(edx & (1u << 4)))   /* geen RDTSC op deze processor */
+        return (u32)pit_teller() * 2654435761u;
+    u32 laag, hoog;
+    __asm__ volatile ("rdtsc" : "=a"(laag), "=d"(hoog));
+    return laag ^ (hoog << 1) ^ (hoog >> 3);
+}
+
+static u8 toeval_pool[32];
+static u32 toeval_teller = 0;
+
+/* Vul 'uit' met toevalsbytes. Geeft 1 als RDRAND (hardware)
+ * de bron was, 0 als het de zwakkere timer/klok-mix was. */
+static int toeval_bytes(u8 *uit, int aantal)
+{
+    u8 materiaal[96];
+    int pos = 0;
+    int rdrand_ok = 0;
+    u32 ecx, edx;
+    cpuid1(&ecx, &edx);
+    if (ecx & (1u << 30)) {           /* processor heeft RDRAND */
+        for (int i = 0; i < 8; i++) {
+            u32 w;
+            if (rdrand32(&w)) {
+                rdrand_ok = 1;
+                materiaal[pos++] = (u8)w;
+                materiaal[pos++] = (u8)(w >> 8);
+                materiaal[pos++] = (u8)(w >> 16);
+                materiaal[pos++] = (u8)(w >> 24);
+            }
+        }
+    }
+    /* Altijd ook timer/klok/teller mengen: kleine timing-
+     * verschillen (jitter) maken het minder voorspelbaar. */
+    for (int i = 0; i < 8; i++) {
+        wacht_ms(1);
+        u32 w = processorteller() ^ ((u32)pit_teller() << 7) ^
+                (toeval_teller * 1103515245u);
+        materiaal[pos++] = (u8)w;
+        materiaal[pos++] = (u8)(w >> 8);
+        materiaal[pos++] = (u8)(w >> 16);
+        materiaal[pos++] = (u8)(w >> 24);
+    }
+    struct rtc t;
+    rtc_lees(&t);
+    materiaal[pos++] = (u8)t.sec;
+    materiaal[pos++] = (u8)t.min;
+    materiaal[pos++] = (u8)t.hour;
+    materiaal[pos++] = (u8)t.day;
+    materiaal[pos++] = (u8)t.month;
+    materiaal[pos++] = (u8)(t.year & 0xff);
+    toeval_teller++;
+    materiaal[pos++] = (u8)toeval_teller;
+    materiaal[pos++] = (u8)(toeval_teller >> 8);
+    materiaal[pos++] = (u8)(toeval_teller >> 16);
+    materiaal[pos++] = (u8)(toeval_teller >> 24);
+
+    /* SHA-256 als mengmachine: uit het materiaal maken we
+     * een pool, en daaruit zoveel bytes als nodig. */
+    sha256(materiaal, pos, toeval_pool);
+    int gemaakt = 0;
+    while (gemaakt < aantal) {
+        u8 invoer[36];
+        u8 blok[32];
+        for (int i = 0; i < 32; i++)
+            invoer[i] = toeval_pool[i];
+        toeval_teller++;
+        invoer[32] = (u8)toeval_teller;
+        invoer[33] = (u8)(toeval_teller >> 8);
+        invoer[34] = (u8)(toeval_teller >> 16);
+        invoer[35] = (u8)(toeval_teller >> 24);
+        sha256(invoer, 36, blok);
+        for (int i = 0; i < 32 && gemaakt < aantal; i++)
+            uit[gemaakt++] = blok[i];
+        sha256(toeval_pool, 32, toeval_pool);  /* pool verversen */
+    }
+    return rdrand_ok;
+}
+
+/* Commando 'toevalsgetal' (of 'willekeurig') */
+static void toevalsgetal(void)
+{
+    u8 bytes[16];
+    int rdrand_ok = toeval_bytes(bytes, 16);
+    print("Internet les 6: toevalsgetallen.\n");
+    print("Toevalsbytes (hex):\n  ");
+    for (int i = 0; i < 16; i++) {
+        print_hex2(bytes[i]);
+        if (i % 2 == 1 && i + 1 < 16)
+            put_char(' ');
+    }
+    u32 getal = ((u32)bytes[0] << 24) | ((u32)bytes[1] << 16) |
+                ((u32)bytes[2] << 8) | (u32)bytes[3];
+    print("\nAls getal (0 tot 999999): ");
+    print_number((int)(getal % 1000000u));
+    print("\nBron: ");
+    if (rdrand_ok) {
+        print("RDRAND, toeval uit de processor zelf.\n");
+    } else {
+        print("timer, klok en processorteller gemengd\n");
+        print("met SHA-256. Eerlijk: zwakker dan hardware-\n");
+        print("toeval, niet goed genoeg voor echte sleutels.\n");
+    }
+    print("TLS heeft dit nodig: elke verbinding begint met\n");
+    print("verse toevalsgetallen, zodat de sleutels nooit\n");
+    print("hetzelfde zijn. Typ 'sleutel' voor de volgende stap.\n");
+}
+
+/* Machtsverheffen met rest: (basis ^ exponent) mod modulus.
+ * Modulus blijft klein in deze oefening, dus alles past
+ * ruim in 32 bits. */
+static int mod_macht(int basis, int exponent, int modulus)
+{
+    int uitkomst = 1 % modulus;
+    int b = basis % modulus;
+    while (exponent > 0) {
+        if (exponent & 1)
+            uitkomst = (uitkomst * b) % modulus;
+        b = (b * b) % modulus;
+        exponent >>= 1;
+    }
+    return uitkomst;
+}
+
+/* Commando 'sleutel': Diffie-Hellman-oefening. Jij en de
+ * site spreken een geheim af dat nooit over de lijn gaat. */
+static void sleutel(void)
+{
+    const int p = 10007;   /* priemgetal, openlijk afgesproken */
+    const int g = 5;       /* startgetal, ook openlijk */
+    u8 bytes[8];
+    toeval_bytes(bytes, 8);
+    int a = 2 + (int)(((unsigned)bytes[0] << 8 | bytes[1]) % 10000u);
+    int b = 2 + (int)(((unsigned)bytes[2] << 8 | bytes[3]) % 10000u);
+    int A = mod_macht(g, a, p);   /* dit stuur jij openlijk */
+    int B = mod_macht(g, b, p);   /* dit stuurt de site openlijk */
+    int geheim_jij  = mod_macht(B, a, p);
+    int geheim_site = mod_macht(A, b, p);
+
+    print("Internet les 6: sleutel afspreken (oefening).\n");
+    print("Openlijk afgesproken: p=");
+    print_number(p);
+    print(", g=");
+    print_number(g);
+    print(".\nJouw geheime getal a=");
+    print_number(a);
+    print(" (stuur je nooit mee).\n");
+    print("Site geheim b=");
+    print_number(b);
+    print(" (hier alleen getoond als oefening).\n");
+    print("Jij stuurt openlijk A=g^a mod p = ");
+    print_number(A);
+    print("\nSite stuurt openlijk B=g^b mod p = ");
+    print_number(B);
+    print("\nJij rekent B^a mod p = ");
+    print_number(geheim_jij);
+    print("\nSite rekent A^b mod p = ");
+    print_number(geheim_site);
+    if (geheim_jij == geheim_site)
+        print("\nZelfde uitkomst: dat is het gedeelde geheim!\n");
+    else
+        print("\nOeps, niet hetzelfde. Er ging iets mis.\n");
+
+    /* Van het gedeelde geheim maakt TLS met een hash de
+     * echte sessiesleutels. Hier alleen het eerste deel. */
+    u8 invoer[20];
+    const char *label = "geert-sleutel-";
+    int pos = 0;
+    while (label[pos]) {
+        invoer[pos] = (u8)label[pos];
+        pos++;
+    }
+    invoer[pos++] = (u8)geheim_jij;
+    invoer[pos++] = (u8)(geheim_jij >> 8);
+    invoer[pos++] = (u8)(geheim_jij >> 16);
+    invoer[pos++] = (u8)(geheim_jij >> 24);
+    u8 sessie[32];
+    sha256(invoer, pos, sessie);
+    print("Sessiesleutel (SHA-256, eerste deel): ");
+    for (int i = 0; i < 8; i++)
+        print_hex2(sessie[i]);
+    print("\nEen meekijker ziet alleen p, g, A en B en kent\n");
+    print("het geheim niet. Eerlijk: p is hier piepklein en\n");
+    print("zo te kraken. Echte TLS gebruikt enorme getallen\n");
+    print("(X25519) met verse toevalsgetallen per verbinding.\n");
 }
 
 static void internet(void)
@@ -4253,7 +4488,8 @@ static void voer_commando_uit(const char *cmd)
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP opzoeken\n");
         print("  browser <adres> - http-site openen (https nog niet)\n");
         print("  versleutel <tekst>, ontsleutel, hash <tekst>\n");
-        print("  https - uitleg over TLS (les 5, nog geen https)\n");
+        print("  https - uitleg over TLS (nog geen echte https)\n");
+        print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
@@ -4345,6 +4581,12 @@ static void voer_commando_uit(const char *cmd)
                str_equal_ci(woord, "tls") ||
                str_equal_ci(woord, "versleuteling")) {
         https_uitleg();
+    } else if (str_equal_ci(woord, "toevalsgetal") ||
+               str_equal_ci(woord, "willekeurig") ||
+               str_equal_ci(woord, "toeval")) {
+        toevalsgetal();
+    } else if (str_equal_ci(woord, "sleutel")) {
+        sleutel();
     } else if (str_equal_ci(woord, "agenda")) {
         agenda(arg);
     } else if (str_equal_ci(woord, "koop")) {
