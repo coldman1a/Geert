@@ -217,6 +217,11 @@ Na de setup begroet Alissa je:
   met C om alles te wissen. Typen met AZERTY kan
   ook (Enter is =). Hele getallen, zoals bij
   `reken 5+3`; delen door nul weigert Alissa.
+  Klik op de Klok-kaart voor de Klok-app: een
+  analoge klok die live meeloopt, de digitale
+  tijd ernaast en een stopwatch met klikbare
+  START/STOP- en RESET-knoppen, zoals bij het
+  commando `stopwatch` (in seconden).
   Esc (of een toets buiten Notities, Taken,
   Agenda en Boodschappen)
   gaat terug naar tekstmodus. Lukt
@@ -615,6 +620,8 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   liedje en Alissa speelt het (PC-speaker)
 - [x] Rekenmachine-app grafisch bedienen: klik
   cijfers en + - x / = in het dock (REKEN)
+- [x] Klok-app grafisch bedienen: analoge klok
+  die live meeloopt + stopwatch START/STOP/RESET
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

@@ -2500,6 +2500,46 @@ static int gfx_reken_bewaard = 0;   /* eerste getal van de som */
 static char gfx_reken_op = 0;       /* + - * / of 0 */
 static int gfx_reken_nieuw = 1;     /* volgende cijfer begint vers */
 static int gfx_reken_fout = 0;      /* delen door nul */
+
+/* Grafische Klok-app: analoge klok + stopwatch met
+ * klikbare START/STOP- en RESET-knoppen. De stopwatch
+ * telt in seconden met de RTC-klok, zoals 'stopwatch'. */
+static int gfx_stopwatch_loopt = 0;
+static int gfx_stopwatch_start = 0;  /* seconden van de dag */
+static int gfx_stopwatch_verstreken = 0;
+static const int gfx_sin60[60] = {
+    0, 105, 208, 309, 407, 500, 588, 669, 743, 809,
+    866, 914, 951, 978, 995, 1000, 995, 978, 951, 914,
+    866, 809, 743, 669, 588, 500, 407, 309, 208, 105,
+    0, -105, -208, -309, -407, -500, -588, -669, -743, -809,
+    -866, -914, -951, -978, -995, -1000, -995, -978, -951, -914,
+    -866, -809, -743, -669, -588, -500, -407, -309, -208, -105,
+};
+static const int gfx_cos60[60] = {
+    1000, 995, 978, 951, 914, 866, 809, 743, 669, 588,
+    500, 407, 309, 208, 105, 0, -105, -208, -309, -407,
+    -500, -588, -669, -743, -809, -866, -914, -951, -978, -995,
+    -1000, -995, -978, -951, -914, -866, -809, -743, -669, -588,
+    -500, -407, -309, -208, -105, 0, 105, 208, 309, 407,
+    500, 588, 669, 743, 809, 866, 914, 951, 978, 995,
+};
+static int gfx_nu_seconden(void)
+{
+    struct rtc t;
+    rtc_lees(&t);
+    return t.hour * 3600 + t.min * 60 + t.sec;
+}
+static int gfx_stopwatch_seconden(void)
+{
+    int totaal = gfx_stopwatch_verstreken;
+    if (gfx_stopwatch_loopt) {
+        int verschil = gfx_nu_seconden() - gfx_stopwatch_start;
+        if (verschil < 0)
+            verschil += 86400;
+        totaal += verschil;
+    }
+    return totaal;
+}
 static void gfx_reken_toets(char toets)
 {
     if (toets >= '0' && toets <= '9') {
@@ -2587,6 +2627,9 @@ static void gfx_onderbalk(const char *open_app)
     } else if (open_app && str_equal_ci(open_app, "REKEN")) {
         gfx_tekst(320, 448, "KLIK OF TYP CIJFERS EN + - X / =", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "C WIST ALLES - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "KLOK")) {
+        gfx_tekst(320, 448, "KLOK LOOPT MEE - KLIK START/STOP OF RESET", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "SPEL")) {
         gfx_tekst(320, 448, "KLIK EEN GETAL - ALISSA ZEGT HOGER OF LAGER", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
@@ -2636,8 +2679,24 @@ static void gfx_muis_lus(void)
     int shift = 0, uitgebreid = 0;
     for (;;) {
         u8 status = inb(0x64);
-        if (!(status & 1))
+        if (!(status & 1)) {
+            /* Klok-app loopt live mee: elke seconde
+             * opnieuw tekenen (analoge klok + stopwatch). */
+            static int laatste_sec = -1;
+            if (open_app && str_equal_ci(open_app, "KLOK")) {
+                int nu = gfx_nu_seconden();
+                if (nu != laatste_sec) {
+                    laatste_sec = nu;
+                    muis_cursor_wis();
+                    gfx_bureaublad_teken();
+                    gfx_app_venster(open_app);
+                    gfx_onderbalk(open_app);
+                    if (heeft_muis)
+                        muis_cursor_teken();
+                }
+            }
             continue;
+        }
         u8 data = inb(0x60);
         if (!(status & 0x20)) {             /* toetsenbord */
             if (data == 0xe0) {             /* uitgebreide toets */
@@ -2962,6 +3021,31 @@ static void gfx_muis_lus(void)
                        muis_y < venster_y + 270) {
                 /* Knop NIEUW SPEL */
                 gfx_spel_nieuw();
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       str_equal_ci(open_app, "KLOK") &&
+                       muis_y >= venster_y + 238 &&
+                       muis_y < venster_y + 270 &&
+                       ((muis_x >= venster_x + 24 &&
+                         muis_x < venster_x + 224) ||
+                        (muis_x >= venster_x + 236 &&
+                         muis_x < venster_x + VENSTER_W - 24))) {
+                /* Stopwatch-knoppen in de Klok-app */
+                if (muis_x < venster_x + 224) {
+                    if (gfx_stopwatch_loopt) {
+                        gfx_stopwatch_verstreken =
+                            gfx_stopwatch_seconden();
+                        gfx_stopwatch_loopt = 0;
+                    } else {
+                        gfx_stopwatch_start = gfx_nu_seconden();
+                        gfx_stopwatch_loopt = 1;
+                    }
+                } else {
+                    gfx_stopwatch_loopt = 0;
+                    gfx_stopwatch_verstreken = 0;
+                }
                 gfx_bureaublad_teken();
                 gfx_app_venster(open_app);
                 gfx_onderbalk(open_app);
@@ -3536,14 +3620,60 @@ static void gfx_app_venster(const char *naam)
                         "OPENEN: TYP BROWSER OF VEILIG ADRES",
                         1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "KLOK")) {
+        /* Analoge klok links, digitale tijd en stopwatch
+         * rechts, klikbare knoppen onderaan. De Klok-app
+         * tekent elke seconde opnieuw, dus hij loopt live. */
+        int cx = x + 118, cy = ty + 88, straal = 76;
+        gfx_schijf(cx, cy, straal, 0x00ffffff);
+        gfx_schijf(cx, cy, straal - 4, 0x00f2f2f5);
+        for (int i = 0; i < 12; i++) {
+            int bx = cx + gfx_sin60[i * 5] * (straal - 12) / 1000;
+            int by = cy - gfx_cos60[i * 5] * (straal - 12) / 1000;
+            gfx_schijf(bx, by, i % 3 == 0 ? 4 : 2, GFX_TEKST);
+        }
+        int uur_pos = ((t.hour % 12) * 5 + t.min / 12) % 60;
+        gfx_lijn(cx, cy,
+                 cx + gfx_sin60[uur_pos] * 42 / 1000,
+                 cy - gfx_cos60[uur_pos] * 42 / 1000,
+                 4, GFX_TEKST);
+        gfx_lijn(cx, cy,
+                 cx + gfx_sin60[t.min % 60] * 62 / 1000,
+                 cy - gfx_cos60[t.min % 60] * 62 / 1000,
+                 3, GFX_ACCENT);
+        gfx_lijn(cx, cy,
+                 cx + gfx_sin60[t.sec % 60] * 68 / 1000,
+                 cy - gfx_cos60[t.sec % 60] * 68 / 1000,
+                 1, 0x00e04040);
+        gfx_schijf(cx, cy, 5, 0x00e04040);
         n = voeg_twee_toe(regel, 0, t.hour);
         n = voeg_toe(regel, n, ":");
         n = voeg_twee_toe(regel, n, t.min);
         n = voeg_toe(regel, n, ":");
         n = voeg_twee_toe(regel, n, t.sec);
-        gfx_tekst(x + w / 2, ty + 60, regel, 6, GFX_ACCENT);
-        gfx_tekst(x + w / 2, ty + 140, "ALISSA HOUDT DE TIJD BIJ",
+        gfx_tekst(x + 330, ty + 24, regel, 5, GFX_ACCENT);
+        gfx_tekst(x + 330, ty + 78, "ALISSA HOUDT DE TIJD BIJ",
                   1, GFX_ZACHT);
+        int sw = gfx_stopwatch_seconden();
+        gfx_tekst(x + 330, ty + 104, "STOPWATCH", 2, GFX_TEKST);
+        n = voeg_twee_toe(regel, 0, sw / 3600);
+        n = voeg_toe(regel, n, ":");
+        n = voeg_twee_toe(regel, n, (sw / 60) % 60);
+        n = voeg_toe(regel, n, ":");
+        n = voeg_twee_toe(regel, n, sw % 60);
+        gfx_tekst(x + 330, ty + 130, regel, 4,
+                  gfx_stopwatch_loopt ? 0x00208040 : GFX_TEKST);
+        gfx_tekst(x + 330, ty + 168,
+                  gfx_stopwatch_loopt ? "LOOPT..." : "STAAT STIL",
+                  1, GFX_ZACHT);
+        /* Knoppen: START/STOP links, RESET rechts */
+        gfx_vlak(x + 24, y + 238, 200, 32,
+                 gfx_stopwatch_loopt ? 0x00e04040 : 0x0040c060);
+        gfx_tekst(x + 124, y + 247,
+                  gfx_stopwatch_loopt ? "STOP" : "START",
+                  2, 0x00ffffff);
+        gfx_vlak(x + 236, y + 238, w - 260, 32, 0x004060e0);
+        gfx_tekst(x + 236 + (w - 260) / 2, y + 247, "RESET",
+                  2, 0x00ffffff);
     } else if (str_equal_ci(naam, "HELP")) {
         static const char *regels[] = {
             "KLIK OP DOCK OF KAART: APP OPENT",
@@ -3557,9 +3687,9 @@ static void gfx_app_venster(const char *naam)
             "SPEL: KLIK EEN GETAL VAN 1 TOT 10",
             "MUZIEK: KLIK EEN LIEDJE OM TE SPELEN",
             "REKEN: KLIK OF TYP CIJFERS EN + - X / =",
+            "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR ALLE COMMANDO'S,",
-            "ZOALS NOTITIE, TAAK, AGENDA,",
             "BROWSER, VEILIG EN BEWAAR."
         };
         for (int i = 0; i < 15; i++)
@@ -3738,7 +3868,9 @@ static void grafisch(void)
         print("stem), speel in Spel raad-het-getal\n");
         print("met muisklik op de cijferknoppen en\n");
         print("klik in Muziek een liedje om te spelen\n");
-        print("en reken in Reken met klikbare knoppen.\n");
+        print("en reken in Reken met klikbare knoppen,\n");
+        print("en de Klok toont een analoge klok met\n");
+        print("stopwatch (START/STOP en RESET klikken).\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
