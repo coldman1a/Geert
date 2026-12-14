@@ -24,7 +24,7 @@
  *             calorie, calorieen, kcal, vandaag, dagoverzicht,
  *             week, weekoverzicht, water, drink, slaap,
  *             bloeddruk, druk, routine, plant, planten,
- *             sport, roei,
+ *             sport, roei, aquarium, aqua,
  *             wis, hallo, grap
  */
 
@@ -2288,6 +2288,212 @@ static void sport(const char *arg)
           "het\nop schijf.\n");
 }
 
+
+/* --- Aquarium bijhouden (nieuwe reeks, les 7 van 20) ---
+ * Geert houdt zijn aquarium rond 23 graden en
+ * controleert met een thermometerstrip.
+ * 'aquarium 23,1' noteert de watertemperatuur van
+ * vandaag; een oude meting kan met datum erbij,
+ * zoals 'aquarium 22,8 13-12-2026'. Meerdere
+ * metingen op een dag blijven allemaal staan.
+ * 'aquarium' toont de laatste metingen, het
+ * gemiddelde en hoe de laatste tegenover de
+ * richtlijn van 23,0 graden staat. 'aquarium wis'
+ * wist alles. 'bewaar' zet het mee op schijf. */
+#define MAX_AQUARIUM 60
+#define AQUARIUM_RICHTLIJN 230  /* 23,0 graden in tienden */
+static int aquarium_tienden[MAX_AQUARIUM];
+static char aquarium_datums[MAX_AQUARIUM][12];
+static int aantal_aquarium = 0;
+
+static void print_graden(int tienden)
+{
+    print_kg(tienden);
+}
+
+static int aquarium_gemiddelde(void)
+{
+    if (!aantal_aquarium)
+        return -1;
+    int begin = aantal_aquarium > 7 ? aantal_aquarium - 7 : 0;
+    int totaal = 0;
+    for (int i = begin; i < aantal_aquarium; i++)
+        totaal += aquarium_tienden[i];
+    return totaal / (aantal_aquarium - begin);
+}
+
+static void aquarium_lijst(void)
+{
+    if (!aantal_aquarium) {
+        print("Nog geen aquariumtemperatuur genoteerd, ");
+        print(gebruikersnaam);
+        print(".\nNoteer met: aquarium 23,1\n");
+        print("Oude meting kan ook: aquarium 22,8 "
+              "13-12-2026\n");
+        print("Je richtlijn is rond 23,0 graden.\n");
+        return;
+    }
+    int begin = aantal_aquarium > 7 ? aantal_aquarium - 7 : 0;
+    print("Je aquarium (richtlijn rond 23,0 graden):\n");
+    for (int i = begin; i < aantal_aquarium; i++) {
+        print("  ");
+        print(aquarium_datums[i]);
+        print("  ");
+        print_graden(aquarium_tienden[i]);
+        print(" graden  ");
+        int balk = (aquarium_tienden[i] - 200) / 2;
+        if (balk < 1) balk = 1;
+        if (balk > 24) balk = 24;
+        for (int j = 0; j < balk; j++)
+            put_char('#');
+        put_char('\n');
+    }
+    print("Gemiddeld ");
+    print_graden(aquarium_gemiddelde());
+    print(" graden (laatste ");
+    print_number(aantal_aquarium - begin);
+    print(aantal_aquarium - begin == 1 ? " meting).\n"
+                                       : " metingen).\n");
+    int laatste = aquarium_tienden[aantal_aquarium - 1];
+    int verschil = laatste - AQUARIUM_RICHTLIJN;
+    if (verschil >= -5 && verschil <= 5) {
+        print("Laatste meting zit mooi rond je richtlijn, ");
+        print(gebruikersnaam);
+        print(".\n");
+    } else {
+        print("Laatste meting is ");
+        print_graden(verschil < 0 ? -verschil : verschil);
+        print(verschil < 0 ? " graden onder" :
+                             " graden boven");
+        print(" je richtlijn");
+        if (verschil < -10 || verschil > 10)
+            print(".\nControleer thermometer en verwarmer");
+        print(".\n");
+    }
+    print("Noteer met: aquarium 23,1\n");
+}
+
+/* Noteer een meting, lijst blijft op datum gesorteerd */
+static void aquarium_noteer(int tienden, const char *datum)
+{
+    if (aantal_aquarium >= MAX_AQUARIUM) {
+        for (int i = 1; i < aantal_aquarium; i++) {
+            aquarium_tienden[i - 1] = aquarium_tienden[i];
+            kopieer_tekst(aquarium_datums[i - 1],
+                          aquarium_datums[i],
+                          sizeof(aquarium_datums[0]));
+        }
+        aantal_aquarium--;
+    }
+    int sleutel = datum_sleutel(datum);
+    int plek = aantal_aquarium;
+    while (plek > 0 &&
+           datum_sleutel(aquarium_datums[plek - 1]) > sleutel) {
+        aquarium_tienden[plek] = aquarium_tienden[plek - 1];
+        kopieer_tekst(aquarium_datums[plek],
+                      aquarium_datums[plek - 1],
+                      sizeof(aquarium_datums[0]));
+        plek--;
+    }
+    aquarium_tienden[plek] = tienden;
+    kopieer_tekst(aquarium_datums[plek], datum,
+                  sizeof(aquarium_datums[0]));
+    aantal_aquarium++;
+}
+
+static int aquarium_parse(const char *arg, int *tienden_uit,
+                          char *datum_uit)
+{
+    const char *p = arg;
+    while (*p == ' ')
+        p++;
+    int heel = 0, cijfers = 0;
+    while (*p >= '0' && *p <= '9') {
+        heel = heel * 10 + (*p - '0');
+        p++;
+        cijfers++;
+    }
+    int tiende = 0;
+    if ((*p == ',' || *p == '.') &&
+        p[1] >= '0' && p[1] <= '9') {
+        tiende = p[1] - '0';
+        p += 2;
+        if (*p >= '0' && *p <= '9')
+            return 0;
+    }
+    if (!cijfers || heel < 10 || heel > 35 ||
+        (heel == 35 && tiende))
+        return 0;
+    *tienden_uit = heel * 10 + tiende;
+    while (*p == ' ')
+        p++;
+    if (p[0] == 'g' && p[1] == 'r' && p[2] == 'a' &&
+        p[3] == 'd' && p[4] == 'e' && p[5] == 'n') {
+        p += 6;
+        while (*p == ' ')
+            p++;
+    } else if (*p == 'c' || *p == 'C') {
+        p++;
+        while (*p == ' ')
+            p++;
+    }
+    if (!*p) {
+        vandaag_datum(datum_uit);
+        return datum_sleutel(datum_uit) != 0;
+    }
+    int i = 0;
+    while (p[i] && p[i] != ' ' && i < 11) {
+        datum_uit[i] = p[i] == '/' ? '-' : p[i];
+        i++;
+    }
+    datum_uit[i] = '\0';
+    while (p[i] == ' ')
+        i++;
+    return !p[i] && datum_sleutel(datum_uit) != 0;
+}
+
+static void aquarium(const char *arg)
+{
+    if (!arg || !*arg) {
+        aquarium_lijst();
+        return;
+    }
+    if (str_equal_ci(arg, "wis")) {
+        aantal_aquarium = 0;
+        print("Alle aquariummetingen gewist.\n");
+        return;
+    }
+    int tienden;
+    char datum[12];
+    if (!aquarium_parse(arg, &tienden, datum)) {
+        print("Zo noteer je het aquarium: aquarium 23,1\n");
+        print("Oude meting kan ook: aquarium 22,8 "
+              "13-12-2026\n");
+        print("Typ 'aquarium' voor de lijst.\n");
+        return;
+    }
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    if (datum_sleutel(datum) > datum_sleutel(vandaag)) {
+        print("Die datum ligt in de toekomst, ");
+        print(gebruikersnaam);
+        print(". Dat kan ik nog niet noteren.\n");
+        return;
+    }
+    aquarium_noteer(tienden, datum);
+    print("Genoteerd, ");
+    print(gebruikersnaam);
+    print(": aquarium ");
+    print_graden(tienden);
+    print(" graden op ");
+    print(datum);
+    print(".\nGemiddeld ");
+    print_graden(aquarium_gemiddelde());
+    print(" graden, richtlijn rond 23,0.\n");
+    print("Typ 'aquarium' voor de lijst, 'bewaar' zet het\n");
+    print("op schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -3005,6 +3211,16 @@ static void dagoverzicht(void)
         print("nog niet genoteerd (sport 20 roeien)");
     }
     put_char('\n');
+    print("  Aquarium: ");
+    if (aantal_aquarium > 0) {
+        print_graden(aquarium_tienden[aantal_aquarium - 1]);
+        print(" graden (");
+        print(aquarium_datums[aantal_aquarium - 1]);
+        print("), richtlijn rond 23,0");
+    } else {
+        print("nog geen meting (aquarium 23,1)");
+    }
+    put_char('\n');
     int open_taken = 0, eerste_taak = -1;
     for (int i = 0; i < aantal_taken; i++)
         if (!taken_klaar[i]) {
@@ -3094,6 +3310,7 @@ static void weekoverzicht(void)
     int eerste_gewicht = -1, laatste_gewicht = -1;
     int totaal_slaap = 0, slaap_dagen = 0;
     int bd_tb = 0, bd_to = 0, bd_tp = 0, bd_n = 0, bd_np = 0;
+    int aqua_totaal = 0, aqua_n = 0;
     for (int i = 0; i < 7; i++) {
         char datum[12];
         datum[0] = (char)('0' + dag[i] / 10);
@@ -3169,6 +3386,17 @@ static void weekoverzicht(void)
             print_number(sport_dag);
             print(" min");
         }
+        int aqua_dag = -1;
+        for (int k = 0; k < aantal_aquarium; k++)
+            if (str_equal_ci(aquarium_datums[k], datum)) {
+                aqua_dag = aquarium_tienden[k];
+                aqua_totaal += aquarium_tienden[k];
+                aqua_n++;
+            }
+        if (aqua_dag >= 0) {
+            print("  aqua ");
+            print_graden(aqua_dag);
+        }
         put_char('\n');
     }
     if (dagen_genoteerd > 0) {
@@ -3239,6 +3467,14 @@ static void weekoverzicht(void)
         }
         print(gebruikersnaam);
         print("!\n");
+    }
+    if (aqua_n > 0) {
+        print("Gemiddeld aquarium deze week: ");
+        print_graden(aqua_totaal / aqua_n);
+        print(" graden (");
+        print_number(aqua_n);
+        print(aqua_n == 1 ? " meting, richtlijn rond 23,0).\n"
+                          : " metingen, richtlijn rond 23,0).\n");
     }
     print("Typ 'vandaag' voor het dagoverzicht.\n");
 }
@@ -4765,6 +5001,26 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_getal_toe(a, n, SPORT_WEEKDOEL - week);
             n = voeg_toe(a, n, " min te gaan. Typ sport 20 "
                                "roeien in tekst om te noteren.");
+        }
+    } else if (gfx_bevat_ci(vraag, "aquarium") ||
+               gfx_bevat_ci(vraag, "vissen") ||
+               gfx_bevat_ci(vraag, "watertemperatuur")) {
+        if (!aantal_aquarium) {
+            n = voeg_toe(a, n, "Nog geen aquariummeting. "
+                               "Typ in tekst: aquarium 23,1.");
+        } else {
+            int laatste =
+                aquarium_tienden[aantal_aquarium - 1];
+            n = voeg_toe(a, n, "Je aquarium was laatst ");
+            n = voeg_getal_toe(a, n, laatste / 10);
+            n = voeg_toe(a, n, ",");
+            n = voeg_getal_toe(a, n, laatste % 10);
+            n = voeg_toe(a, n, " graden. Gemiddeld ");
+            int gemiddeld = aquarium_gemiddelde();
+            n = voeg_getal_toe(a, n, gemiddeld / 10);
+            n = voeg_toe(a, n, ",");
+            n = voeg_getal_toe(a, n, gemiddeld % 10);
+            n = voeg_toe(a, n, " graden, richtlijn rond 23,0.");
         }
     } else if (gfx_bevat_ci(vraag, "routine")) {
         int klaar = routine_klaar_aantal();
@@ -6586,7 +6842,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "SLAAP/BLOEDDRUK/ROUTINE/PLANTEN/SPORT: TEKST",
+            "SLAAP/BLOEDDRUK/ROUTINE/PLANTEN/SPORT/AQUA: TEKST",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -14456,6 +14712,27 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("sport", waarde);
     }
+    /* Nieuwe reeks les 7: ook het aquarium mee op
+     * schijf, als tienden|datum, bijvoorbeeld
+     * aquarium=231|14-12-2026. */
+    for (int i = 0; i < aantal_aquarium; i++) {
+        char waarde[24];
+        int n = 0;
+        int v = aquarium_tienden[i];
+        char omgekeerd[8];
+        int m = 0;
+        while (v > 0) {
+            omgekeerd[m++] = (char)('0' + v % 10);
+            v /= 10;
+        }
+        while (m > 0)
+            waarde[n++] = omgekeerd[--m];
+        waarde[n++] = '|';
+        for (int j = 0; aquarium_datums[i][j] && n < 22; j++)
+            waarde[n++] = aquarium_datums[i][j];
+        waarde[n] = '\0';
+        opslag_regel("aquarium", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -14559,6 +14836,7 @@ static int opslag_laden(void)
     routine_datum[0] = '\0';
     aantal_plantendagen = 0;        /* nieuwe reeks les 5 */
     aantal_sport = 0;               /* nieuwe reeks les 6 */
+    aantal_aquarium = 0;            /* nieuwe reeks les 7 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -14774,6 +15052,24 @@ static int opslag_laden(void)
                     aantal_sport++;
                 }
             }
+        } else if (opslag_begint(regel, "aquarium") &&
+                   aantal_aquarium < MAX_AQUARIUM) {
+            /* tienden|datum */
+            int v = 0, cijfers = 0;
+            const char *p = waarde;
+            while (*p >= '0' && *p <= '9') {
+                v = v * 10 + (*p - '0');
+                p++;
+                cijfers++;
+            }
+            if (cijfers && v >= 100 && v <= 350 &&
+                *p == '|' && datum_sleutel(p + 1)) {
+                aquarium_tienden[aantal_aquarium] = v;
+                kopieer_tekst(aquarium_datums[aantal_aquarium],
+                              p + 1,
+                              sizeof(aquarium_datums[0]));
+                aantal_aquarium++;
+            }
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -14894,6 +15190,12 @@ static void bewaar(void)
         print(aantal_sport == 1 ? " sportkeer"
                                 : " sportkeren");
     }
+    if (aantal_aquarium > 0) {
+        print(", ");
+        print_number(aantal_aquarium);
+        print(aantal_aquarium == 1 ? " aquariummeting"
+                                   : " aquariummetingen");
+    }
     if (routine_gedaan) {
         print(", je routine (");
         print_number(routine_klaar_aantal());
@@ -14937,6 +15239,7 @@ static void voer_commando_uit(const char *cmd)
         print("  routine - checklist, routine klaar 1 - vink af\n");
         print("  plant water - planten gegeven, planten - lijst\n");
         print("  sport 20 roeien - noteer, sport - lijst+weekdoel\n");
+        print("  aquarium 23,1 - noteer, aquarium - lijst\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -15031,6 +15334,9 @@ static void voer_commando_uit(const char *cmd)
             samen[n++] = staart[j];
         samen[n] = '\0';
         sport(*arg ? samen : arg);
+    } else if (str_equal_ci(woord, "aquarium") ||
+               str_equal_ci(woord, "aqua")) {
+        aquarium(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();

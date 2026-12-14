@@ -243,7 +243,8 @@ Na de setup begroet Alissa je:
   Alissa antwoordt meteen in het venster. Ze kent
   tijd, datum, taken, agenda, boodschappen, je
   notitie, gewicht, calorieen, water, slaap,
-  bloeddruk, routine, planten, sport en grapjes;
+  bloeddruk, routine, planten, sport, aquarium
+  en grapjes;
   wat ze
   nog niet kent, zegt
   ze eerlijk.
@@ -341,13 +342,29 @@ Na de setup begroet Alissa je:
   150 minuten beweging per week. `sport wis` wist
   alles. In de Alissa-chat kent ze ook "sport", en
   het dag- en weekoverzicht tonen het mee.
+- `aquarium 23,1` — de watertemperatuur van je
+  aquarium noteren (richtlijn rond 23,0 graden). Een
+  oude meting kan met datum erbij, bijvoorbeeld
+  `aquarium 22,8 13-12-2026`; meerdere metingen op
+  een dag blijven allemaal staan en de lijst blijft
+  op datum gesorteerd, tot 60 metingen. Een datum
+  in de toekomst en temperaturen buiten 10,0 tot
+  35,0 graden weigert Alissa netjes.
+- `aquarium` (of `aqua`) — je laatste 7 metingen met
+  balkje, het gemiddelde en hoe de laatste meting
+  tegenover de richtlijn van 23,0 graden staat.
+  `aquarium wis` wist alles. In de Alissa-chat kent
+  ze ook "aquarium", en het dag- en weekoverzicht
+  tonen het mee.
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
-  slaap, bloeddruk, routine, planten, sport, taken,
+  slaap, bloeddruk, routine, planten, sport,
+  aquarium, taken,
   agenda, boodschappen en je notitie.
 - `week` (of `weekoverzicht`) — de laatste 7 dagen
   naast elkaar: calorieen per dag met balkje, gewicht,
-  slaap, bloeddruk en sport als er die dag iets
+  slaap, bloeddruk, sport en aquarium als er die
+  dag iets
   genoteerd was, gemiddelden en gewichtsverschil
   over de week.
   In de Alissa-chat kent ze ook "week".
@@ -679,7 +696,8 @@ Na de setup begroet Alissa je:
   boodschappen, mappen, bestanden, je gewichten,
   je calorieen, je waterdagen, je slaapdagen, je
   bloeddrukmetingen, je routine van vandaag, je
-  plantendagen, je sport en je tekening uit de
+  plantendagen, je sport, je aquariummetingen en
+  je tekening uit de
   Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
@@ -815,6 +833,13 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   laatste 7 dagen tegen het weekdoel van 150
   minuten, dag- en weekoverzicht tonen het mee en
   `bewaar` zet het op schijf
+- [x] Aquarium bijhouden (nieuwe reeks les 7 van 20):
+  `aquarium 23,1` noteert de watertemperatuur
+  (oude meting met datum erbij kan ook), `aquarium`
+  toont de laatste metingen en het gemiddelde
+  tegen de richtlijn van rond 23,0 graden, dag- en
+  weekoverzicht tonen het mee en `bewaar` zet het
+  op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
