@@ -1060,6 +1060,23 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   programma's zijn reeksen commando's die Alissa
   uitvoert, nog geen losse machinecode zoals echte
   programma's op een iMac
+- [x] Activiteitenmonitor (nieuwe reeks les 19
+  van 20): klik MONITOR in de menubalk van het
+  grafische bureaublad (of typ `monitor`,
+  `activiteit` of `taakbeheer`) en er komt een
+  frosted venster zoals op een iMac over het
+  bureaublad, met het echte Coldmania-logo,
+  samenvattingskaarten (draait nu, eigen
+  programma's, laatst gestart) en een rij per
+  draaiend programma met icoon, hoe vaak het deze
+  sessie gestart is en knoppen WISSEL en STOP.
+  Klik een rij om naar dat programma te wisselen,
+  STOP stopt er een (de monitor blijft open) en
+  STOP ALLES stopt ze allemaal; Esc of buiten
+  klikken gaat terug naar het bureaublad. Onderaan
+  staan je eigen programma's. Eerlijk: alleen
+  echte gegevens van Geert, geen verzonnen CPU-
+  of geheugencijfers
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

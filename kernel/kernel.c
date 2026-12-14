@@ -31,7 +31,8 @@
  *             dividend, dividenden, kost, kosten,
  *             abonnement, abonnementen, wis, hallo, grap,
  *             spotlight, zoekprogramma, maak, draai,
- *             eigenprogrammas, mijnprogrammas, zeg
+ *             eigenprogrammas, mijnprogrammas, zeg,
+ *             monitor, activiteit, taakbeheer
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -539,7 +540,8 @@ static const char *const commando_namen[] = {
     "start", "missie", "draait", "stop", "opnieuw",
     "spotlight", "zoekprogramma", "maak",
     "maakprogramma", "draai", "eigenprogrammas",
-    "mijnprogrammas", "zeg", 0
+    "mijnprogrammas", "zeg", "monitor", "activiteit",
+    "taakbeheer", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6715,6 +6717,7 @@ static int gfx_eigen_aantal(void);
 static const char *gfx_eigen_naam(int nth);
 static void eigen_programma_draai(const char *arg);
 static void voer_commando_uit(const char *cmd);
+static int gfx_aantal_draait(void);
 
 /* Welke app/kaart ligt er op (x, y)? 0 = niks */
 static const char *gfx_klik_naam(int x, int y)
@@ -6728,6 +6731,8 @@ static const char *gfx_klik_naam(int x, int y)
         return apps[(x - 43) / 46];         /* dock */
     if (y < 26 && x < 96)
         return "INSTELLINGEN";  /* logo + GEERT in menubalk */
+    if (y < 26 && x >= 196 && x < 308)
+        return "MONITOR";       /* Activiteitenmonitor */
     if (y < 26 && x >= 308 && x < 404)
         return "PROGRAMMAS";    /* programma's in menubalk */
     if (y < 26 && x >= 404 && x < 462)
@@ -7248,6 +7253,20 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, ". Typ routine in tekst "
                                "om af te vinken.");
         }
+    } else if (gfx_bevat_ci(vraag, "monitor") ||
+               gfx_bevat_ci(vraag, "activiteit") ||
+               gfx_bevat_ci(vraag, "taakbeheer")) {
+        int aantal = gfx_aantal_draait();
+        n = voeg_toe(a, n, "Er ");
+        n = voeg_toe(a, n, aantal == 1 ? "draait " : "draaien ");
+        n = voeg_getal_toe(a, n, aantal);
+        n = voeg_toe(a, n, aantal == 1
+                           ? " programma. Klik MONITOR in "
+                             "de menubalk om te wisselen "
+                             "of te stoppen."
+                           : " programma's. Klik MONITOR "
+                             "in de menubalk om te "
+                             "wisselen of te stoppen.");
     } else if (gfx_bevat_ci(vraag, "spotlight") ||
                gfx_bevat_ci(vraag, "eigen programma")) {
         n = voeg_toe(a, n, "Klik ZOEK in de menubalk: "
@@ -7436,6 +7455,17 @@ static const char *gfx_programma_zoek(const char *naam)
  * beheren, zoals op een iMac. */
 static int gfx_draait[AANTAL_PROGRAMMAS];
 static int gfx_missie = 0;
+/* Activiteitenmonitor (nieuwe reeks les 19 van 20):
+ * klik MONITOR in de menubalk (of typ 'monitor') en
+ * je ziet in een mooi frosted venster welke
+ * programma's draaien, hoe vaak ze deze sessie
+ * gestart zijn en welke eigen programma's er zijn.
+ * Klik een rij om te wisselen, STOP om er een te
+ * stoppen, of STOP ALLES. Geen verzonnen CPU- of
+ * geheugencijfers: alleen echte gegevens van Geert. */
+static int gfx_monitor = 0;
+static int gfx_start_aantal[AANTAL_PROGRAMMAS];
+static int gfx_laatste_programma = -1;
 static int gfx_programma_index(const char *naam)
 {
     const char *app = gfx_programma_zoek(naam);
@@ -7617,7 +7647,10 @@ static void gfx_onderbalk(const char *open_app)
     }
     gfx_rond_vlak(42, 443, 556, 34, 12, 0x00081018);
     gfx_rond_vlak(40, 441, 560, 34, 12, 0x00182844);
-    if (gfx_spotlight) {
+    if (gfx_monitor) {
+        gfx_tekst(320, 448, "MONITOR: KLIK RIJ = WISSEL - STOP = STOPPEN", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
+    } else if (gfx_spotlight) {
         gfx_tekst(320, 448, "SPOTLIGHT: TYP EEN NAAM - ENTER START", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "PIJLTJES KIEZEN - ESC OF KLIK BUITEN = TERUG", 1, 0x0090a8c8);
     } else if (gfx_missie) {
@@ -7720,7 +7753,7 @@ static void gfx_muis_lus(void)
     u8 pakket[3];
     int idx = 0;
     const char *open_app = (gfx_launchpad || gfx_missie ||
-                            gfx_spotlight)
+                            gfx_spotlight || gfx_monitor)
                                ? 0 : gfx_start_app;
     if (open_app) {
         gfx_app_venster(open_app);
@@ -7789,10 +7822,11 @@ static void gfx_muis_lus(void)
                 continue;
             if (data == 0x01) {             /* Esc = terug */
                 if (gfx_launchpad || gfx_missie ||
-                    gfx_spotlight) {
+                    gfx_spotlight || gfx_monitor) {
                     gfx_launchpad = 0;
                     gfx_missie = 0;
                     gfx_spotlight = 0;
+                    gfx_monitor = 0;
                     muis_cursor_wis();
                     gfx_bureaublad_teken();
                     gfx_onderbalk(0);
@@ -8111,7 +8145,53 @@ static void gfx_muis_lus(void)
         if (klik) {
             const char *naam = gfx_klik_naam(muis_x, muis_y);
             muis_cursor_wis();
-            if (gfx_spotlight) {
+            if (gfx_monitor) {
+                /* Klik in de Activiteitenmonitor: rij =
+                 * wisselen, STOP = dat programma stoppen
+                 * (monitor blijft open), STOP ALLES =
+                 * alles stoppen, buiten = terug. */
+                if (muis_x >= 248 && muis_x < 392 &&
+                    muis_y >= 382 && muis_y < 410) {
+                    for (int i = 0; i < AANTAL_PROGRAMMAS; i++)
+                        gfx_draait[i] = 0;
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else if (muis_x >= 116 && muis_x < 524 &&
+                           muis_y >= 140 &&
+                           muis_y < 140 + 6 * 36 &&
+                           (muis_y - 140) % 36 < 32) {
+                    int rij = (muis_y - 140) / 36;
+                    int gekozen = -1, gezien = 0;
+                    for (int i = 0; i < AANTAL_PROGRAMMAS; i++)
+                        if (gfx_draait[i]) {
+                            if (gezien == rij)
+                                gekozen = i;
+                            gezien++;
+                        }
+                    if (gekozen >= 0 && muis_x >= 442) {
+                        gfx_draait[gekozen] = 0;
+                        gfx_bureaublad_teken();
+                        gfx_onderbalk(0);
+                    } else if (gekozen >= 0) {
+                        gfx_monitor = 0;
+                        gfx_bureaublad_teken();
+                        open_app = gfx_programmas[gekozen];
+                        gfx_app_venster(open_app);
+                        gfx_onderbalk(open_app);
+                    } else {
+                        gfx_bureaublad_teken();
+                        gfx_onderbalk(0);
+                    }
+                } else if (muis_x < 100 || muis_x >= 540 ||
+                           muis_y < 42 || muis_y >= 422) {
+                    gfx_monitor = 0;
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else {
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                }
+            } else if (gfx_spotlight) {
                 /* Klik in Spotlight: een resultaat start
                  * het programma, buiten het venster
                  * klikken sluit Spotlight weer. */
@@ -8515,6 +8595,13 @@ static void gfx_muis_lus(void)
                 sleept = 1;
                 sleep_dx = muis_x - venster_x;
                 sleep_dy = muis_y - venster_y;
+            } else if (naam && str_equal_ci(naam, "MONITOR")) {
+                /* MONITOR in de menubalk: Activiteiten-
+                 * monitor met draaiende programma's. */
+                gfx_monitor = 1;
+                open_app = 0;
+                gfx_bureaublad_teken();
+                gfx_onderbalk(0);
             } else if (naam && str_equal_ci(naam, "ZOEK")) {
                 /* ZOEK in de menubalk: Spotlight met
                  * zoekvenster over het bureaublad. */
@@ -8624,8 +8711,11 @@ static void gfx_bureaublad_teken(void)
     gfx_vlak(0, 26, GFX_BREED, 1, 0x009a9aa8);
     gfx_logo_teken(17, 13, 10, 1, 0x00111111, 0x00eef0f4);
     gfx_tekst_links(34, 6, "GEERT", 2, GFX_TEKST);
-    gfx_tekst_links(108, 10, "ARCHIEF  BEWERK  WEERGAVE  HELP",
-                    1, GFX_TEKST);
+    gfx_tekst_links(108, 10, "ARCHIEF  BEWERK", 1, GFX_TEKST);
+    gfx_lijn(202, 15, 207, 8, 1, GFX_ACCENT);
+    gfx_lijn(207, 8, 211, 19, 1, GFX_ACCENT);
+    gfx_lijn(211, 19, 216, 13, 1, GFX_ACCENT);
+    gfx_tekst_links(220, 10, "MONITOR", 1, GFX_ACCENT);
     gfx_tekst_links(316, 10, "PROGRAMMA'S", 1, GFX_ACCENT);
     gfx_tekst_links(412, 10, "MISSIE", 1, GFX_ACCENT);
     gfx_schijf(468, 11, 5, GFX_ACCENT);
@@ -8649,6 +8739,140 @@ static void gfx_bureaublad_teken(void)
                       0x00e8ecf4);
         gfx_tekst_links(GFX_BREED - gfx_tekst_breedte(regel, 1) - 17,
                         10, regel, 1, GFX_TEKST);
+    }
+
+    if (gfx_monitor) {
+        /* Activiteitenmonitor (les 19): frosted venster
+         * over het bureaublad met echte gegevens:
+         * draaiende programma's, hoe vaak gestart en
+         * eigen programma's. Klik rij = wisselen,
+         * STOP = stoppen, STOP ALLES = alles stoppen. */
+        for (int y = 27; y < 440; y++)
+            for (int x = 0; x < GFX_BREED; x++) {
+                u32 kleur = gfx_fb[y * GFX_BREED + x];
+                int r = (int)((kleur >> 16) & 0xff) / 3;
+                int g = (int)((kleur >> 8) & 0xff) / 3 + 8;
+                int b = (int)(kleur & 0xff) / 3 + 16;
+                gfx_fb[y * GFX_BREED + x] =
+                    (u32)((r << 16) | (g << 8) | b);
+            }
+        gfx_rond_vlak(104, 49, 440, 380, 16, 0x00040810);
+        gfx_rond_vlak(99, 41, 442, 382, 17, GFX_RAND);
+        gfx_rond_vlak(100, 42, 440, 380, 16, 0x00eef1f6);
+        gfx_rond_vlak(100, 42, 440, 38, 16, 0x00f8fafc);
+        gfx_vlak(100, 66, 440, 14, 0x00f8fafc);
+        gfx_logo_teken(126, 61, 13, 1, 0x00111111, 0x00f8fafc);
+        gfx_tekst(322, 51, "ACTIVITEITENMONITOR", 2, 0x00ffffff);
+        gfx_tekst(320, 50, "ACTIVITEITENMONITOR", 2, GFX_TEKST);
+        int draait = gfx_aantal_draait();
+        int eigen = gfx_eigen_aantal();
+        n = voeg_getal_toe(regel, 0, AANTAL_PROGRAMMAS);
+        n = voeg_toe(regel, n, " INGEBOUWDE PROGRAMMA'S - COLDCORE");
+        gfx_tekst(320, 70, regel, 1, GFX_ZACHT);
+        /* Drie samenvattingskaarten */
+        static const char *kaart_kop[3] = {
+            "DRAAIT NU", "EIGEN", "LAATST GESTART"
+        };
+        for (int i = 0; i < 3; i++) {
+            int cx = 116 + i * 140;
+            gfx_rond_vlak(cx, 89, 128, 42, 10, 0x00d4dce8);
+            gfx_rond_vlak(cx, 88, 128, 42, 10, 0x00ffffff);
+            gfx_tekst(cx + 64, 93, kaart_kop[i], 1, GFX_ZACHT);
+            if (i < 2) {
+                n = voeg_getal_toe(regel, 0,
+                                   i == 0 ? draait : eigen);
+                gfx_tekst(cx + 64, 105, regel, 3,
+                          i == 0 && draait ? 0x00208040
+                                           : GFX_ACCENT);
+            } else {
+                gfx_tekst_max(cx + 64, 108,
+                              gfx_laatste_programma >= 0
+                                  ? gfx_programmas[
+                                        gfx_laatste_programma]
+                                  : "NOG NIKS",
+                              16, 2, GFX_ACCENT);
+            }
+        }
+        if (!draait) {
+            gfx_tekst(320, 190, "ER DRAAIT NOG NIKS", 3, GFX_TEKST);
+            gfx_tekst(320, 226, "START EEN PROGRAMMA VIA", 2,
+                      GFX_ZACHT);
+            gfx_tekst(320, 248, "PROGRAMMA'S, SPOTLIGHT OF HET DOCK",
+                      2, GFX_ZACHT);
+            gfx_tekst(320, 282, "GELE KNOP = BLIJFT DRAAIEN", 1,
+                      GFX_ZACHT);
+            gfx_tekst(320, 298, "RODE KNOP = ECHT STOPPEN", 1,
+                      GFX_ZACHT);
+        }
+        int rij = 0;
+        for (int i = 0; i < AANTAL_PROGRAMMAS && rij < 6; i++) {
+            if (!gfx_draait[i])
+                continue;
+            int y = 140 + rij * 36;
+            u32 kleur = gfx_programma_kleuren[i];
+            gfx_rond_vlak(116, y + 1, 408, 32, 9, 0x00d4dce8);
+            gfx_rond_vlak(116, y, 408, 32, 9, 0x00ffffff);
+            gfx_rond_vlak(124, y + 3, 26, 26, 8,
+                          gfx_lichter(kleur, -60));
+            gfx_rond_vlak(124, y + 2, 26, 26, 8, kleur);
+            gfx_rond_vlak(126, y + 4, 22, 10, 5,
+                          gfx_lichter(kleur, 55));
+            if (str_equal_ci(gfx_programmas[i], "COLDMANIA")) {
+                gfx_logo_teken(137, y + 15, 10, 1, 0x00111111,
+                               0x00f2f2f5);
+            } else {
+                char letter[2] = { gfx_programmas[i][0], '\0' };
+                gfx_tekst(137, y + 8, letter, 2, 0x00ffffff);
+            }
+            gfx_tekst_links(160, y + 3, gfx_programmas[i], 2,
+                            GFX_TEKST);
+            n = voeg_toe(regel, 0, "DRAAIT - ");
+            n = voeg_getal_toe(regel, n, gfx_start_aantal[i]);
+            n = voeg_toe(regel, n, "X GESTART");
+            if (i == gfx_laatste_programma)
+                n = voeg_toe(regel, n, " - LAATST");
+            gfx_tekst_links(160, y + 21, regel, 1, GFX_ZACHT);
+            gfx_rond_vlak(356, y + 6, 74, 20, 8, GFX_ACCENT);
+            gfx_tekst(393, y + 11, "WISSEL", 1, 0x00ffffff);
+            gfx_rond_vlak(442, y + 6, 70, 20, 8, 0x00e04040);
+            gfx_tekst(477, y + 11, "STOP", 1, 0x00ffffff);
+            rij++;
+        }
+        if (draait > 6) {
+            n = voeg_toe(regel, 0, "+ ");
+            n = voeg_getal_toe(regel, n, draait - 6);
+            n = voeg_toe(regel, n,
+                          " MEER - GEBRUIK MISSIE OF STOP ALLES");
+            gfx_tekst(320, 358, regel, 1, GFX_ZACHT);
+        } else if (eigen) {
+            n = voeg_toe(regel, 0, "EIGEN PROGRAMMA'S: ");
+            for (int i = 0; i < eigen && i < 3; i++) {
+                if (i)
+                    n = voeg_toe(regel, n, ", ");
+                const char *vol = gfx_eigen_naam(i);
+                int lengte = str_len(vol) - 10;
+                for (int j = 0; j < lengte && n < 60; j++) {
+                    char c = vol[j];
+                    if (c >= 'a' && c <= 'z')
+                        c = (char)(c - 'a' + 'A');
+                    regel[n++] = c;
+                    regel[n] = '\0';
+                }
+            }
+            if (eigen > 3)
+                n = voeg_toe(regel, n, ", ...");
+            gfx_tekst_max(320, 358, regel, 68, 1, GFX_ZACHT);
+        } else {
+            gfx_tekst(320, 358,
+                      "EIGEN PROGRAMMA: MAAK PROGRAMMA OCHTEND ...",
+                      1, GFX_ZACHT);
+        }
+        gfx_rond_vlak(248, 383, 144, 28, 9,
+                      draait ? 0x00b03030 : 0x009aa4b4);
+        gfx_rond_vlak(248, 382, 144, 28, 9,
+                      draait ? 0x00e04040 : 0x00b8c0cc);
+        gfx_tekst(320, 389, "STOP ALLES", 2, 0x00ffffff);
+        return;
     }
 
     if (gfx_spotlight) {
@@ -9081,8 +9305,12 @@ static void gfx_app_venster(const char *naam)
     gfx_kaart(x, y, w, h, naam);
     {
         int idx = gfx_programma_index(naam);
-        if (idx >= 0)
+        if (idx >= 0) {
+            if (!gfx_draait[idx])
+                gfx_start_aantal[idx]++;
             gfx_draait[idx] = 1;
+            gfx_laatste_programma = idx;
+        }
     }
     int tx = x + 24, ty = y + 44;
 
@@ -9716,7 +9944,7 @@ static void gfx_app_venster(const char *naam)
                         1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "HELP")) {
         static const char *regels[] = {
-            "MISSIE: DRAAIENDE PROGRAMMA'S, KLIK = WISSEL",
+            "MONITOR/MISSIE: DRAAIEND, KLIK = WISSEL",
             "SLEEP TITELBALK: VENSTER VERPLAATSEN",
             "NOTITIES: TYPEN KAN IN HET VENSTER",
             "TAKEN: KLIK VINKT AF, TYP + ENTER NIEUW",
@@ -9730,7 +9958,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "ZOEK IN MENUBALK: SPOTLIGHT",
+            "ZOEK = SPOTLIGHT - MONITOR = STOPPEN",
             "MAAK PROGRAMMA + DRAAI NAAM (TEKST)",
             "TAB AANVULLEN - SNEL = EIGEN COMMANDO",
             "AANDEEL/KOST: DIVIDEND EN MAANDKOSTEN",
@@ -9972,6 +10200,8 @@ static void programma_lijst(void)
     print("Gele knop minimaliseert (blijft draaien),\n");
     print("rode knop stopt. 'missie' toont alles wat\n");
     print("draait, 'draait' de lijst, 'stop reken' stopt.\n");
+    print("Beheren kan met 'monitor' of MONITOR in de\n");
+    print("menubalk: wisselen of stoppen per programma.\n");
     print("Zoeken kan met 'spotlight' of ZOEK in de\n");
     print("menubalk. Eigen programma: 'maak programma\n");
     print("ochtend zeg Hallo; vandaag', dan 'draai\n");
@@ -17529,7 +17759,8 @@ static int eigen_commando_ok(const char *cmd)
         "slot", "wachtwoord", "herstart", "instellingen",
         "grafisch", "muis", "programma's", "programmas",
         "launchpad", "apps", "missie", "spotlight",
-        "zoekprogramma", "browser", "open", "veilig",
+        "zoekprogramma", "monitor", "activiteit",
+        "taakbeheer", "browser", "open", "veilig",
         "internet", "netwerk", "dns", "zoek", "spel",
         "stopwatch", "timer", "maak", "maakprogramma",
         "geschiedenis", "historiek", "opnieuw", "start",
@@ -19041,6 +19272,7 @@ static void voer_commando_uit(const char *cmd)
         print("  programma's - alle programma's, start reken\n");
         print("  missie - draaiende programma's, draait, stop reken\n");
         print("  spotlight - zoek programma, ZOEK in menubalk\n");
+        print("  monitor - draaiende programma's beheren\n");
         print("  maak programma ochtend zeg Hallo; vandaag\n");
         print("  draai ochtend - eigen programma, eigenprogrammas\n");
         print("  kalender in grafisch: < > maand, klik een dag\n");
@@ -19255,6 +19487,12 @@ static void voer_commando_uit(const char *cmd)
         gfx_spotlight = 1;
         grafisch();
         gfx_spotlight = 0;
+    } else if (str_equal_ci(woord, "monitor") ||
+               str_equal_ci(woord, "activiteit") ||
+               str_equal_ci(woord, "taakbeheer")) {
+        gfx_monitor = 1;
+        grafisch();
+        gfx_monitor = 0;
     } else if (str_equal_ci(woord, "draait")) {
         programma_draait();
     } else if (str_equal_ci(woord, "stop")) {
