@@ -28,7 +28,8 @@
  *             herinnering, herinneringen, stappen, stap,
  *             vind, zoeken, geschiedenis, historiek,
  *             snel, alias, aandeel, aandelen,
- *             dividend, dividenden, wis, hallo, grap
+ *             dividend, dividenden, kost, kosten,
+ *             abonnement, abonnementen, wis, hallo, grap
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -512,7 +513,8 @@ static const char *const commando_namen[] = {
     "aquarium", "aqua", "herinnering", "herinneringen",
     "stappen", "stap", "vind", "zoeken", "geschiedenis",
     "historiek", "snel", "alias", "aandeel",
-    "aandelen", "dividend", "dividenden", "vandaag",
+    "aandelen", "dividend", "dividenden", "kost",
+    "kosten", "abonnement", "abonnementen", "vandaag",
     "dagoverzicht", "week",
     "weekoverzicht", "weer", "muziek", "kalender",
     "timer", "tekening", "dobbelsteen", "munt", "klok",
@@ -4174,6 +4176,278 @@ static void aandelen(const char *arg)
           "het op schijf.\n");
 }
 
+/* --- Maandkosten en abonnementen (nieuwe reeks, les 15) ---
+ * 'kost internet 49,99' noteert een vaste kost per
+ * maand. Een jaarkost kan ook: 'kost verzekering
+ * 600 jaar'; Alissa rekent die om naar per maand.
+ * Dezelfde naam opnieuw noteren werkt de kost bij.
+ * 'kosten' (of 'abonnementen') toont de lijst met
+ * het totaal per maand en per jaar, de grootste
+ * kost, en - als er aandelen genoteerd staan -
+ * hoeveel van je maandkosten je verwachte netto
+ * dividend per maand dekt. 'kost wis internet'
+ * wist er een, 'kost wis' wist alles. Alissa betaalt
+ * niets en zegt erbij dat verwacht dividend geen
+ * garantie is. 'bewaar' zet het mee op schijf. */
+#define MAX_KOSTEN 16
+static char kost_namen[MAX_KOSTEN][AANDEEL_NAAM_LENGTE];
+static int kost_cent[MAX_KOSTEN];
+static int kost_per_jaar[MAX_KOSTEN];
+static int aantal_kosten = 0;
+
+static int kosten_zoek(const char *naam)
+{
+    for (int i = 0; i < aantal_kosten; i++)
+        if (str_equal_ci(naam, kost_namen[i]))
+            return i;
+    return -1;
+}
+
+/* Een kost omgerekend naar centen per maand. */
+static int kost_per_maand_cent(int i)
+{
+    if (!kost_per_jaar[i])
+        return kost_cent[i];
+    return (kost_cent[i] + 6) / 12;
+}
+
+static int kosten_maand_totaal(void)
+{
+    int totaal = 0;
+    for (int i = 0; i < aantal_kosten; i++)
+        totaal += kost_per_maand_cent(i);
+    return totaal;
+}
+
+static int kosten_jaar_totaal(void)
+{
+    int totaal = 0;
+    for (int i = 0; i < aantal_kosten; i++)
+        totaal += kost_per_jaar[i] ? kost_cent[i]
+                                   : kost_cent[i] * 12;
+    return totaal;
+}
+
+/* Zet een kost in de lijst (nieuw of bijwerken).
+ * Geeft 1 als het lukte en 0 als de lijst vol is. */
+static int kosten_zet(const char *naam, int cent,
+                      int per_jaar, int *bestond)
+{
+    int plek = kosten_zoek(naam);
+    if (bestond)
+        *bestond = plek >= 0;
+    if (plek < 0) {
+        if (aantal_kosten >= MAX_KOSTEN)
+            return 0;
+        plek = aantal_kosten++;
+        kopieer_tekst(kost_namen[plek], naam,
+                      AANDEEL_NAAM_LENGTE);
+    }
+    kost_cent[plek] = cent;
+    kost_per_jaar[plek] = per_jaar;
+    return 1;
+}
+
+static void kosten_lijst(void)
+{
+    if (!aantal_kosten) {
+        print("Nog geen maandkosten genoteerd, ");
+        print(gebruikersnaam);
+        print(".\nNoteer met: kost internet 49,99\n");
+        print("Jaarkost kan ook: kost verzekering "
+              "600 jaar\n");
+        return;
+    }
+    print("Je vaste kosten, ");
+    print(gebruikersnaam);
+    print(":\n");
+    int grootste = 0;
+    for (int i = 0; i < aantal_kosten; i++) {
+        print("  ");
+        print(kost_namen[i]);
+        print(": ");
+        aandelen_print_euro(kost_cent[i]);
+        print(kost_per_jaar[i] ? " per jaar" : " per maand");
+        if (kost_per_jaar[i]) {
+            print(" (");
+            aandelen_print_euro(kost_per_maand_cent(i));
+            print(" per maand)");
+        }
+        print("\n");
+        if (kost_per_maand_cent(i) >
+            kost_per_maand_cent(grootste))
+            grootste = i;
+    }
+    int maand = kosten_maand_totaal();
+    print("Totaal: ");
+    aandelen_print_euro(maand);
+    print(" per maand, ");
+    aandelen_print_euro(kosten_jaar_totaal());
+    print(" per jaar.\n");
+    print("Grootste kost: ");
+    print(kost_namen[grootste]);
+    print(" met ");
+    aandelen_print_euro(kost_per_maand_cent(grootste));
+    print(" per maand.\n");
+    if (aantal_aandelen > 0 && maand > 0) {
+        int netto_maand =
+            (aandelen_netto(aandelen_bruto_totaal()) + 6) / 12;
+        print("Je verwacht netto dividend is ");
+        aandelen_print_euro(netto_maand);
+        print(" per maand;\n");
+        print("dat dekt ");
+        print_number(netto_maand * 100 / maand);
+        print("% van je maandkosten");
+        if (netto_maand >= maand) {
+            print(", er blijft ");
+            aandelen_print_euro(netto_maand - maand);
+            print(" over.\n");
+        } else {
+            print(", er blijft ");
+            aandelen_print_euro(maand - netto_maand);
+            print(" per maand\n");
+            print("te betalen. Verwacht dividend is "
+                  "geen garantie.\n");
+        }
+    }
+    print("Noteer: kost <naam> <bedrag> [maand|jaar]\n");
+    print("Wissen: kost wis <naam>. Bewaar zet het "
+          "op schijf.\n");
+}
+
+static void kosten_uitleg(void)
+{
+    print("Zo noteer je een vaste kost, ");
+    print(gebruikersnaam);
+    print(":\nkost internet 49,99\n");
+    print("Jaarkost kan ook: kost verzekering "
+          "600 jaar\n");
+    print("Typ 'kosten' voor de lijst met het "
+          "totaal per maand.\n");
+}
+
+static void kosten(const char *arg)
+{
+    if (!arg || !*arg) {
+        kosten_lijst();
+        return;
+    }
+    char naam[AANDEEL_NAAM_LENGTE];
+    int i = 0;
+    while (arg[i] && arg[i] != ' ' &&
+           i < AANDEEL_NAAM_LENGTE - 1) {
+        naam[i] = arg[i];
+        i++;
+    }
+    naam[i] = '\0';
+    if (arg[i] && arg[i] != ' ') {
+        kosten_uitleg();
+        return;
+    }
+    const char *rest = arg + i;
+    while (*rest == ' ')
+        rest++;
+    if (str_equal_ci(naam, "wis")) {
+        if (!*rest) {
+            int oud = aantal_kosten;
+            aantal_kosten = 0;
+            print_number(oud);
+            print(oud == 1 ? " kost gewist.\n"
+                           : " kosten gewist.\n");
+            return;
+        }
+        char wis_naam[AANDEEL_NAAM_LENGTE];
+        int j = 0;
+        while (rest[j] && rest[j] != ' ' &&
+               j < AANDEEL_NAAM_LENGTE - 1) {
+            wis_naam[j] = rest[j];
+            j++;
+        }
+        wis_naam[j] = '\0';
+        const char *staart = rest + j;
+        while (*staart == ' ')
+            staart++;
+        int plek = *staart ? -1 : kosten_zoek(wis_naam);
+        if (plek < 0) {
+            print("Kost '");
+            print(wis_naam);
+            print("' vind ik niet. Typ 'kosten' "
+                  "voor de lijst.\n");
+            return;
+        }
+        for (int k = plek + 1; k < aantal_kosten; k++) {
+            kopieer_tekst(kost_namen[k - 1],
+                          kost_namen[k],
+                          AANDEEL_NAAM_LENGTE);
+            kost_cent[k - 1] = kost_cent[k];
+            kost_per_jaar[k - 1] = kost_per_jaar[k];
+        }
+        aantal_kosten--;
+        print("Kost '");
+        print(wis_naam);
+        print("' gewist.\n");
+        return;
+    }
+    if (!aandelen_naam_ok(naam)) {
+        kosten_uitleg();
+        return;
+    }
+    int cent;
+    const char *p = rest;
+    if (!aandelen_parse_euro(&p, &cent, 10000000) ||
+        cent < 1) {
+        kosten_uitleg();
+        return;
+    }
+    while (*p == ' ')
+        p++;
+    int per_jaar = 0;
+    if (*p) {
+        char periode[8];
+        int j = 0;
+        while (p[j] && p[j] != ' ' && j < 7) {
+            periode[j] = p[j];
+            j++;
+        }
+        periode[j] = '\0';
+        const char *staart = p + j;
+        while (*staart == ' ')
+            staart++;
+        if (*staart ||
+            (!str_equal_ci(periode, "maand") &&
+             !str_equal_ci(periode, "jaar"))) {
+            kosten_uitleg();
+            return;
+        }
+        per_jaar = str_equal_ci(periode, "jaar");
+    }
+    int bestond = 0;
+    if (!kosten_zet(naam, cent, per_jaar, &bestond)) {
+        print("Je lijst zit vol (");
+        print_number(MAX_KOSTEN);
+        print(" kosten). Wis er eerst een met "
+              "kost wis <naam>.\n");
+        return;
+    }
+    print(bestond ? "Kost bijgewerkt, "
+                  : "Kost genoteerd, ");
+    print(gebruikersnaam);
+    print(": ");
+    print(naam);
+    print(", ");
+    aandelen_print_euro(cent);
+    print(per_jaar ? " per jaar" : " per maand");
+    if (per_jaar) {
+        print(" (");
+        aandelen_print_euro((cent + 6) / 12);
+        print(" per maand)");
+    }
+    print(".\nTotaal nu ");
+    aandelen_print_euro(kosten_maand_totaal());
+    print(" per maand. Typ 'kosten' voor de lijst,\n");
+    print("'bewaar' zet het op schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -5834,6 +6108,42 @@ static void gfx_lijn(int x1, int y1, int x2, int y2, int dikte, u32 kleur)
                    dikte, kleur);
 }
 
+/* Kleur lichter maken (voor glans op iconen/knoppen) */
+static u32 gfx_lichter(u32 kleur, int erbij)
+{
+    int r = (int)((kleur >> 16) & 0xff) + erbij;
+    int g = (int)((kleur >> 8) & 0xff) + erbij;
+    int b = (int)(kleur & 0xff) + erbij;
+    if (r > 255) r = 255;
+    if (g > 255) g = 255;
+    if (b > 255) b = 255;
+    return (u32)((r << 16) | (g << 8) | b);
+}
+
+/* Vlak met ronde hoeken, zoals vensters en het dock
+ * op een iMac (nieuwe reeks, les 15: uiterlijk). */
+static void gfx_rond_vlak(int x, int y, int breedte, int hoogte,
+                          int straal, u32 kleur)
+{
+    if (straal > breedte / 2) straal = breedte / 2;
+    if (straal > hoogte / 2) straal = hoogte / 2;
+    for (int rij = 0; rij < hoogte; rij++) {
+        int inset = 0;
+        int dy = rij < straal ? straal - 1 - rij
+               : rij >= hoogte - straal ? rij - (hoogte - straal)
+               : -1;
+        if (dy >= 0) {
+            while (inset < straal &&
+                   inset * inset + dy * dy <
+                       straal * straal - straal)
+                inset++;
+            inset = straal - inset;
+            if (inset < 0) inset = 0;
+        }
+        gfx_vlak(x + inset, y + rij, breedte - 2 * inset, 1, kleur);
+    }
+}
+
 /* Simpel 5x7-lettertype: heel alfabet, cijfers en
  * leestekens. Kleine letters worden hoofdletters. */
 static const char gfx_letters[] =
@@ -6139,7 +6449,7 @@ static int gfx_logo(void)
 
     /* Menubalk bovenaan, dock onderaan */
     gfx_vlak(0, 0, GFX_BREED, 24, 0x00d8d8dc);
-    gfx_schijf(18, 12, 6, 0x00111118);
+    gfx_logo_teken(18, 12, 9, 1, 0x00111111, 0x00d8d8dc);
     gfx_tekst(70, 6, "GEERT", 2, 0x00111118);
     gfx_vlak(150, 448, 340, 26, 0x00c8c8ce);
     {
@@ -6194,24 +6504,38 @@ static int gfx_logo(void)
 static void gfx_kaart(int x, int y, int breedte, int hoogte,
                       const char *titel)
 {
-    gfx_vlak(x + 4, y + 5, breedte, hoogte, 0x000a0e18);
-    gfx_vlak(x, y, breedte, hoogte, GFX_KAART);
-    gfx_vlak(x, y, breedte, 22, GFX_BALK);
-    /* Rand */
-    gfx_vlak(x, y, breedte, 1, GFX_RAND);
-    gfx_vlak(x, y + hoogte - 1, breedte, 1, GFX_RAND);
-    gfx_vlak(x, y, 1, hoogte, GFX_RAND);
-    gfx_vlak(x + breedte - 1, y, 1, hoogte, GFX_RAND);
-    gfx_vlak(x, y + 22, breedte, 1, GFX_RAND);
-    /* Hoeken afronden met achtergrondkleur */
-    gfx_vlak(x, y, 3, 3, GFX_DONKER);
-    gfx_vlak(x + breedte - 3, y, 3, 3, GFX_DONKER);
-    gfx_vlak(x, y + hoogte - 3, 3, 3, GFX_DONKER);
-    gfx_vlak(x + breedte - 3, y + hoogte - 3, 3, 3, GFX_DONKER);
-    /* Stoplichtknoppen: rood, geel, groen */
-    gfx_schijf(x + 14, y + 11, 5, 0x00e04040);
-    gfx_schijf(x + 32, y + 11, 5, 0x00e0c040);
-    gfx_schijf(x + 50, y + 11, 5, 0x0040c060);
+    /* Zachte schaduw, ronde hoeken, lichte kaart met
+     * kleurverloop in de titelbalk (les 15: uiterlijk,
+     * zoals vensters op een iMac). Klikzones blijven
+     * precies dezelfde als voorheen. */
+    gfx_rond_vlak(x + 3, y + 6, breedte, hoogte, 10, 0x00081018);
+    gfx_rond_vlak(x + 1, y + 3, breedte, hoogte, 10, 0x00142034);
+    gfx_rond_vlak(x - 1, y - 1, breedte + 2, hoogte + 2, 11,
+                  GFX_RAND);
+    gfx_rond_vlak(x, y, breedte, hoogte, 10, GFX_KAART);
+    for (int rij = 0; rij < 22; rij++) {
+        int licht = 238 - rij * 2;
+        u32 balk = (u32)((licht << 16) | (licht << 8) |
+                         (licht + 6));
+        if (rij < 10)
+            gfx_rond_vlak(x, y + rij, breedte, 22 - rij, 10, balk);
+        else
+            gfx_vlak(x, y + rij, breedte, 1, balk);
+    }
+    gfx_vlak(x + 8, y + 22, breedte - 16, 1, 0x00c4c4ce);
+    gfx_vlak(x + 8, y + 23, breedte - 16, 1, 0x00ffffff);
+    /* Stoplichtknoppen met glans: rood, geel, groen */
+    static const u32 knoppen[3] = {
+        0x00e04040, 0x00e0c040, 0x0040c060
+    };
+    for (int i = 0; i < 3; i++) {
+        gfx_schijf(x + 14 + i * 18, y + 12, 6,
+                   gfx_lichter(knoppen[i], -50));
+        gfx_schijf(x + 14 + i * 18, y + 11, 5, knoppen[i]);
+        gfx_schijf(x + 12 + i * 18, y + 9, 2,
+                   gfx_lichter(knoppen[i], 90));
+    }
+    gfx_tekst(x + breedte / 2 + 1, y + 5, titel, 2, 0x00ffffff);
     gfx_tekst(x + breedte / 2, y + 4, titel, 2, GFX_TEKST);
 }
 
@@ -6905,6 +7229,26 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, ". Typ routine in tekst "
                                "om af te vinken.");
         }
+    } else if (gfx_bevat_ci(vraag, "kosten") ||
+               gfx_bevat_ci(vraag, "abonnement")) {
+        if (!aantal_kosten) {
+            n = voeg_toe(a, n, "Nog geen maandkosten "
+                               "genoteerd. Typ in tekst: "
+                               "kost internet 49,99.");
+        } else {
+            char maand_tekst[24], jaar_tekst[24];
+            aandelen_euro_tekst(maand_tekst,
+                                kosten_maand_totaal());
+            aandelen_euro_tekst(jaar_tekst,
+                                kosten_jaar_totaal());
+            n = voeg_toe(a, n, "Je vaste kosten zijn ");
+            n = voeg_toe(a, n, maand_tekst);
+            n = voeg_toe(a, n, " euro per maand (");
+            n = voeg_toe(a, n, jaar_tekst);
+            n = voeg_toe(a, n, " euro per jaar). Typ "
+                               "kosten in tekst voor "
+                               "de lijst.");
+        }
     } else if (gfx_bevat_ci(vraag, "dividend") ||
                gfx_bevat_ci(vraag, "aandeel")) {
         if (!aantal_aandelen) {
@@ -7112,7 +7456,14 @@ static void gfx_spel_nieuw(void)
 
 static void gfx_onderbalk(const char *open_app)
 {
-    gfx_vlak(0, 440, GFX_BREED, 40, GFX_DONKER);
+    /* Zwevende pill in plaats van zwarte balk (les 15) */
+    for (int rij = 0; rij < 40; rij++) {
+        int r = 26 + rij / 3, g = 42 + rij / 2, b = 78 - rij / 3;
+        gfx_vlak(0, 440 + rij, GFX_BREED, 1,
+                 (u32)((r << 16) | (g << 8) | b));
+    }
+    gfx_rond_vlak(42, 443, 556, 34, 12, 0x00081018);
+    gfx_rond_vlak(40, 441, 560, 34, 12, 0x00182844);
     if (open_app && str_equal_ci(open_app, "NOTITIES")) {
         gfx_tekst(320, 448, "TYP IN NOTITIES - BACKSPACE WIST", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
@@ -7164,11 +7515,9 @@ static void gfx_onderbalk(const char *open_app)
 
 static void gfx_melding(const char *tekst)
 {
-    gfx_vlak(60, 440, 520, 32, 0x00f2f2f5);
-    gfx_vlak(60, 440, 520, 1, GFX_RAND);
-    gfx_vlak(60, 471, 520, 1, GFX_RAND);
-    gfx_vlak(60, 440, 1, 32, GFX_RAND);
-    gfx_vlak(579, 440, 1, 32, GFX_RAND);
+    gfx_rond_vlak(62, 443, 520, 32, 10, 0x00081018);
+    gfx_rond_vlak(59, 439, 522, 34, 11, GFX_RAND);
+    gfx_rond_vlak(60, 440, 520, 32, 10, 0x00f2f2f5);
     gfx_tekst(320, 452, tekst, 1, GFX_TEKST);
 }
 
@@ -7869,27 +8218,51 @@ static void gfx_bureaublad_teken(void)
     char regel[64];
     int n;
 
-    /* Donkere achtergrond met zachte gloed */
+    /* Achtergrond zoals een iMac-bureaublad (les 15):
+     * diep blauw met teal- en paarse gloedbollen en
+     * een zachte diagonale lichtband. */
     for (int y = 0; y < GFX_HOOG; y++)
         for (int x = 0; x < GFX_BREED; x++) {
-            int dx = x - 320, dy = y - 210;
-            int afstand = dx * dx / 64 + dy * dy / 64;
-            int blauw = 52 - afstand / 90;
-            if (blauw < 16)
-                blauw = 16;
+            int r = 14 + x * 26 / GFX_BREED;
+            int g = 24 + y * 34 / GFX_HOOG;
+            int b = 58 + (GFX_BREED - x) * 46 / GFX_BREED;
+            int dx = x - 130, dy = y - 110;
+            int gloed = 64 - (dx * dx + dy * dy) / 700;
+            if (gloed > 0) { g += gloed; b += gloed / 2; }
+            dx = x - 530; dy = y - 370;
+            gloed = 58 - (dx * dx + dy * dy) / 800;
+            if (gloed > 0) { r += gloed; b += gloed / 2; }
+            dx = x - 330; dy = y - 215;
+            gloed = 40 - (dx * dx + dy * dy) / 1100;
+            if (gloed > 0) { r += gloed / 3; g += gloed / 2;
+                              b += gloed; }
+            int band = x + y * 2;
+            if (band > 620 && band < 760) {
+                int extra = 14 - (band - 690 < 0
+                                  ? 690 - band : band - 690) / 6;
+                if (extra > 0) { r += extra; g += extra;
+                                 b += extra; }
+            }
+            if (r > 255) r = 255;
+            if (g > 255) g = 255;
+            if (b > 255) b = 255;
             gfx_fb[y * GFX_BREED + x] =
-                (u32)((12 << 16) | (16 << 8) | blauw);
+                (u32)((r << 16) | (g << 8) | b);
         }
 
-    /* Menubalk bovenaan, zoals macOS */
-    gfx_vlak(0, 0, GFX_BREED, 26, 0x00d8d8dc);
-    gfx_schijf(16, 13, 7, 0x00111118);
-    gfx_schijf(13, 10, 3, 0x00111111);      /* klavertje */
-    gfx_schijf(19, 10, 3, 0x00111111);
-    gfx_schijf(13, 16, 3, 0x00111111);
-    gfx_schijf(19, 16, 3, 0x00111111);
-    gfx_tekst_links(30, 6, "GEERT", 2, GFX_TEKST);
-    gfx_tekst_links(104, 10, "ARCHIEF  BEWERK  WEERGAVE  HELP",
+    /* Menubalk bovenaan, zoals macOS: licht met
+     * kleurverloop en het echte Coldmania-logo
+     * (dik zwart hexagram met klavertjevier). */
+    for (int rij = 0; rij < 26; rij++) {
+        int licht = 246 - rij;
+        gfx_vlak(0, rij, GFX_BREED, 1,
+                 (u32)((licht << 16) | (licht << 8) |
+                       (licht + 4)));
+    }
+    gfx_vlak(0, 26, GFX_BREED, 1, 0x009a9aa8);
+    gfx_logo_teken(17, 13, 10, 1, 0x00111111, 0x00eef0f4);
+    gfx_tekst_links(34, 6, "GEERT", 2, GFX_TEKST);
+    gfx_tekst_links(108, 10, "ARCHIEF  BEWERK  WEERGAVE  HELP",
                     1, GFX_TEKST);
     if (t.month >= 1 && t.month <= 12) {
         n = voeg_toe(regel, 0, dagen_kort[weekdag(t.year, t.month, t.day)]);
@@ -7901,15 +8274,23 @@ static void gfx_bureaublad_teken(void)
         n = voeg_twee_toe(regel, n, t.hour);
         n = voeg_toe(regel, n, ":");
         n = voeg_twee_toe(regel, n, t.min);
-        gfx_tekst_links(GFX_BREED - gfx_tekst_breedte(regel, 1) - 12,
+        int pill_w = gfx_tekst_breedte(regel, 1) + 18;
+        gfx_rond_vlak(GFX_BREED - pill_w - 8, 4, pill_w, 18, 9,
+                      0x00ffffff);
+        gfx_rond_vlak(GFX_BREED - pill_w - 7, 5, pill_w - 2, 16, 8,
+                      0x00e8ecf4);
+        gfx_tekst_links(GFX_BREED - gfx_tekst_breedte(regel, 1) - 17,
                         10, regel, 1, GFX_TEKST);
     }
 
     /* Groot Hallo, zoals op het iMac-voorbeeld */
     n = voeg_toe(regel, 0, "HALLO ");
     n = voeg_toe(regel, n, gebruikersnaam);
-    gfx_tekst(320, 34, regel, 4, 0x00f2f2f5);
-    gfx_tekst(320, 66, "KLIK HIER OM MET ALISSA TE PRATEN", 1, 0x0090a8c8);
+    gfx_tekst(322, 36, regel, 4, 0x000a1428);
+    gfx_tekst(320, 34, regel, 4, 0x00ffffff);
+    gfx_rond_vlak(196, 63, 248, 15, 7, 0x00182844);
+    gfx_tekst(320, 67, "KLIK HIER OM MET ALISSA TE PRATEN", 1,
+              0x00c8dcf8);
 
     const int links = 24, rechts = 336, kaart_w = 280;
 
@@ -8041,29 +8422,41 @@ static void gfx_bureaublad_teken(void)
             0x00f2f2f5, 0x00208040, 0x00e040a0, 0x00808088
         };
         const int dock_x = 35, dock_y = 368, dock_w = 570, dock_h = 68;
-        gfx_vlak(dock_x + 4, dock_y + 5, dock_w, dock_h, 0x000a0e18);
-        gfx_vlak(dock_x, dock_y, dock_w, dock_h, 0x00c8c8ce);
-        gfx_vlak(dock_x, dock_y, 4, 4, GFX_DONKER);
-        gfx_vlak(dock_x + dock_w - 4, dock_y, 4, 4, GFX_DONKER);
-        gfx_vlak(dock_x, dock_y + dock_h - 4, 4, 4, GFX_DONKER);
-        gfx_vlak(dock_x + dock_w - 4, dock_y + dock_h - 4, 4, 4,
-                 GFX_DONKER);
+        /* Frosted dock met ronde hoeken en schaduw,
+         * zoals macOS (les 15). Klikzones onveranderd. */
+        gfx_rond_vlak(dock_x + 3, dock_y + 6, dock_w, dock_h, 16,
+                      0x00081018);
+        gfx_rond_vlak(dock_x - 1, dock_y - 1, dock_w + 2,
+                      dock_h + 2, 17, 0x008a94a8);
+        for (int rij = 0; rij < dock_h; rij++) {
+            int licht = 232 - rij / 2;
+            gfx_rond_vlak(dock_x, dock_y + rij, dock_w,
+                          dock_h - rij, 16,
+                          (u32)((licht << 16) |
+                                ((licht + 4) << 8) |
+                                (licht + 12)));
+        }
         for (int i = 0; i < 12; i++) {
             int slot_x = dock_x + 8 + i * 46;
-            gfx_vlak(slot_x + 6, dock_y + 7, 36, 36, kleuren[i]);
-            gfx_vlak(slot_x + 6, dock_y + 7, 3, 3, 0x00c8c8ce);
-            gfx_vlak(slot_x + 39, dock_y + 7, 3, 3, 0x00c8c8ce);
-            gfx_vlak(slot_x + 6, dock_y + 40, 3, 3, 0x00c8c8ce);
-            gfx_vlak(slot_x + 39, dock_y + 40, 3, 3, 0x00c8c8ce);
+            /* Rond icoon met kleurverloop en glans */
+            gfx_rond_vlak(slot_x + 6, dock_y + 8, 36, 36, 9,
+                          gfx_lichter(kleuren[i], -60));
+            gfx_rond_vlak(slot_x + 6, dock_y + 7, 36, 36, 9,
+                          kleuren[i]);
+            gfx_rond_vlak(slot_x + 8, dock_y + 9, 32, 15, 7,
+                          gfx_lichter(kleuren[i], 55));
             if (i == 8) {                   /* echt Coldmania-logo */
                 gfx_logo_teken(slot_x + 24, dock_y + 25, 15, 1,
                                0x00111111, 0x00f2f2f5);
             } else {
                 char letter[2] = { apps[i][0], '\0' };
+                gfx_tekst(slot_x + 25, dock_y + 19, letter, 2,
+                          gfx_lichter(kleuren[i], -70));
                 gfx_tekst(slot_x + 24, dock_y + 18, letter, 2,
                           0x00ffffff);
             }
             gfx_tekst(slot_x + 24, dock_y + 50, apps[i], 1, GFX_TEKST);
+            gfx_schijf(slot_x + 24, dock_y + 63, 2, 0x0060606c);
         }
     }
 
@@ -8744,7 +9137,7 @@ static void gfx_app_venster(const char *naam)
             "VIND <WOORD>: ZOEK IN ALLES (TEKST)",
             "PIJLTJE OMHOOG: VORIG COMMANDO (TEKST)",
             "TAB AANVULLEN - SNEL = EIGEN COMMANDO",
-            "AANDEEL PROXIMUS 5862 0,30: DIVIDEND",
+            "AANDEEL/KOST: DIVIDEND EN MAANDKOSTEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -16457,6 +16850,20 @@ static int vind_loop(const char *term, int toon,
         n = voeg_toe(regel, n, " euro dividend/jaar");
         aantal = vind_treffer(regel, toon, eerste, max, aantal);
     }
+    for (int i = 0; i < aantal_kosten; i++) {
+        if (!gfx_bevat_ci(kost_namen[i], term) &&
+            !gfx_bevat_ci("kost kosten abonnement", term))
+            continue;
+        char maand_tekst[24];
+        aandelen_euro_tekst(maand_tekst,
+                            kost_per_maand_cent(i));
+        n = voeg_toe(regel, 0, "Kost ");
+        n = voeg_toe(regel, n, kost_namen[i]);
+        n = voeg_toe(regel, n, ": ");
+        n = voeg_toe(regel, n, maand_tekst);
+        n = voeg_toe(regel, n, " euro/maand");
+        aantal = vind_treffer(regel, toon, eerste, max, aantal);
+    }
     return aantal;
 }
 
@@ -16478,7 +16885,7 @@ static void vind(const char *arg)
         print("Niets ingevuld. Bijvoorbeeld: vind melk\n");
         print("Ik zoek in je notitie, taken, agenda,\n");
         print("boodschappen, herinneringen, mappen,\n");
-        print("bestanden, calorieen, sport en aandelen.\n");
+        print("bestanden, calorieen, sport, aandelen en kosten.\n");
         return;
     }
     print("Ik zoek naar '");
@@ -16912,6 +17319,34 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("aandeel", waarde);
     }
+    /* Nieuwe reeks les 15: ook de maandkosten mee op
+     * schijf, als naam|centen|perjaar, bijvoorbeeld
+     * kost=internet|4999|0. */
+    for (int i = 0; i < aantal_kosten; i++) {
+        char waarde[64];
+        int n = 0;
+        for (int j = 0; kost_namen[i][j] && n < 60; j++)
+            waarde[n++] = kost_namen[i][j];
+        int getallen[2];
+        getallen[0] = kost_cent[i];
+        getallen[1] = kost_per_jaar[i];
+        for (int g = 0; g < 2; g++) {
+            waarde[n++] = '|';
+            int v = getallen[g];
+            char omgekeerd[12];
+            int m = 0;
+            if (!v)
+                omgekeerd[m++] = '0';
+            while (v > 0) {
+                omgekeerd[m++] = (char)('0' + v % 10);
+                v /= 10;
+            }
+            while (m > 0 && n < 62)
+                waarde[n++] = omgekeerd[--m];
+        }
+        waarde[n] = '\0';
+        opslag_regel("kost", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -17020,6 +17455,7 @@ static int opslag_laden(void)
     aantal_stappendagen = 0;        /* nieuwe reeks les 9 */
     aantal_snel = 0;                /* nieuwe reeks les 13 */
     aantal_aandelen = 0;            /* nieuwe reeks les 14 */
+    aantal_kosten = 0;              /* nieuwe reeks les 15 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -17328,6 +17764,36 @@ static int opslag_laden(void)
                 getallen[2] <= 100000)
                 aandelen_zet(naam, getallen[0],
                              getallen[1], getallen[2], 0);
+        } else if (opslag_begint(regel, "kost")) {
+            /* naam|centen|perjaar */
+            char naam[AANDEEL_NAAM_LENGTE];
+            int j = 0;
+            while (waarde[j] && waarde[j] != '|' &&
+                   j < AANDEEL_NAAM_LENGTE - 1) {
+                naam[j] = waarde[j];
+                j++;
+            }
+            naam[j] = '\0';
+            const char *p = waarde + j;
+            int getallen[2] = { 0, 0 };
+            int ok = *p == '|' && aandelen_naam_ok(naam);
+            for (int g = 0; ok && g < 2; g++) {
+                p++;            /* de | overslaan */
+                int v = 0, cijfers = 0;
+                while (*p >= '0' && *p <= '9') {
+                    v = v * 10 + (*p - '0');
+                    if (v > 10000000)
+                        ok = 0;
+                    p++;
+                    cijfers++;
+                }
+                ok = ok && cijfers &&
+                     (g == 1 ? *p == '\0' : *p == '|');
+                getallen[g] = v;
+            }
+            if (ok && getallen[0] >= 1 && getallen[1] <= 1)
+                kosten_zet(naam, getallen[0],
+                           getallen[1], 0);
         } else if (opslag_begint(regel, "snel")) {
             /* naam|commando */
             char naam[SNEL_NAAM_LENGTE];
@@ -17492,6 +17958,12 @@ static void bewaar(void)
         print(aantal_aandelen == 1 ? " aandeel"
                                    : " aandelen");
     }
+    if (aantal_kosten > 0) {
+        print(", ");
+        print_number(aantal_kosten);
+        print(aantal_kosten == 1 ? " maandkost"
+                                 : " maandkosten");
+    }
     if (routine_gedaan) {
         print(", je routine (");
         print_number(routine_klaar_aantal());
@@ -17546,6 +18018,8 @@ static void voer_commando_uit(const char *cmd)
         print("  snel ochtend = vandaag - eigen commando\n");
         print("  aandeel proximus 5862 0,30 - dividend\n");
         print("  aandelen - lijst bruto/netto (30% belasting)\n");
+        print("  kost internet 49,99 - maandkost, kost ... jaar\n");
+        print("  kosten - totaal per maand en per jaar\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -17663,6 +18137,11 @@ static void voer_commando_uit(const char *cmd)
                str_equal_ci(woord, "dividend") ||
                str_equal_ci(woord, "dividenden")) {
         aandelen(arg);
+    } else if (str_equal_ci(woord, "kost") ||
+               str_equal_ci(woord, "kosten") ||
+               str_equal_ci(woord, "abonnement") ||
+               str_equal_ci(woord, "abonnementen")) {
+        kosten(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();

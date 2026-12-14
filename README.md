@@ -977,6 +977,31 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   "dividend", `vind` zoekt erin en `bewaar`
   zet het op schijf. Alissa koopt of verkoopt
   niets en verwacht dividend is geen garantie
+- [x] Mooier grafisch bureaublad + maandkosten
+  (nieuwe reeks les 15 van 20): het grafische
+  bureaublad (`grafisch`) ziet er veel meer uit
+  als een iMac: kleurrijke achtergrond met gloed,
+  lichte menubalk met het echte Coldmania-logo
+  (dik zwart hexagram met klavertjevier), datum
+  in een pill, groot Hallo met schaduw, kaarten
+  en app-vensters met ronde hoeken, zachte
+  schaduw, kleurverloop in de titelbalk en
+  stoplichtknoppen met glans, en een frosted
+  dock met ronde iconen met glans en stipjes
+  eronder. Alle klikzones en apps werken zoals
+  voorheen. Daarnaast maandkosten: `kost internet 49,99` noteert
+  een vaste kost per maand (jaarkost kan ook,
+  `kost verzekering 600 jaar`, Alissa rekent om
+  naar per maand; dezelfde naam opnieuw werkt
+  bij), `kosten` toont de lijst met het totaal
+  per maand en per jaar en de grootste kost, en
+  als er aandelen genoteerd staan hoeveel van je
+  maandkosten je verwachte netto dividend per
+  maand dekt, `kost wis <naam>` wist er een,
+  Alissa kent in de chat ook "kosten", `vind`
+  zoekt erin en `bewaar` zet het op schijf.
+  Alissa betaalt niets en verwacht dividend is
+  geen garantie
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
