@@ -34,7 +34,8 @@ geert.img: boot.bin kernel.bin
 	truncate -s 1M $@
 
 run: geert.img
-	$(QEMU) -drive format=raw,file=geert.img
+	$(QEMU) -drive format=raw,file=geert.img \
+		-netdev user,id=net0 -device rtl8139,netdev=net0
 
 run-headless: geert.img
 	$(QEMU) -drive format=raw,file=geert.img -display none \

@@ -91,7 +91,7 @@ Na de setup begroet de assistent je:
 - `taak` — taak toevoegen, bijvoorbeeld `taak brood bakken`
 - `taken` — je takenlijst tonen
 - `klaar` — taak afvinken, bijvoorbeeld `klaar 1`
-- `weer` — het weer vragen (hij heeft nog geen internet)
+- `weer` — het weer vragen (hij kan nog geen weer ophalen)
 - `muziek` — de assistent speelt een liedje via de PC-speaker
 - `kalender` — maandkalender tonen, met vandaag tussen `[ ]`
 - `timer` — afteltimer in seconden, bijvoorbeeld `timer 10`,
@@ -119,19 +119,25 @@ Na de setup begroet de assistent je:
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
   meer Sir Memesalot en Grafhumor, geen echte data).
-  Eerlijk: de echte site openen kan nog niet. Geert leert
-  nu eerst de netwerkkaart kennen (zie `internet`); een
-  browser komt pas na ARP/IP, DHCP, DNS en TCP.
+  Eerlijk: de echte site openen kan nog niet. Geert kan
+  al een IP-adres vragen via DHCP (zie `internet`); een
+  browser komt pas na ARP, DNS en TCP.
 - `site` — adres van de site tonen (coldmania.be), met
   dezelfde eerlijke uitleg.
-- `internet` (of `netwerk`) — internet les 1: zoekt een
-  netwerkkaart (Realtek RTL8139 of Intel e1000) op de
-  PCI-bus, zet ze aan en toont het MAC-adres. Eerlijk:
-  er is nog geen verbinding; pakketten sturen/ontvangen,
-  ARP/IP, DHCP, DNS en TCP zijn de volgende lessen, en
-  pas daarna kan een browser coldmania.be openen. In QEMU
-  test je met een kaart erbij, bijvoorbeeld:
+- `internet` (of `netwerk`) — internet les 1 en 2: zoekt
+  een netwerkkaart (Realtek RTL8139 of Intel e1000) op de
+  PCI-bus, zet ze aan en toont het MAC-adres. Met een
+  RTL8139 doet hij daarna echt DHCP: hij stuurt een
+  Discover-broadcast, ontvangt een Offer, stuurt een
+  Request en wacht op de ACK, en toont dan het verkregen
+  IP-adres met subnetmasker, router en DNS-server (in
+  QEMU met user networking meestal 10.0.2.15). Lukt DHCP
+  niet, dan zegt hij dat eerlijk en is er geen IP. Voor
+  de e1000 is er nog geen pakketten-driver. Eerlijk:
+  coldmania.be openen kan nog niet; ARP, DNS, TCP en een
+  browser zijn de volgende lessen. In QEMU test je met:
   `qemu-system-i386 -drive format=raw,file=geert.img -netdev user,id=net0 -device rtl8139,netdev=net0`
+  (`make run` doet dit al.)
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten
@@ -168,6 +174,10 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 
 - [x] Shift-toets, hoofdletters en cijfers op het toetsenbord
 - [x] Een echte shell met commando's (`help`, `over`, `wis`, ...)
+- [x] Internet les 1: netwerkkaart herkennen (RTL8139/e1000, MAC)
+- [x] Internet les 2: pakketten sturen/ontvangen + DHCP (IP-adres)
+- [ ] Internet les 3: ARP en DNS
+- [ ] TCP en een simpele browser voor coldmania.be
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

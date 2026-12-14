@@ -701,7 +701,7 @@ static void weer(void)
 {
     print("Dat weet ik nog niet, ");
     print(gebruikersnaam);
-    print(": ik heb nog geen internet.\n");
+    print(": ik kan nog geen weer ophalen.\n");
     print("Mijn voorspelling: kijk even uit het raam,\n");
     print("dat is voorlopig mijn weerstation!\n");
 }
@@ -1694,8 +1694,8 @@ static void coldmania_app(void)
                  64, MAC_TEKST);
     print_at_max(8, 13, "Geert: Welkom op Coldmania!", 64, MAC_TEKST);
     print_at(8, 15, "Eerlijk: de echte site openen kan nog niet.", MAC_ZACHT);
-    print_at(8, 16, "Geert leert nu eerst de netwerkkaart kennen;", MAC_ZACHT);
-    print_at(8, 17, "typ 'internet' om te zien hoever hij is.", MAC_ZACHT);
+    print_at(8, 16, "Geert kan al een IP-adres vragen via DHCP;", MAC_ZACHT);
+    print_at(8, 17, "typ 'internet' om het te proberen.", MAC_ZACHT);
 
     teken_dock();
     print_centered(24, "Druk op een toets om terug te gaan", attr_soft);
@@ -1714,15 +1714,15 @@ static void site_info(void)
     print("Jouw site is coldmania.be\n");
     print("Typ 'coldmania' voor de Coldmania-app in Geert.\n");
     print("Eerlijk: de echte site openen kan nog niet.\n");
-    print("Geert leert nu eerst de netwerkkaart kennen;\n");
-    print("typ 'internet' om te zien hoever hij is.\n");
+    print("Geert kan al een IP-adres vragen via DHCP;\n");
+    print("typ 'internet' om het te proberen. DNS, TCP\n");
+    print("en een browser zijn de volgende lessen.\n");
 }
 
 /* --- Internet, les 1: netwerkkaart herkennen via PCI ---
- * Dit is de eerste echte laag: de kaart vinden, aanzetten
- * en het MAC-adres uitlezen. Er is nog GEEN verbinding:
- * ARP, IP, UDP/DHCP, DNS, TCP en een browser zijn de
- * volgende lessen. */
+ * De eerste echte laag: de kaart vinden, aanzetten en het
+ * MAC-adres uitlezen. Les 2 (pakketten + DHCP) staat
+ * hieronder; ARP, DNS, TCP en een browser volgen later. */
 typedef unsigned int u32;
 
 static inline u32 inl(u16 port)
@@ -1735,6 +1735,18 @@ static inline u32 inl(u16 port)
 static inline void outl(u16 port, u32 value)
 {
     __asm__ volatile ("outl %0, %1" : : "a"(value), "Nd"(port));
+}
+
+static inline u16 inw(u16 port)
+{
+    u16 value;
+    __asm__ volatile ("inw %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+
+static inline void outw(u16 port, u16 value)
+{
+    __asm__ volatile ("outw %0, %1" : : "a"(value), "Nd"(port));
 }
 
 static u32 pci_read32(int bus, int slot, int func, int offset)
@@ -1769,6 +1781,7 @@ static void print_hex32(u32 waarde)
 
 struct netwerkkaart {
     int gevonden;
+    int is_rtl;
     const char *naam;
     int bus, slot;
     u32 bar0;
@@ -1783,6 +1796,7 @@ static struct netwerkkaart zoek_netwerkkaart(void)
 {
     struct netwerkkaart kaart;
     kaart.gevonden = 0;
+    kaart.is_rtl = 0;
     kaart.naam = "";
     kaart.bus = kaart.slot = 0;
     kaart.bar0 = 0;
@@ -1806,6 +1820,7 @@ static struct netwerkkaart zoek_netwerkkaart(void)
                 continue;
 
             kaart.gevonden = 1;
+            kaart.is_rtl = rtl;
             kaart.naam = rtl ? "Realtek RTL8139" : "Intel e1000";
             kaart.bus = bus;
             kaart.slot = slot;
@@ -1848,6 +1863,315 @@ static struct netwerkkaart zoek_netwerkkaart(void)
     return kaart;
 }
 
+/* --- Internet, les 2: pakketten sturen/ontvangen + DHCP ---
+ * RTL8139-driver met polling (nog geen interrupts): de kaart
+ * schrijft ontvangen pakketten via DMA in een ringbuffer in
+ * het geheugen en leest te versturen pakketten daar ook uit.
+ * Daarbovenop bouwen we Ethernet + IPv4 + UDP + DHCP:
+ * Discover (broadcast) -> Offer -> Request -> ACK, zodat
+ * Geert echt een IP-adres krijgt van het netwerk (in QEMU
+ * is dat het user-networking van QEMU zelf, meestal
+ * 10.0.2.15). Eerlijk: DNS, TCP en een browser zijn nog
+ * volgende lessen, dus coldmania.be openen kan nog niet. */
+#define RTL_RX_SIZE 8192
+static u8 rtl_rx_buf[RTL_RX_SIZE + 16 + 1536]
+    __attribute__((aligned(16)));
+static u8 rtl_tx_buf[4][1536] __attribute__((aligned(16)));
+static int rtl_tx_desc = 0;
+static int rtl_rx_offset = 0;
+
+/* Verkregen via DHCP (blijft bewaard tijdens de sessie) */
+static u8 dhcp_ip[4], dhcp_mask[4], dhcp_router[4];
+static u8 dhcp_dns[4], dhcp_server[4];
+static int dhcp_aangeboden = 0;  /* Offer ontvangen */
+static int dhcp_ok = 0;          /* ACK ontvangen: IP is van ons */
+
+static void zet16be(u8 *p, u16 waarde)
+{
+    p[0] = (u8)(waarde >> 8);
+    p[1] = (u8)waarde;
+}
+
+static void zet32be(u8 *p, u32 waarde)
+{
+    p[0] = (u8)(waarde >> 24);
+    p[1] = (u8)(waarde >> 16);
+    p[2] = (u8)(waarde >> 8);
+    p[3] = (u8)waarde;
+}
+
+static u16 lees16be(const u8 *p)
+{
+    return (u16)((p[0] << 8) | p[1]);
+}
+
+/* IPv4-header-checksum (ones' complement) */
+static u16 ip_checksum(const u8 *data, int lengte)
+{
+    u32 som = 0;
+    for (int i = 0; i + 1 < lengte; i += 2)
+        som += (u32)((data[i] << 8) | data[i + 1]);
+    if (lengte & 1)
+        som += (u32)(data[lengte - 1] << 8);
+    while (som >> 16)
+        som = (som & 0xffff) + (som >> 16);
+    return (u16)~som;
+}
+
+static void print_ip(const u8 ip[4])
+{
+    for (int i = 0; i < 4; i++) {
+        if (i)
+            put_char('.');
+        print_number(ip[i]);
+    }
+}
+
+/* RTL8139 klaarzetten voor verzenden en ontvangen */
+static void rtl_init(u16 io)
+{
+    outb((u16)(io + 0x52), 0x00);          /* stroom aan */
+    outb((u16)(io + 0x37), 0x10);          /* reset */
+    for (int i = 0; i < 100000; i++)
+        if (!(inb((u16)(io + 0x37)) & 0x10))
+            break;
+
+    /* Ontvangst-ringbuffer in het geheugen (DMA) */
+    outl((u16)(io + 0x30), (u32)rtl_rx_buf);
+    rtl_rx_offset = 0;
+    rtl_tx_desc = 0;
+
+    outw((u16)(io + 0x3c), 0x0000);        /* geen interrupts: polling */
+    /* Ontvangst: alle pakketten + broadcast/multicast/eigen MAC,
+     * ringbuffer van 8K met wrap, DMA-burst onbeperkt */
+    outl((u16)(io + 0x44), 0x0000078fu);
+    outw((u16)(io + 0x3e), 0xffff);        /* oude statussen wissen */
+    outb((u16)(io + 0x37), 0x0c);          /* ontvanger + zender aan */
+}
+
+/* Eén Ethernet-pakket versturen; geeft 1 als de kaart meldt
+ * dat het echt verzonden is (TOK-bit in de TX-status). */
+static int rtl_stuur(u16 io, const u8 *frame, int lengte)
+{
+    if (lengte > 1536)
+        return 0;
+    int desc = rtl_tx_desc;
+    for (int i = 0; i < lengte; i++)
+        rtl_tx_buf[desc][i] = frame[i];
+    if (lengte < 60) {                     /* Ethernet-minimum */
+        for (int i = lengte; i < 60; i++)
+            rtl_tx_buf[desc][i] = 0;
+        lengte = 60;
+    }
+    outl((u16)(io + 0x20 + desc * 4), (u32)rtl_tx_buf[desc]);
+    /* Lengte schrijven start het verzenden (OWN-bit = 0) */
+    outl((u16)(io + 0x10 + desc * 4), (u32)lengte);
+    rtl_tx_desc = (desc + 1) & 3;
+
+    for (int i = 0; i < 1000000; i++) {
+        u32 status = inl((u16)(io + 0x10 + desc * 4));
+        if (status & 0x8000u)              /* TOK: verzonden */
+            return 1;
+        if (status & 0x4000u)              /* TUN: te traag gevoed */
+            return 0;
+    }
+    return 0;
+}
+
+/* Kijk of dit ontvangen pakket het DHCP-antwoord is dat we
+ * zoeken; zo ja, bewaar IP/masker/router/DNS/server. */
+static int dhcp_parse(const u8 *frame, int lengte, int verwacht,
+                      u32 xid)
+{
+    if (lengte < 14 + 20 + 8 + 240)
+        return 0;
+    if (lees16be(frame + 12) != 0x0800)    /* geen IPv4 */
+        return 0;
+    const u8 *ip = frame + 14;
+    int ihl = (ip[0] & 0x0f) * 4;
+    if (ihl < 20 || ip[9] != 17)           /* geen UDP */
+        return 0;
+    const u8 *udp = ip + ihl;
+    if (lees16be(udp + 2) != 68)           /* niet naar DHCP-client */
+        return 0;
+    int udp_lengte = lees16be(udp + 4);
+    if (udp_lengte < 8 + 240)
+        return 0;
+    const u8 *dhcp = udp + 8;
+    int dhcp_lengte = udp_lengte - 8;
+    if (dhcp[0] != 2)                      /* geen BOOTREPLY */
+        return 0;
+    if (dhcp[4] != (u8)(xid >> 24) || dhcp[5] != (u8)(xid >> 16) ||
+        dhcp[6] != (u8)(xid >> 8) || dhcp[7] != (u8)xid)
+        return 0;                          /* antwoord op iemand anders */
+    if (dhcp[236] != 0x63 || dhcp[237] != 0x82 ||
+        dhcp[238] != 0x53 || dhcp[239] != 0x63)
+        return 0;                          /* geen DHCP-magic */
+    if (!dhcp[16] && !dhcp[17] && !dhcp[18] && !dhcp[19])
+        return 0;                          /* geen IP aangeboden */
+
+    int type = 0;
+    u8 mask[4] = {0, 0, 0, 0}, router[4] = {0, 0, 0, 0};
+    u8 dns[4] = {0, 0, 0, 0}, server[4] = {0, 0, 0, 0};
+    int i = 240;
+    while (i < dhcp_lengte) {
+        u8 code = dhcp[i++];
+        if (code == 0)
+            continue;                      /* opvulling */
+        if (code == 255)
+            break;                         /* einde opties */
+        if (i >= dhcp_lengte)
+            break;
+        int opt_lengte = dhcp[i++];
+        if (i + opt_lengte > dhcp_lengte)
+            break;
+        const u8 *waarde = dhcp + i;
+        if (code == 53 && opt_lengte >= 1)
+            type = waarde[0];
+        else if (code == 1 && opt_lengte >= 4)
+            for (int j = 0; j < 4; j++) mask[j] = waarde[j];
+        else if (code == 3 && opt_lengte >= 4)
+            for (int j = 0; j < 4; j++) router[j] = waarde[j];
+        else if (code == 6 && opt_lengte >= 4)
+            for (int j = 0; j < 4; j++) dns[j] = waarde[j];
+        else if (code == 54 && opt_lengte >= 4)
+            for (int j = 0; j < 4; j++) server[j] = waarde[j];
+        i += opt_lengte;
+    }
+    if (type != verwacht)
+        return 0;
+
+    for (int j = 0; j < 4; j++) {
+        dhcp_ip[j] = dhcp[16 + j];         /* yiaddr */
+        dhcp_mask[j] = mask[j];
+        dhcp_router[j] = router[j];
+        dhcp_dns[j] = dns[j];
+        if (server[j])
+            dhcp_server[j] = server[j];
+    }
+    return 1;
+}
+
+/* Wacht (polling) op een DHCP-antwoord van het gevraagde type */
+static int dhcp_wacht(u16 io, int verwacht, u32 xid, int timeout_ms)
+{
+    for (int gewacht = 0; gewacht < timeout_ms; gewacht += 10) {
+        /* Leeg de ontvangst-ringbuffer zolang er pakketten zijn */
+        while (!(inb((u16)(io + 0x37)) & 0x01)) {  /* BUFE = leeg */
+            u8 *pakket = rtl_rx_buf + rtl_rx_offset;
+            int lengte = pakket[2] | (pakket[3] << 8);
+            /* lengte telt de 4 CRC-bytes mee; kop is 4 bytes */
+            if (lengte < 4 || lengte > 1536 + 4)
+                return 0;                  /* ringbuffer in de war */
+            int gevonden = dhcp_parse(pakket + 4, lengte - 4,
+                                      verwacht, xid);
+            rtl_rx_offset = (rtl_rx_offset + lengte + 4 + 3) & ~3;
+            if (rtl_rx_offset >= RTL_RX_SIZE)
+                rtl_rx_offset -= RTL_RX_SIZE;
+            outw((u16)(io + 0x38),
+                 (u16)(rtl_rx_offset - 16));  /* CAPR bijwerken */
+            outw((u16)(io + 0x3e), 0x0001);   /* ROK wissen */
+            if (gevonden)
+                return 1;
+        }
+        wacht_ms(10);
+    }
+    return 0;
+}
+
+/* DHCP Discover (type 1) of Request (type 3) broadcasten */
+static int dhcp_stuur(u16 io, const u8 mac[6], int type, u32 xid)
+{
+    u8 frame[512];
+    for (int i = 0; i < 512; i++)
+        frame[i] = 0;
+
+    /* Ethernet: broadcast, van ons MAC, IPv4 */
+    for (int i = 0; i < 6; i++) {
+        frame[i] = 0xff;
+        frame[6 + i] = mac[i];
+    }
+    zet16be(frame + 12, 0x0800);
+
+    /* DHCP-payload eerst bouwen (300 bytes, zoals gebruikelijk) */
+    u8 *dhcp = frame + 14 + 20 + 8;
+    dhcp[0] = 1;                           /* BOOTREQUEST */
+    dhcp[1] = 1;                           /* Ethernet */
+    dhcp[2] = 6;                           /* MAC-lengte */
+    zet32be(dhcp + 4, xid);
+    zet16be(dhcp + 10, 0x8000);            /* antwoord als broadcast */
+    for (int i = 0; i < 6; i++)
+        dhcp[28 + i] = mac[i];             /* chaddr */
+    dhcp[236] = 0x63; dhcp[237] = 0x82;    /* DHCP-magic */
+    dhcp[238] = 0x53; dhcp[239] = 0x63;
+    int o = 240;
+    dhcp[o++] = 53; dhcp[o++] = 1; dhcp[o++] = (u8)type;
+    if (type == 3) {                       /* Request: dit IP wil ik */
+        dhcp[o++] = 50; dhcp[o++] = 4;
+        for (int i = 0; i < 4; i++)
+            dhcp[o++] = dhcp_ip[i];
+        dhcp[o++] = 54; dhcp[o++] = 4;
+        for (int i = 0; i < 4; i++)
+            dhcp[o++] = dhcp_server[i];
+    }
+    dhcp[o++] = 55; dhcp[o++] = 4;         /* vraag om deze opties */
+    dhcp[o++] = 1; dhcp[o++] = 3; dhcp[o++] = 6; dhcp[o++] = 51;
+    dhcp[o++] = 255;                       /* einde opties */
+    int dhcp_lengte = 300;
+
+    /* IPv4: van 0.0.0.0 naar broadcast 255.255.255.255 */
+    u8 *ip = frame + 14;
+    ip[0] = 0x45;                          /* IPv4, 20 bytes kop */
+    zet16be(ip + 2, (u16)(20 + 8 + dhcp_lengte));
+    zet16be(ip + 4, 0x4745);               /* identificatie "GE" */
+    ip[8] = 64;                            /* TTL */
+    ip[9] = 17;                            /* UDP */
+    for (int i = 0; i < 4; i++)
+        ip[16 + i] = 0xff;
+    zet16be(ip + 10, ip_checksum(ip, 20));
+
+    /* UDP: poort 68 (client) naar 67 (server), checksum 0 mag */
+    u8 *udp = frame + 14 + 20;
+    zet16be(udp + 0, 68);
+    zet16be(udp + 2, 67);
+    zet16be(udp + 4, (u16)(8 + dhcp_lengte));
+
+    return rtl_stuur(io, frame, 14 + 20 + 8 + dhcp_lengte);
+}
+
+/* Hele DHCP-dans: Discover -> Offer -> Request -> ACK.
+ * Geeft 2 = IP bevestigd, 1 = alleen Offer, 0 = geen antwoord,
+ * -1 = pakket kon niet eens verstuurd worden. */
+static int dhcp_doe(u16 io, const u8 mac[6])
+{
+    dhcp_aangeboden = 0;
+    dhcp_ok = 0;
+    for (int i = 0; i < 4; i++)
+        dhcp_ip[i] = dhcp_mask[i] = dhcp_router[i] =
+            dhcp_dns[i] = dhcp_server[i] = 0;
+    u32 xid = 0x47454552u ^ mac[5];        /* "GEER" + MAC-staartje */
+
+    int offer = 0;
+    for (int poging = 0; poging < 3 && !offer; poging++) {
+        if (!dhcp_stuur(io, mac, 1, xid))
+            return -1;
+        offer = dhcp_wacht(io, 2, xid, 2000);
+    }
+    if (!offer)
+        return 0;
+    dhcp_aangeboden = 1;
+
+    for (int poging = 0; poging < 3; poging++) {
+        if (!dhcp_stuur(io, mac, 3, xid))
+            return 1;
+        if (dhcp_wacht(io, 5, xid, 2000)) {
+            dhcp_ok = 1;
+            return 2;
+        }
+    }
+    return 1;
+}
+
 static void internet(void)
 {
     struct netwerkkaart kaart = zoek_netwerkkaart();
@@ -1878,11 +2202,53 @@ static void internet(void)
         }
         print("\n");
     }
-    print("De kaart staat aan. Dat is les 1 van internet.\n");
-    print("Eerlijk: er is nog geen verbinding. Volgende\n");
-    print("lessen: pakketten sturen/ontvangen, ARP en IP,\n");
-    print("daarna DHCP voor een IP-adres, DNS en TCP.\n");
-    print("Pas daarna kan een browser coldmania.be openen.\n");
+    if (!kaart.is_rtl) {
+        print("Internet les 2 (pakketten + DHCP) kan ik nu\n");
+        print("alleen met de RTL8139. Voor de e1000 komt de\n");
+        print("driver in een latere les, dus nog geen IP.\n");
+        return;
+    }
+
+    /* Les 2: echt pakketten sturen en een IP-adres vragen */
+    u16 io = (u16)(kaart.bar0 & ~3u);
+    rtl_init(io);
+    print("Internet les 2: pakketten sturen en ontvangen.\n");
+    print("DHCP Discover verstuurd (broadcast):\n");
+    print("  'Hallo netwerk, mag ik een IP-adres?'\n");
+    int uitkomst = dhcp_doe(io, kaart.mac);
+    if (uitkomst == -1) {
+        print("Het pakket kon niet verstuurd worden.\n");
+        print("Eerlijk: geen verbinding en geen IP-adres.\n");
+        return;
+    }
+    if (uitkomst == 0) {
+        print("Geen DHCP-antwoord ontvangen.\n");
+        print("Eerlijk: geen verbinding en geen IP-adres.\n");
+        print("In QEMU heb je user networking nodig, bijv.:\n");
+        print("-netdev user,id=net0 -device rtl8139,netdev=net0\n");
+        return;
+    }
+    print("DHCP Offer ontvangen, aangeboden IP: ");
+    print_ip(dhcp_ip);
+    print("\nDHCP Request verstuurd: 'Ja, dat IP wil ik.'\n");
+    if (uitkomst == 1) {
+        print("Geen DHCP ACK ontvangen, dus het IP is nog\n");
+        print("niet bevestigd. Eerlijk: nog geen echte\n");
+        print("verbinding, alleen een aanbod.\n");
+        return;
+    }
+    print("DHCP ACK ontvangen. Mijn IP-adres is: ");
+    print_ip(dhcp_ip);
+    print("\n  Subnetmasker: ");
+    print_ip(dhcp_mask);
+    print("\n  Router:       ");
+    print_ip(dhcp_router);
+    print("\n  DNS-server:   ");
+    print_ip(dhcp_dns);
+    print("\nDat is een echte verbinding met het netwerk!\n");
+    print("Eerlijk: coldmania.be openen kan nog niet.\n");
+    print("Volgende lessen: ARP, DNS en TCP, en dan pas\n");
+    print("een browser.\n");
 }
 
 static int grap_index = 0;
@@ -2394,7 +2760,7 @@ static void voer_commando_uit(const char *cmd)
         print("Commando's die ik ken:\n");
         print("  bureaublad - iMac-look: menubalk, vensters, dock\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
-        print("  internet - netwerkkaart zoeken en MAC-adres tonen\n");
+        print("  internet - netwerkkaart + DHCP: IP-adres vragen\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
