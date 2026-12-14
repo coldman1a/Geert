@@ -2414,3 +2414,65 @@ het wachtwoord wordt nooit bewaard of getoond.
 - [x] Les 448: veiligheid `usbvreemd`
 - [x] Les 449: veiligheid `qr`
 - [x] Les 450: veiligheid `socialengineering`
+
+### Batch 10: lessen 451-500, Alissa kent Geert en Coldmania
+
+`alissakent lijst` toont alle onderwerpen.
+Eerlijk over wat nog niet kan: Windows/Mac-programma's
+en coldmania.be echt openen komen later.
+
+- [x] Les 451: Alissa kent `wiebenje`
+- [x] Les 452: Alissa kent `wieisgeert`
+- [x] Les 453: Alissa kent `coldmania`
+- [x] Les 454: Alissa kent `sirmemesalot`
+- [x] Les 455: Alissa kent `grafhumor`
+- [x] Les 456: Alissa kent `tijdlijn`
+- [x] Les 457: Alissa kent `leden`
+- [x] Les 458: Alissa kent `berichten`
+- [x] Les 459: Alissa kent `meldingen`
+- [x] Les 460: Alissa kent `dividendtracker`
+- [x] Les 461: Alissa kent `kalender`
+- [x] Les 462: Alissa kent `kleurkiezen`
+- [x] Les 463: Alissa kent `profielfoto`
+- [x] Les 464: Alissa kent `eigenaar`
+- [x] Les 465: Alissa kent `moderator`
+- [x] Les 466: Alissa kent `logo`
+- [x] Les 467: Alissa kent `thelema`
+- [x] Les 468: Alissa kent `klavertjevier`
+- [x] Les 469: Alissa kent `metal`
+- [x] Les 470: Alissa kent `azerty`
+- [x] Les 471: Alissa kent `vlaams`
+- [x] Les 472: Alissa kent `vrouwenstem`
+- [x] Les 473: Alissa kent `kleinzusje`
+- [x] Les 474: Alissa kent `muse`
+- [x] Les 475: Alissa kent `jarvis`
+- [x] Les 476: Alissa kent `programmadraaien`
+- [x] Les 477: Alissa kent `bytecode`
+- [x] Les 478: Alissa kent `eigenprogramma`
+- [x] Les 479: Alissa kent `machinecode`
+- [x] Les 480: Alissa kent `windowsprogramma`
+- [x] Les 481: Alissa kent `macprogramma`
+- [x] Les 482: Alissa kent `internetingeert`
+- [x] Les 483: Alissa kent `coldmaniaopenen`
+- [x] Les 484: Alissa kent `downloadusb`
+- [x] Les 485: Alissa kent `installeren`
+- [x] Les 486: Alissa kent `bewaren`
+- [x] Les 487: Alissa kent `herstart`
+- [x] Les 488: Alissa kent `slotcode`
+- [x] Les 489: Alissa kent `gewichtdoel`
+- [x] Les 490: Alissa kent `caloriebudget`
+- [x] Les 491: Alissa kent `water`
+- [x] Les 492: Alissa kent `stappen`
+- [x] Les 493: Alissa kent `roeien`
+- [x] Les 494: Alissa kent `aquarium`
+- [x] Les 495: Alissa kent `planten`
+- [x] Les 496: Alissa kent `taken`
+- [x] Les 497: Alissa kent `agenda`
+- [x] Les 498: Alissa kent `boodschappen`
+- [x] Les 499: Alissa kent `notities`
+- [x] Les 500: Alissa kent `aandelen`
+
+## 500-lessenreeks klaar
+
+Alle 500 lessen zijn gebouwd, getest in QEMU
+(AZERTY Belgie) en per batch van 50 gepusht.

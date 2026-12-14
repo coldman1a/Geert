@@ -637,7 +637,7 @@ static const char *const commando_namen[] = {
     "widgetlabel", "patroondikte", "cursorkleur", "hovergrootte", "dockletter", "vastlabelkleur", "onderbalkstijl",
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
-    "preset", "presets", "lessen500", "les500", "leer", "veiligcheck",
+    "preset", "presets", "lessen500", "les500", "leer", "veiligcheck", "alissakent",
     "aantalmappen",
     "aantalbestandenalle",
     "bestandenpermap",
@@ -13079,7 +13079,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "PRESETS + VEILIGCHECK PHISHING",
+            "500 LESSEN AF: ALISSAKENT LIJST",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -25835,9 +25835,105 @@ static void veiligcheck_commando(const char *arg)
     print(gebruikersnaam);
     print(".\nTyp 'veiligcheck lijst'.\n");
 }
+
+/* --- 500-lessenreeks, batch 10 (lessen 451-500):
+ * Alissa kent Geert en Coldmania: 50 antwoorden
+ * over wie ze is, de site, programma's draaien
+ * en Geerts dagelijkse dingen. Eerlijk over wat
+ * nog niet kan. */
+static const struct { const char *naam;
+    const char *antwoord; } lessen500_alissa[50] = {
+    {"wiebenje","Ik ben Alissa, de assistent in\nGeert. Ik praat Vlaams en leer\nelke les iets bij."},
+    {"wieisgeert","Geert is mijn maker en baas.\nDit systeem heet naar hem en\ndraait op Coldcore."},
+    {"coldmania","Coldmania.be is Geerts eigen\nsite met leden, tijdlijn,\nberichten en meldingen."},
+    {"sirmemesalot","Sir Memesalot post elke dag\nom 20 uur memes op Coldmania,\nin het Nederlands."},
+    {"grafhumor","Grafhumor reageert elke dag\nom 20 uur met duistere humor\nop Coldmania."},
+    {"tijdlijn","Op de tijdlijn plaatsen leden\nberichten en foto's. Alleen\nGeert kan ze verwijderen."},
+    {"leden","Leden van Coldmania zien elkaar\nonline of offline en kunnen\nprofielen bekijken."},
+    {"berichten","Priveberichten op Coldmania\nhebben vinkjes: een voor\nverzonden, twee blauw gelezen."},
+    {"meldingen","Meldingen vertellen wie reageerde\nof schreef. Met 'Bekijk bericht'\nga je er meteen heen."},
+    {"dividendtracker","De dividendtracker op Coldmania\nrekent netto na 30 procent\nBelgische belasting."},
+    {"kalender","De kalender op Coldmania is\ninvulbaar: tik op een dag en\nzet er een afspraak."},
+    {"kleurkiezen","Elk lid kiest een eigen kleur\nop Coldmania. Hier in Geert\nkan dat met presets."},
+    {"profielfoto","Je profielfoto staat in de\nbovenbalk, ledenlijst, tijdlijn\nen berichten."},
+    {"eigenaar","Geert is eigenaar van Coldmania\nen de enige moderator."},
+    {"moderator","Alleen Geert verwijdert\ntijdlijnberichten. Zo blijft\nhet netjes en veilig."},
+    {"logo","Het logo is een dik zwart\nunicursal hexagram met gevuld\nklavertjevier. Geen vierkant."},
+    {"thelema","Het symbool heet unicursal\nhexagram, ook Thelema-symbool\ngenoemd. Een lijn, zes punten."},
+    {"klavertjevier","Het gevulde klavertjevier in\nhet midden brengt geluk en\nmaakt het logo van Geert."},
+    {"metal","Metal hoort bij Geert: donker,\nzwart en stoer, maar nooit\nneon."},
+    {"azerty","Geert typt met AZERTY Belgie,\nzoals jouw toetsenbord thuis."},
+    {"vlaams","Ik praat Vlaams, plezant en\nduidelijk. Geert vroeg het zo\nen ik leer het graag."},
+    {"vrouwenstem","Geert koos een vrouwenstem\nvoor mij. Nu zijn het piepjes,\neen echte stem komt later."},
+    {"kleinzusje","Ik ben als een klein zusje van\nMuse: zij leert mij stap voor\nstap alles van computers."},
+    {"muse","Muse bouwt lessen in Geert en\nleert mij wat voor Geert\nbelangrijk is."},
+    {"jarvis","Jarvis uit Iron Man is het\nvoorbeeld: een assistent die\nalles voor je regelt."},
+    {"programmadraaien","Eigen programma's en bytecode\ndraaien al echt in Geert.\nColdcore voert ze zelf uit."},
+    {"bytecode","Bytecode is machinecode in\nkleine stappen met registers\nA tot D. Typ: maakcode tel"},
+    {"eigenprogramma","Eigen programma's maak je met\n'maak programma naam regels'\nen draai je met 'draai naam'."},
+    {"machinecode","Machinecode is wat de processor\ndirect begrijpt. Mijn bytecode\nis de eerste echte stap."},
+    {"windowsprogramma","Windows-programma's draaien nog\nniet in Geert. Daarvoor moet\nGeert eerst veel sterker worden."},
+    {"macprogramma","Mac-programma's draaien ook nog\nniet. Eerst eigen programma's\nsterker, dan pas verder."},
+    {"internetingeert","Geert kent netwerkkaart, DHCP,\nDNS, TCP en versleuteling.\nEchte sites openen komt later."},
+    {"coldmaniaopenen","Coldmania.be echt openen in\nGeert kan nog niet volledig.\nDe app toont een voorbeeld."},
+    {"downloadusb","Later komt Geert als download\nop coldmania.be voor usb,\nals hij echt helemaal klaar is."},
+    {"installeren","Installeren op een echte pc\nkan pas als Geert af is en\nusb geleerd heeft."},
+    {"bewaren","Met 'bewaar' zet ik alles op\nschijf. Na herstart staat\nalles er weer."},
+    {"herstart","'herstart' bewaart eerst\nautomatisch en start dan\nopnieuw op."},
+    {"slotcode","De slotcode staat bewust niet\nop schijf, zodat niemand hem\nkan uitlezen."},
+    {"gewichtdoel","Het doel is 85 kg. Ik houd\ngewicht en verloop bij met\n'gewicht' en 'week'."},
+    {"caloriebudget","Het dagbudget is 1400 kcal.\nIk tel mee en toon wat er\nover is."},
+    {"water","Acht glazen water per dag,\ntwee liter. Ik tel ze mee."},
+    {"stappen","Het stappendoel is 8000 per\ndag. Ik toon hoeveel er\nover zijn."},
+    {"roeien","Indoor roeien: doel 150\nminuten per week. Ik houd\nhet weektotaal bij."},
+    {"aquarium","Het aquarium hoort rond\n23 graden. Ik noteer de\ntemperatuur mee."},
+    {"planten","Planten water geven houd ik\nbij, zodat geen enkele\nplant droog staat."},
+    {"taken","Taken vink je af in de app\nof met commando's. Ik toon\nwat nog open staat."},
+    {"agenda","Afspraken staan in de agenda\nper dag. Ik herinner je\nop tijd."},
+    {"boodschappen","De boodschappenlijst staat\nklaar in Geert, afvinken\nkan in de app."},
+    {"notities","Notities bewaar ik op schijf\nmet 'bewaar', zodat ze na\nherstart terugkomen."},
+    {"aandelen","Aandelen houd ik bij voor\ndividend, netto na belasting.\nIk koop of verkoop nooit."}
+};
+static void alissa_les(int idx)
+{
+    print("Les ");
+    print_number(451 + idx);
+    print(" van 500: ");
+    print(lessen500_alissa[idx].naam);
+    print("\nAlissa: ");
+    print(lessen500_alissa[idx].antwoord);
+    print("\n");
+}
+static void alissakent_commando(const char *arg)
+{
+    char woord[28];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    if (!*woord || str_equal_ci(woord, "lijst")) {
+        print("Alissa kent 50 dingen over Geert en\n");
+        print("Coldmania, ");
+        print(gebruikersnaam);
+        print(":\n");
+        for (int i = 0; i < 50; i++) {
+            print_number(451 + i);
+            print(" ");
+            print(lessen500_alissa[i].naam);
+            print(i % 2 ? "\n" : "  ");
+        }
+        print("\nVraag er een: alissakent coldmania\n");
+        return;
+    }
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen500_alissa[i].naam)) {
+            alissa_les(i);
+            return;
+        }
+    print("Dat ken ik nog niet, ");
+    print(gebruikersnaam);
+    print(".\nTyp 'alissakent lijst'.\n");
+}
 /* Overzicht van de 500-lessenreeks: hoeveel er
  * echt af zijn groeit per batch van 50. */
-static int lessen500_klaar(void) { return 450; }
+static int lessen500_klaar(void) { return 500; }
 static void lessen500_commando(const char *arg)
 {
     char woord[24];
@@ -25954,6 +26050,10 @@ static void lessen500_commando(const char *arg)
             veilig_les(nr - 401);
             return;
         }
+        if (nr <= 500) {
+            alissa_les(nr - 451);
+            return;
+        }
     }
     print("500-lessenreeks: ");
     print_number(lessen500_klaar());
@@ -25976,6 +26076,11 @@ static void lessen500_commando(const char *arg)
     print("typ 'preset roodmetal'.\n");
     print("Batch 9 (401-450): veiligheid, typ ");
     print("'veiligcheck lijst'.\n");
+    print("Batch 10 (451-500): Alissa kent Geert ");
+    print("en Coldmania, 'alissakent lijst'.\n");
+    print("Alle 500 lessen zijn af, ");
+    print(gebruikersnaam);
+    print("!\n");
     print("Een les bekijken/doen: les500 7\n");
 }
 
@@ -28610,6 +28715,7 @@ static void voer_commando_uit(const char *cmd)
         print("  aantalmappen - bestanden-rapport\n");
         print("  preset roodmetal - kleur-presets\n");
         print("  veiligcheck phishing - veiligheid\n");
+        print("  alissakent coldmania - Alissa kent je\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -29017,6 +29123,8 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "preset") ||
                str_equal_ci(woord, "presets")) {
         preset_commando(arg);
+    } else if (str_equal_ci(woord, "alissakent")) {
+        alissakent_commando(arg);
     } else if (str_equal_ci(woord, "veiligcheck")) {
         veiligcheck_commando(arg);
     } else if (str_equal_ci(woord, "leer")) {
