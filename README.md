@@ -120,8 +120,9 @@ Na de setup begroet de assistent je:
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
   meer Sir Memesalot en Grafhumor, geen echte data).
   Eerlijk: de echte site openen kan nog niet. Geert kan
-  al een IP-adres vragen via DHCP (zie `internet`); een
-  browser komt pas na ARP, DNS en TCP.
+  al een IP-adres vragen via DHCP (zie `internet`) en
+  namen opzoeken via DNS (zie `dns`); een browser komt
+  pas na TCP.
 - `site` — adres van de site tonen (coldmania.be), met
   dezelfde eerlijke uitleg.
 - `internet` (of `netwerk`) — internet les 1 en 2: zoekt
@@ -134,10 +135,23 @@ Na de setup begroet de assistent je:
   QEMU met user networking meestal 10.0.2.15). Lukt DHCP
   niet, dan zegt hij dat eerlijk en is er geen IP. Voor
   de e1000 is er nog geen pakketten-driver. Eerlijk:
-  coldmania.be openen kan nog niet; ARP, DNS, TCP en een
-  browser zijn de volgende lessen. In QEMU test je met:
+  coldmania.be openen kan nog niet; TCP en een browser
+  zijn de volgende lessen. In QEMU test je met:
   `qemu-system-i386 -drive format=raw,file=geert.img -netdev user,id=net0 -device rtl8139,netdev=net0`
   (`make run` doet dit al.)
+- `dns coldmania.be` (of `zoek coldmania.be`) — internet
+  les 3: namen opzoeken. Zonder IP vraagt hij eerst zelf
+  DHCP. Daarna vraagt hij met ARP ("Wie heeft dit
+  IP-adres?") het MAC-adres van de DNS-server (of van de
+  router als de DNS-server in een ander netwerk zit) en
+  stuurt hij een DNS-vraag als UDP-pakket naar poort 53
+  van de DNS-server uit DHCP. Het antwoord wordt echt
+  verwerkt, inclusief compressie-pointers en meerdere
+  A-records; hij toont dan op welk IP-adres de naam woont.
+  Zonder naam zoekt hij coldmania.be op. Bestaat de naam
+  niet (foutcode 3) of komt er geen antwoord, dan zegt
+  hij dat eerlijk. Eerlijk: de site zelf openen kan nog
+  niet; TCP en een browser zijn de volgende lessen.
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten
@@ -176,7 +190,7 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Een echte shell met commando's (`help`, `over`, `wis`, ...)
 - [x] Internet les 1: netwerkkaart herkennen (RTL8139/e1000, MAC)
 - [x] Internet les 2: pakketten sturen/ontvangen + DHCP (IP-adres)
-- [ ] Internet les 3: ARP en DNS
+- [x] Internet les 3: ARP en DNS (namen opzoeken)
 - [ ] TCP en een simpele browser voor coldmania.be
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm

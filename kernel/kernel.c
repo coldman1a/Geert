@@ -8,7 +8,7 @@
  *             klok, stopwatch, steen-papier-schaar, compliment,
  *             bureaublad, agenda, koop, boodschappen, gekocht,
  *             map, mappen, ga, waar, bestand, bestanden, lees,
- *             coldmania, site, internet, netwerk,
+ *             coldmania, site, internet, netwerk, dns, zoek,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -1667,7 +1667,7 @@ static void bureaublad(void)
 
 /* --- Coldmania-app: Geerts site als app in het OS ---
  * Eerlijk: de echte site openen kan nog niet, want Geert
- * heeft nog geen netwerkdriver of browser. Dit is een
+ * heeft nog geen TCP of browser. Dit is een
  * voorbeeldvenster met nep-berichten, geen echte data. */
 static void coldmania_app(void)
 {
@@ -1694,8 +1694,8 @@ static void coldmania_app(void)
                  64, MAC_TEKST);
     print_at_max(8, 13, "Geert: Welkom op Coldmania!", 64, MAC_TEKST);
     print_at(8, 15, "Eerlijk: de echte site openen kan nog niet.", MAC_ZACHT);
-    print_at(8, 16, "Geert kan al een IP-adres vragen via DHCP;", MAC_ZACHT);
-    print_at(8, 17, "typ 'internet' om het te proberen.", MAC_ZACHT);
+    print_at(8, 16, "Geert kan al DHCP en DNS: typ 'internet' en", MAC_ZACHT);
+    print_at(8, 17, "'dns coldmania.be' om het IP op te zoeken.", MAC_ZACHT);
 
     teken_dock();
     print_centered(24, "Druk op een toets om terug te gaan", attr_soft);
@@ -1714,15 +1714,15 @@ static void site_info(void)
     print("Jouw site is coldmania.be\n");
     print("Typ 'coldmania' voor de Coldmania-app in Geert.\n");
     print("Eerlijk: de echte site openen kan nog niet.\n");
-    print("Geert kan al een IP-adres vragen via DHCP;\n");
-    print("typ 'internet' om het te proberen. DNS, TCP\n");
-    print("en een browser zijn de volgende lessen.\n");
+    print("Geert kan al een IP-adres vragen via DHCP en\n");
+    print("namen opzoeken via DNS: typ 'dns coldmania.be'.\n");
+    print("TCP en een browser zijn de volgende lessen.\n");
 }
 
 /* --- Internet, les 1: netwerkkaart herkennen via PCI ---
  * De eerste echte laag: de kaart vinden, aanzetten en het
- * MAC-adres uitlezen. Les 2 (pakketten + DHCP) staat
- * hieronder; ARP, DNS, TCP en een browser volgen later. */
+ * MAC-adres uitlezen. Les 2 (pakketten + DHCP) en les 3
+ * (ARP + DNS) staan hieronder; TCP en een browser volgen. */
 typedef unsigned int u32;
 
 static inline u32 inl(u16 port)
@@ -1871,8 +1871,9 @@ static struct netwerkkaart zoek_netwerkkaart(void)
  * Discover (broadcast) -> Offer -> Request -> ACK, zodat
  * Geert echt een IP-adres krijgt van het netwerk (in QEMU
  * is dat het user-networking van QEMU zelf, meestal
- * 10.0.2.15). Eerlijk: DNS, TCP en een browser zijn nog
- * volgende lessen, dus coldmania.be openen kan nog niet. */
+ * 10.0.2.15). Les 3 (ARP + DNS) staat hieronder. Eerlijk:
+ * TCP en een browser zijn nog volgende lessen, dus
+ * coldmania.be openen kan nog niet. */
 #define RTL_RX_SIZE 8192
 static u8 rtl_rx_buf[RTL_RX_SIZE + 16 + 1536]
     __attribute__((aligned(16)));
@@ -1885,6 +1886,12 @@ static u8 dhcp_ip[4], dhcp_mask[4], dhcp_router[4];
 static u8 dhcp_dns[4], dhcp_server[4];
 static int dhcp_aangeboden = 0;  /* Offer ontvangen */
 static int dhcp_ok = 0;          /* ACK ontvangen: IP is van ons */
+
+/* Actieve RTL8139 (bewaard, zodat 'dns' na 'internet' de
+ * kaart niet opnieuw hoeft te resetten en DHCP te herhalen) */
+static u16 net_io = 0;
+static u8 net_mac[6];
+static int net_actief = 0;
 
 static void zet16be(u8 *p, u16 waarde)
 {
@@ -1924,6 +1931,15 @@ static void print_ip(const u8 ip[4])
         if (i)
             put_char('.');
         print_number(ip[i]);
+    }
+}
+
+static void print_mac(const u8 mac[6])
+{
+    for (int i = 0; i < 6; i++) {
+        if (i)
+            put_char(':');
+        print_hex2(mac[i]);
     }
 }
 
@@ -2052,8 +2068,11 @@ static int dhcp_parse(const u8 *frame, int lengte, int verwacht,
     return 1;
 }
 
-/* Wacht (polling) op een DHCP-antwoord van het gevraagde type */
-static int dhcp_wacht(u16 io, int verwacht, u32 xid, int timeout_ms)
+/* Wacht (polling) tot verwerk() een ontvangen pakket
+ * herkent als het antwoord dat we zoeken (geeft dan 1).
+ * DHCP, ARP en DNS gebruiken allemaal deze ringbuffer. */
+static int rtl_wacht(u16 io, int timeout_ms,
+                     int (*verwerk)(const u8 *frame, int lengte))
 {
     for (int gewacht = 0; gewacht < timeout_ms; gewacht += 10) {
         /* Leeg de ontvangst-ringbuffer zolang er pakketten zijn */
@@ -2063,8 +2082,7 @@ static int dhcp_wacht(u16 io, int verwacht, u32 xid, int timeout_ms)
             /* lengte telt de 4 CRC-bytes mee; kop is 4 bytes */
             if (lengte < 4 || lengte > 1536 + 4)
                 return 0;                  /* ringbuffer in de war */
-            int gevonden = dhcp_parse(pakket + 4, lengte - 4,
-                                      verwacht, xid);
+            int gevonden = verwerk(pakket + 4, lengte - 4);
             rtl_rx_offset = (rtl_rx_offset + lengte + 4 + 3) & ~3;
             if (rtl_rx_offset >= RTL_RX_SIZE)
                 rtl_rx_offset -= RTL_RX_SIZE;
@@ -2077,6 +2095,23 @@ static int dhcp_wacht(u16 io, int verwacht, u32 xid, int timeout_ms)
         wacht_ms(10);
     }
     return 0;
+}
+
+static int dhcp_verwacht_type;
+static u32 dhcp_verwacht_xid;
+
+static int dhcp_verwerk(const u8 *frame, int lengte)
+{
+    return dhcp_parse(frame, lengte, dhcp_verwacht_type,
+                      dhcp_verwacht_xid);
+}
+
+/* Wacht (polling) op een DHCP-antwoord van het gevraagde type */
+static int dhcp_wacht(u16 io, int verwacht, u32 xid, int timeout_ms)
+{
+    dhcp_verwacht_type = verwacht;
+    dhcp_verwacht_xid = xid;
+    return rtl_wacht(io, timeout_ms, dhcp_verwerk);
 }
 
 /* DHCP Discover (type 1) of Request (type 3) broadcasten */
@@ -2172,6 +2207,431 @@ static int dhcp_doe(u16 io, const u8 mac[6])
     return 1;
 }
 
+/* --- Internet, les 3: ARP + DNS (namen opzoeken) ---
+ * Een naam zoals coldmania.be is voor mensen; computers
+ * hebben een IP-adres nodig. DNS is het telefoonboek dat
+ * namen naar IP-adressen vertaalt. Om de DNS-server (uit
+ * DHCP) een vraag te kunnen sturen, moeten we eerst zijn
+ * MAC-adres kennen: dat vragen we met ARP ("Wie heeft dit
+ * IP-adres?"). Daarna gaat de DNS-vraag als UDP-pakket
+ * naar poort 53 van de DNS-server en verwerken we het
+ * antwoord, inclusief de compressie-pointers waarmee DNS
+ * namen in antwoorden afkort. Eerlijk: TCP en een browser
+ * zijn nog volgende lessen, dus de site zelf openen kan
+ * nog niet; we weten straks alleen waar hij woont. */
+
+/* ARP: het MAC-adres bij een IP-adres in ons eigen netwerk */
+static u8 arp_doel_ip[4];
+static u8 arp_gevonden_mac[6];
+
+static int arp_verwerk(const u8 *frame, int lengte)
+{
+    if (lengte < 14 + 28)
+        return 0;
+    if (lees16be(frame + 12) != 0x0806)    /* geen ARP */
+        return 0;
+    const u8 *arp = frame + 14;
+    if (lees16be(arp + 0) != 1 ||          /* Ethernet */
+        lees16be(arp + 2) != 0x0800 ||     /* IPv4 */
+        arp[4] != 6 || arp[5] != 4 ||      /* MAC- en IP-lengte */
+        lees16be(arp + 6) != 2)            /* geen antwoord */
+        return 0;
+    for (int i = 0; i < 4; i++)
+        if (arp[14 + i] != arp_doel_ip[i])
+            return 0;                      /* antwoord over iemand anders */
+    for (int i = 0; i < 6; i++)
+        arp_gevonden_mac[i] = arp[8 + i];  /* MAC van de afzender */
+    return 1;
+}
+
+/* ARP-vraag broadcasten: "Wie heeft doel_ip? Zeg het aan mij."
+ * Geeft 1 en vult mac_uit als er antwoord komt. */
+static int arp_zoek(u16 io, const u8 mac[6], const u8 doel_ip[4],
+                    u8 mac_uit[6])
+{
+    u8 frame[42];
+    for (int i = 0; i < 42; i++)
+        frame[i] = 0;
+    for (int i = 0; i < 6; i++) {
+        frame[i] = 0xff;                   /* broadcast */
+        frame[6 + i] = mac[i];
+    }
+    zet16be(frame + 12, 0x0806);           /* ARP */
+    u8 *arp = frame + 14;
+    zet16be(arp + 0, 1);                   /* Ethernet */
+    zet16be(arp + 2, 0x0800);              /* IPv4 */
+    arp[4] = 6;
+    arp[5] = 4;
+    zet16be(arp + 6, 1);                   /* vraag (request) */
+    for (int i = 0; i < 6; i++)
+        arp[8 + i] = mac[i];               /* ons MAC */
+    for (int i = 0; i < 4; i++) {
+        arp[14 + i] = dhcp_ip[i];          /* ons IP */
+        arp[24 + i] = doel_ip[i];          /* gezocht IP */
+        arp_doel_ip[i] = doel_ip[i];
+    }
+    /* arp[18..23] blijft 0: dat MAC zoeken we juist */
+
+    for (int poging = 0; poging < 3; poging++) {
+        if (!rtl_stuur(io, frame, 42))
+            return 0;
+        if (rtl_wacht(io, 1500, arp_verwerk)) {
+            for (int i = 0; i < 6; i++)
+                mac_uit[i] = arp_gevonden_mac[i];
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* DNS-antwoord dat we zoeken en wat eruit komt */
+static u16 dns_id;
+static u16 dns_poort;
+static int dns_rcode;                      /* 0 = geen fout */
+static u8 dns_resultaten[8][4];            /* gevonden A-records */
+static int dns_aantal;
+static int dns_teller = 0;
+
+/* Laatste geslaagde opzoeking bewaren (handig voor TCP later) */
+static char dns_laatste_naam[64];
+static u8 dns_laatste_ip[4];
+static int dns_laatste_ok = 0;
+
+/* Sla een DNS-naam over vanaf offset; geeft de offset net
+ * na de naam terug, of -1 als de naam kapot is. Een naam
+ * eindigt op een 0-byte of op een compressie-pointer
+ * (twee bytes met 11 bovenaan) naar elders in het bericht. */
+static int dns_naam_overlaan(const u8 *bericht, int lengte, int offset)
+{
+    for (;;) {
+        if (offset >= lengte)
+            return -1;
+        u8 label = bericht[offset];
+        if (label == 0)
+            return offset + 1;
+        if ((label & 0xc0) == 0xc0)        /* pointer: naam stopt hier */
+            return offset + 2 <= lengte ? offset + 2 : -1;
+        if (label & 0xc0)
+            return -1;                     /* ongeldig label */
+        offset += 1 + label;
+        if (offset > lengte)
+            return -1;
+    }
+}
+
+static int dns_verwerk(const u8 *frame, int lengte)
+{
+    if (lengte < 14 + 20 + 8 + 12)
+        return 0;
+    if (lees16be(frame + 12) != 0x0800)    /* geen IPv4 */
+        return 0;
+    const u8 *ip = frame + 14;
+    int ihl = (ip[0] & 0x0f) * 4;
+    if (ihl < 20 || ip[9] != 17)           /* geen UDP */
+        return 0;
+    for (int i = 0; i < 4; i++)
+        if (ip[12 + i] != dhcp_dns[i])
+            return 0;                      /* niet van onze DNS-server */
+    const u8 *udp = ip + ihl;
+    if (lees16be(udp + 0) != 53 ||         /* niet van DNS-poort */
+        lees16be(udp + 2) != dns_poort)    /* niet naar onze poort */
+        return 0;
+    int udp_lengte = lees16be(udp + 4);
+    if (udp_lengte < 8 + 12 || 14 + ihl + udp_lengte > lengte)
+        return 0;
+    const u8 *dns = udp + 8;
+    int dns_lengte = udp_lengte - 8;
+    if (lees16be(dns + 0) != dns_id)
+        return 0;                          /* antwoord op een andere vraag */
+    u16 vlaggen = lees16be(dns + 2);
+    if (!(vlaggen & 0x8000))
+        return 0;                          /* geen antwoord, maar een vraag */
+    dns_rcode = vlaggen & 0x000f;
+    dns_aantal = 0;
+    if (dns_rcode != 0)
+        return 1;                          /* server meldt een fout */
+
+    int vragen = lees16be(dns + 4);
+    int antwoorden = lees16be(dns + 6);
+    int offset = 12;
+    for (int i = 0; i < vragen; i++) {
+        offset = dns_naam_overlaan(dns, dns_lengte, offset);
+        if (offset < 0 || offset + 4 > dns_lengte)
+            return 1;                      /* kapot antwoord, geen IP's */
+        offset += 4;                       /* type + klasse */
+    }
+    for (int i = 0; i < antwoorden; i++) {
+        offset = dns_naam_overlaan(dns, dns_lengte, offset);
+        if (offset < 0 || offset + 10 > dns_lengte)
+            break;
+        int type = lees16be(dns + offset);
+        int klasse = lees16be(dns + offset + 2);
+        int rd_lengte = lees16be(dns + offset + 8);
+        offset += 10;
+        if (offset + rd_lengte > dns_lengte)
+            break;
+        if (type == 1 && klasse == 1 && rd_lengte == 4 &&
+            dns_aantal < 8) {              /* A-record: een IPv4-adres */
+            for (int j = 0; j < 4; j++)
+                dns_resultaten[dns_aantal][j] = dns[offset + j];
+            dns_aantal++;
+        }
+        offset += rd_lengte;
+    }
+    return 1;
+}
+
+/* DNS-vraag voor een A-record van naam versturen naar de
+ * DNS-server, via het MAC-adres dat ARP ons gaf. */
+static int dns_stuur(u16 io, const u8 mac[6], const u8 server_mac[6],
+                     const char *naam)
+{
+    u8 frame[512];
+    for (int i = 0; i < 512; i++)
+        frame[i] = 0;
+    for (int i = 0; i < 6; i++) {
+        frame[i] = server_mac[i];
+        frame[6 + i] = mac[i];
+    }
+    zet16be(frame + 12, 0x0800);           /* IPv4 */
+
+    /* DNS-payload: kop + vraag (naam als labels) */
+    u8 *dns = frame + 14 + 20 + 8;
+    zet16be(dns + 0, dns_id);
+    zet16be(dns + 2, 0x0100);              /* vraag, recursie gewenst */
+    zet16be(dns + 4, 1);                   /* 1 vraag */
+    int o = 12;
+    const char *p = naam;
+    while (*p) {
+        int label_lengte = 0;
+        while (p[label_lengte] && p[label_lengte] != '.')
+            label_lengte++;
+        if (label_lengte == 0 || label_lengte > 63 ||
+            o + 1 + label_lengte + 5 > 512 - 42)
+            return 0;
+        dns[o++] = (u8)label_lengte;
+        for (int i = 0; i < label_lengte; i++)
+            dns[o++] = (u8)p[i];
+        p += label_lengte;
+        if (*p == '.')
+            p++;
+    }
+    dns[o++] = 0;                          /* einde van de naam */
+    zet16be(dns + o, 1);                   /* type A (IPv4-adres) */
+    zet16be(dns + o + 2, 1);               /* klasse IN (internet) */
+    o += 4;
+    int dns_lengte = o;
+
+    /* IPv4: van ons IP naar de DNS-server */
+    u8 *ip = frame + 14;
+    ip[0] = 0x45;
+    zet16be(ip + 2, (u16)(20 + 8 + dns_lengte));
+    zet16be(ip + 4, (u16)(0x4745 + dns_teller));
+    ip[8] = 64;                            /* TTL */
+    ip[9] = 17;                            /* UDP */
+    for (int i = 0; i < 4; i++) {
+        ip[12 + i] = dhcp_ip[i];
+        ip[16 + i] = dhcp_dns[i];
+    }
+    zet16be(ip + 10, ip_checksum(ip, 20));
+
+    /* UDP: onze poort naar poort 53, checksum 0 mag bij IPv4 */
+    u8 *udp = frame + 14 + 20;
+    zet16be(udp + 0, dns_poort);
+    zet16be(udp + 2, 53);
+    zet16be(udp + 4, (u16)(8 + dns_lengte));
+
+    return rtl_stuur(io, frame, 14 + 20 + 8 + dns_lengte);
+}
+
+/* Is dit een geldige naam om op te zoeken? Letters, cijfers,
+ * streepjes en punten; geen leeg label, geen punt aan het
+ * begin of einde (een slotpunt mag wel en telt niet mee). */
+static int dns_naam_geldig(const char *naam, char *schoon, int max)
+{
+    int lengte = str_len(naam);
+    if (lengte > 0 && naam[lengte - 1] == '.')
+        lengte--;                          /* slotpunt weghalen */
+    if (lengte < 1 || lengte > 253 || lengte >= max)
+        return 0;
+    int label = 0;
+    for (int i = 0; i < lengte; i++) {
+        char c = naam[i];
+        int letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+        int cijfer = (c >= '0' && c <= '9');
+        if (c == '.') {
+            if (label == 0 || label > 63 || naam[i - 1] == '-')
+                return 0;
+            label = 0;
+        } else if (letter || cijfer || c == '-') {
+            if (label == 0 && c == '-')
+                return 0;
+            label++;
+        } else {
+            return 0;
+        }
+        schoon[i] = c;
+    }
+    if (label == 0 || label > 63 || naam[lengte - 1] == '-')
+        return 0;
+    schoon[lengte] = '\0';
+    return 1;
+}
+
+/* Zorg dat de RTL8139 aanstaat en we een IP hebben (DHCP).
+ * Geeft 1 als we klaar zijn om pakketten te sturen. */
+static int netwerk_klaar(void)
+{
+    if (net_actief && dhcp_ok)
+        return 1;
+    struct netwerkkaart kaart = zoek_netwerkkaart();
+    if (!kaart.gevonden) {
+        print("Ik zie nog geen netwerkkaart, dus ik kan geen\n");
+        print("namen opzoeken. In QEMU zet je er een RTL8139\n");
+        print("bij met: -netdev user,id=net0 -device rtl8139,netdev=net0\n");
+        return 0;
+    }
+    if (!kaart.is_rtl) {
+        print("Namen opzoeken kan ik nu alleen met de RTL8139.\n");
+        print("Voor de e1000 komt de driver in een latere les.\n");
+        return 0;
+    }
+    net_io = (u16)(kaart.bar0 & ~3u);
+    for (int i = 0; i < 6; i++)
+        net_mac[i] = kaart.mac[i];
+    rtl_init(net_io);
+    net_actief = 1;
+    print("Eerst een IP-adres vragen via DHCP...\n");
+    if (dhcp_doe(net_io, net_mac) != 2) {
+        print("Geen IP-adres gekregen via DHCP.\n");
+        print("Eerlijk: zonder IP kan ik geen namen opzoeken.\n");
+        print("Typ 'internet' om te zien waar het vastloopt.\n");
+        return 0;
+    }
+    print("Mijn IP-adres is ");
+    print_ip(dhcp_ip);
+    print(", DNS-server is ");
+    print_ip(dhcp_dns);
+    print(".\n");
+    return 1;
+}
+
+/* Commando 'dns <naam>' (of 'zoek <naam>'): naam opzoeken */
+static void dns_zoek(const char *arg)
+{
+    char naam[64];
+    const char *gevraagd = (arg && *arg) ? arg : "coldmania.be";
+    /* Alleen het eerste woord telt als naam */
+    char eerste[64];
+    int i = 0;
+    while (gevraagd[i] && gevraagd[i] != ' ' && i < 63) {
+        eerste[i] = gevraagd[i];
+        i++;
+    }
+    eerste[i] = '\0';
+    if (!dns_naam_geldig(eerste, naam, sizeof(naam))) {
+        print("Dat ziet er niet uit als een geldige naam, ");
+        print(gebruikersnaam);
+        print(".\nBijvoorbeeld: dns coldmania.be\n");
+        return;
+    }
+
+    print("Internet les 3: namen opzoeken met DNS.\n");
+    if (!netwerk_klaar())
+        return;
+    if (!dhcp_dns[0] && !dhcp_dns[1] && !dhcp_dns[2] && !dhcp_dns[3]) {
+        print("DHCP gaf geen DNS-server mee, dus ik weet niet\n");
+        print("aan wie ik het moet vragen. Eerlijk: geen antwoord.\n");
+        return;
+    }
+
+    /* Zit de DNS-server in ons eigen netwerk? Dan vragen we
+     * zijn MAC rechtstreeks; anders dat van de router, die
+     * het pakket verder stuurt. */
+    int zelfde_net = 1;
+    for (int j = 0; j < 4; j++)
+        if ((dhcp_dns[j] & dhcp_mask[j]) != (dhcp_ip[j] & dhcp_mask[j]))
+            zelfde_net = 0;
+    const u8 *volgende = zelfde_net ? dhcp_dns : dhcp_router;
+
+    print("ARP: wie heeft IP-adres ");
+    print_ip(volgende);
+    print("?\n");
+    u8 server_mac[6];
+    if (!arp_zoek(net_io, net_mac, volgende, server_mac)) {
+        print("Geen ARP-antwoord ontvangen.\n");
+        print("Eerlijk: zonder MAC-adres kan ik de DNS-server\n");
+        print("niet bereiken, dus geen antwoord.\n");
+        return;
+    }
+    print("ARP-antwoord: ");
+    print_ip(volgende);
+    print(" is MAC-adres ");
+    print_mac(server_mac);
+    print(".\n");
+
+    dns_teller++;
+    dns_id = (u16)(0x4745 + dns_teller);
+    dns_poort = (u16)(53000 + dns_teller);
+    dns_rcode = 0;
+    dns_aantal = 0;
+    print("DNS-vraag aan ");
+    print_ip(dhcp_dns);
+    print(": waar woont ");
+    print(naam);
+    print("?\n");
+    int antwoord = 0;
+    for (int poging = 0; poging < 3 && !antwoord; poging++) {
+        if (!dns_stuur(net_io, net_mac, server_mac, naam)) {
+            print("De DNS-vraag kon niet verstuurd worden.\n");
+            print("Eerlijk: geen antwoord.\n");
+            return;
+        }
+        antwoord = rtl_wacht(net_io, 2000, dns_verwerk);
+    }
+    if (!antwoord) {
+        print("Geen DNS-antwoord ontvangen.\n");
+        print("Eerlijk: ik weet niet waar ");
+        print(naam);
+        print(" woont.\n");
+        return;
+    }
+    if (dns_rcode != 0) {
+        print("De DNS-server antwoordde met foutcode ");
+        print_number(dns_rcode);
+        print(".\n");
+        if (dns_rcode == 3)
+            print("Dat betekent: die naam bestaat niet.\n");
+        print("Eerlijk: geen IP-adres gevonden voor ");
+        print(naam);
+        print(".\n");
+        return;
+    }
+    if (dns_aantal == 0) {
+        print("De DNS-server antwoordde, maar zonder IPv4-adres\n");
+        print("voor ");
+        print(naam);
+        print(".\nEerlijk: geen IP-adres gevonden.\n");
+        return;
+    }
+    print("Gevonden! ");
+    print(naam);
+    print(" woont op IP-adres ");
+    print_ip(dns_resultaten[0]);
+    print(".\n");
+    for (int j = 1; j < dns_aantal; j++) {
+        print("Ook gevonden: ");
+        print_ip(dns_resultaten[j]);
+        print("\n");
+    }
+    kopieer_tekst(dns_laatste_naam, naam, sizeof(dns_laatste_naam));
+    for (int j = 0; j < 4; j++)
+        dns_laatste_ip[j] = dns_resultaten[0][j];
+    dns_laatste_ok = 1;
+    print("Eerlijk: de site zelf openen kan nog niet.\n");
+    print("Volgende les: TCP, en dan pas een browser.\n");
+}
+
 static void internet(void)
 {
     struct netwerkkaart kaart = zoek_netwerkkaart();
@@ -2195,11 +2655,7 @@ static void internet(void)
     print("\n");
     if (kaart.mac_ok) {
         print("  MAC-adres: ");
-        for (int i = 0; i < 6; i++) {
-            if (i)
-                put_char(':');
-            print_hex2(kaart.mac[i]);
-        }
+        print_mac(kaart.mac);
         print("\n");
     }
     if (!kaart.is_rtl) {
@@ -2211,7 +2667,11 @@ static void internet(void)
 
     /* Les 2: echt pakketten sturen en een IP-adres vragen */
     u16 io = (u16)(kaart.bar0 & ~3u);
+    net_io = io;
+    for (int i = 0; i < 6; i++)
+        net_mac[i] = kaart.mac[i];
     rtl_init(io);
+    net_actief = 1;
     print("Internet les 2: pakketten sturen en ontvangen.\n");
     print("DHCP Discover verstuurd (broadcast):\n");
     print("  'Hallo netwerk, mag ik een IP-adres?'\n");
@@ -2246,9 +2706,10 @@ static void internet(void)
     print("\n  DNS-server:   ");
     print_ip(dhcp_dns);
     print("\nDat is een echte verbinding met het netwerk!\n");
-    print("Eerlijk: coldmania.be openen kan nog niet.\n");
-    print("Volgende lessen: ARP, DNS en TCP, en dan pas\n");
-    print("een browser.\n");
+    print("Typ 'dns coldmania.be' om met les 3 (ARP + DNS)\n");
+    print("op te zoeken waar je site woont.\n");
+    print("Eerlijk: de site zelf openen kan nog niet;\n");
+    print("TCP en een browser zijn de volgende lessen.\n");
 }
 
 static int grap_index = 0;
@@ -2760,7 +3221,7 @@ static void voer_commando_uit(const char *cmd)
         print("Commando's die ik ken:\n");
         print("  bureaublad - iMac-look: menubalk, vensters, dock\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
-        print("  internet - netwerkkaart + DHCP: IP-adres vragen\n");
+        print("  internet - netwerkkaart + DHCP, dns <naam> - IP opzoeken\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
@@ -2836,6 +3297,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "internet") ||
                str_equal_ci(woord, "netwerk")) {
         internet();
+    } else if (str_equal_ci(woord, "dns") ||
+               str_equal_ci(woord, "zoek")) {
+        dns_zoek(arg);
     } else if (str_equal_ci(woord, "agenda")) {
         agenda(arg);
     } else if (str_equal_ci(woord, "koop")) {
