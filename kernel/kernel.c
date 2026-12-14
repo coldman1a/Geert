@@ -20,7 +20,7 @@
  *             handtekening, ed25519, ecdsa, keten, veilig,
  *             kernel, coldcore, logo, grafisch, muis, bewaar,
  *             slot, wachtwoord, instellingen, over mij,
- *             alissa, chat, gewicht, gewichten,
+ *             alissa, chat, gewicht, gewichten, grafiek,
  *             wis, hallo, grap
  */
 
@@ -711,12 +711,16 @@ static void klaar(const char *arg)
     put_char('\n');
 }
 
-/* --- Gewicht bijhouden (les 16 van 20) ---
+/* --- Gewicht bijhouden (les 16 en 17 van 20) ---
  * Geert wil naar 85 kg. Alissa onthoudt elke meting
  * met datum, toont de lijst met een balkje per meting
  * en hoeveel er nog af moet. 'bewaar' zet de metingen
- * mee op schijf, zodat ze na herstart blijven staan. */
-#define MAX_GEWICHTEN 24
+ * mee op schijf, zodat ze na herstart blijven staan.
+ * Les 17: ook een oude meting invoeren kan, met datum
+ * erbij (gewicht 94,3 03-09-2026); de lijst blijft
+ * op datum gesorteerd. 'grafiek' toont alles als
+ * grafische Gewicht-app met staven en doellijn. */
+#define MAX_GEWICHTEN 60
 #define GEWICHT_DOEL 850        /* 85,0 kg in tienden */
 static int gewichten[MAX_GEWICHTEN];            /* in tienden */
 static char gewicht_datums[MAX_GEWICHTEN][12];  /* dd-mm-jjjj */
@@ -778,19 +782,77 @@ static void gewicht_lijst(void)
     }
 }
 
-static void gewicht(const char *arg)
+/* Datum dd-mm-jjjj als sorteersleutel jjjjmmdd;
+ * 0 als de datum niet klopt. */
+static int datum_sleutel(const char *datum)
 {
-    if (!arg || !*arg) {
-        gewicht_lijst();
-        return;
+    int dag = 0, maand = 0, jaar = 0, i = 0;
+    while (datum[i] >= '0' && datum[i] <= '9' && i < 2)
+        dag = dag * 10 + (datum[i++] - '0');
+    if (datum[i] != '-' && datum[i] != '/')
+        return 0;
+    i++;
+    int begin = i;
+    while (datum[i] >= '0' && datum[i] <= '9' && i < begin + 2)
+        maand = maand * 10 + (datum[i++] - '0');
+    if (datum[i] != '-' && datum[i] != '/')
+        return 0;
+    i++;
+    begin = i;
+    while (datum[i] >= '0' && datum[i] <= '9' && i < begin + 4)
+        jaar = jaar * 10 + (datum[i++] - '0');
+    if (datum[i] || dag < 1 || dag > 31 ||
+        maand < 1 || maand > 12 || jaar < 2000 || jaar > 2100)
+        return 0;
+    return jaar * 10000 + maand * 100 + dag;
+}
+
+/* Meting noteren op datum, lijst blijft gesorteerd.
+ * Zelfde datum opnieuw = bijwerken. Geeft 1 terug als
+ * nieuw, 2 als bijgewerkt. */
+static int gewicht_noteer(int tienden, const char *datum)
+{
+    int sleutel = datum_sleutel(datum);
+    for (int i = 0; i < aantal_gewichten; i++) {
+        if (datum_sleutel(gewicht_datums[i]) == sleutel) {
+            gewichten[i] = tienden;
+            return 2;
+        }
     }
-    if (str_equal_ci(arg, "wis")) {
-        aantal_gewichten = 0;
-        print("Alle gewichten gewist.\n");
-        return;
+    if (aantal_gewichten >= MAX_GEWICHTEN) {
+        /* Oudste eruit, zodat de nieuwste past */
+        for (int i = 1; i < aantal_gewichten; i++) {
+            gewichten[i - 1] = gewichten[i];
+            kopieer_tekst(gewicht_datums[i - 1],
+                          gewicht_datums[i],
+                          sizeof(gewicht_datums[0]));
+        }
+        aantal_gewichten--;
     }
-    /* Lees een getal zoals 91,1 of 91.1 of 91 */
+    int plek = aantal_gewichten;
+    while (plek > 0 &&
+           datum_sleutel(gewicht_datums[plek - 1]) > sleutel) {
+        gewichten[plek] = gewichten[plek - 1];
+        kopieer_tekst(gewicht_datums[plek],
+                      gewicht_datums[plek - 1],
+                      sizeof(gewicht_datums[0]));
+        plek--;
+    }
+    gewichten[plek] = tienden;
+    kopieer_tekst(gewicht_datums[plek], datum,
+                  sizeof(gewicht_datums[0]));
+    aantal_gewichten++;
+    return 1;
+}
+
+/* Lees "91,1", "91,1 kg" of "94,3 03-09-2026".
+ * Zonder datum geldt vandaag. Geeft 1 als het klopt. */
+static int gewicht_parse(const char *arg, int *tienden_uit,
+                         char *datum_uit)
+{
     const char *p = arg;
+    while (*p == ' ')
+        p++;
     int heel = 0, cijfers = 0;
     while (*p >= '0' && *p <= '9') {
         heel = heel * 10 + (*p - '0');
@@ -804,46 +866,66 @@ static void gewicht(const char *arg)
     }
     while (*p == ' ')
         p++;
-    if (!cijfers || (*p && !str_equal_ci(p, "kg")) ||
-        heel < 30 || heel > 300) {
-        print("Zo noteer je je gewicht: gewicht 91,1\n");
+    if (p[0] == 'k' && p[1] == 'g') {
+        p += 2;
+        while (*p == ' ')
+            p++;
+    }
+    if (!cijfers || heel < 30 || heel > 300)
+        return 0;
+    *tienden_uit = heel * 10 + tiende;
+    if (!*p) {
+        /* Geen datum: vandaag, van de computerklok */
+        struct rtc t;
+        rtc_lees(&t);
+        datum_uit[0] = (char)('0' + t.day / 10);
+        datum_uit[1] = (char)('0' + t.day % 10);
+        datum_uit[2] = '-';
+        datum_uit[3] = (char)('0' + t.month / 10);
+        datum_uit[4] = (char)('0' + t.month % 10);
+        datum_uit[5] = '-';
+        datum_uit[6] = (char)('0' + (t.year / 1000) % 10);
+        datum_uit[7] = (char)('0' + (t.year / 100) % 10);
+        datum_uit[8] = (char)('0' + (t.year / 10) % 10);
+        datum_uit[9] = (char)('0' + t.year % 10);
+        datum_uit[10] = '\0';
+        return datum_sleutel(datum_uit) != 0;
+    }
+    /* Datum erbij, zoals 03-09-2026 */
+    int i = 0;
+    while (p[i] && p[i] != ' ' && i < 11) {
+        datum_uit[i] = p[i] == '/' ? '-' : p[i];
+        i++;
+    }
+    datum_uit[i] = '\0';
+    while (p[i] == ' ')
+        i++;
+    if (p[i] || !datum_sleutel(datum_uit))
+        return 0;
+    return 1;
+}
+
+static void gewicht(const char *arg)
+{
+    if (!arg || !*arg) {
+        gewicht_lijst();
         return;
     }
-    int tienden = heel * 10 + tiende;
-    struct rtc t;
-    rtc_lees(&t);
+    if (str_equal_ci(arg, "wis")) {
+        aantal_gewichten = 0;
+        print("Alle gewichten gewist.\n");
+        return;
+    }
+    int tienden;
     char datum[12];
-    datum[0] = (char)('0' + t.day / 10);
-    datum[1] = (char)('0' + t.day % 10);
-    datum[2] = '-';
-    datum[3] = (char)('0' + t.month / 10);
-    datum[4] = (char)('0' + t.month % 10);
-    datum[5] = '-';
-    datum[6] = (char)('0' + (t.year / 1000) % 10);
-    datum[7] = (char)('0' + (t.year / 100) % 10);
-    datum[8] = (char)('0' + (t.year / 10) % 10);
-    datum[9] = (char)('0' + t.year % 10);
-    datum[10] = '\0';
-    /* Zelfde dag opnieuw wegen vervangt de meting */
-    if (aantal_gewichten > 0 &&
-        str_equal_ci(gewicht_datums[aantal_gewichten - 1], datum)) {
-        gewichten[aantal_gewichten - 1] = tienden;
-        print("Bijgewerkt voor vandaag: ");
-    } else {
-        if (aantal_gewichten >= MAX_GEWICHTEN) {
-            /* Oudste eruit, zodat de nieuwste past */
-            for (int i = 1; i < aantal_gewichten; i++) {
-                gewichten[i - 1] = gewichten[i];
-                kopieer_tekst(gewicht_datums[i - 1],
-                              gewicht_datums[i],
-                              sizeof(gewicht_datums[0]));
-            }
-            aantal_gewichten--;
-        }
-        gewichten[aantal_gewichten] = tienden;
-        kopieer_tekst(gewicht_datums[aantal_gewichten], datum,
-                      sizeof(gewicht_datums[0]));
-        aantal_gewichten++;
+    if (!gewicht_parse(arg, &tienden, datum)) {
+        print("Zo noteer je je gewicht: gewicht 91,1\n");
+        print("Oude meting kan ook: gewicht 94,3 03-09-2026\n");
+        return;
+    }
+    if (gewicht_noteer(tienden, datum) == 2)
+        print("Bijgewerkt voor ");
+    else {
         print("Genoteerd, ");
         print(gebruikersnaam);
         print(": ");
@@ -856,7 +938,8 @@ static void gewicht(const char *arg)
         print("Nog ");
         print_kg(tienden - GEWICHT_DOEL);
         print(" kg tot 85,0 kg. Typ 'gewichten' voor de lijst,\n");
-        print("'bewaar' zet ze op schijf.\n");
+        print("'grafiek' voor de grafiek, 'bewaar' zet ze\n");
+        print("op schijf.\n");
     } else {
         print("Doel van 85,0 kg bereikt. Knap!\n");
     }
@@ -2722,6 +2805,11 @@ static const u32 gfx_teken_kleuren[] = {
  * Ze kent tijd, datum, taken, agenda, boodschappen,
  * notitie en grapjes; de rest leert ze nog, eerlijk. */
 static char gfx_chat_invoer[48];
+/* Grafische Gewicht-app (les 17 van 20): staven per
+ * meting, rode doellijn op 85,0 kg en onderaan typ je
+ * een nieuwe meting, zoals 'gewicht 91,1' in tekst. */
+static char gfx_gewicht_invoer[24];
+static int gfx_gewicht_fout = 0;
 static char gfx_chat_vraag[64];
 static char gfx_chat_antwoord[160] =
     "Dag! Typ een vraag of klik op een woord hieronder.";
@@ -2841,7 +2929,8 @@ static void gfx_chat_vraag_stel(const char *vraag)
                gfx_bevat_ci(vraag, "kilo")) {
         if (aantal_gewichten == 0) {
             n = voeg_toe(a, n, "Nog geen gewicht genoteerd. "
-                               "Typ in tekst: gewicht 91,1");
+                               "Typ in tekst: gewicht 91,1. "
+                               "Grafiek zien? Typ grafiek.");
         } else {
             int laatste = gewichten[aantal_gewichten - 1];
             n = voeg_toe(a, n, "Laatste meting: ");
@@ -3032,6 +3121,9 @@ static void gfx_onderbalk(const char *open_app)
     } else if (open_app && str_equal_ci(open_app, "SPEL")) {
         gfx_tekst(320, 448, "KLIK EEN GETAL - ALISSA ZEGT HOGER OF LAGER", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "GEWICHT")) {
+        gfx_tekst(320, 448, "STAVEN = METINGEN - RODE LIJN = DOEL 85,0", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "TYP GEWICHT + ENTER - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "ALISSA")) {
         gfx_tekst(320, 448, "TYP JE VRAAG + ENTER - OF KLIK EEN WOORD", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
@@ -3152,6 +3244,7 @@ static void gfx_muis_lus(void)
                              str_equal_ci(open_app, "BOODSCHAPPEN") ||
                              str_equal_ci(open_app, "REKEN") ||
                              str_equal_ci(open_app, "ALISSA") ||
+                             str_equal_ci(open_app, "GEWICHT") ||
                              str_equal_ci(open_app, "AGENDA"))) {
                 /* Typen in de grafische Notities-, Taken-
                  * of Agenda-app.
@@ -3163,7 +3256,36 @@ static void gfx_muis_lus(void)
                     c = azerty_be_shift[data];
                 else if (data < 58)
                     c = azerty_be[data];
-                if (str_equal_ci(open_app, "ALISSA")) {
+                if (str_equal_ci(open_app, "GEWICHT")) {
+                    /* Typen in de Gewicht-app: Enter noteert
+                     * de meting in dezelfde lijst als
+                     * 'gewicht 91,1', dus 'bewaar' neemt
+                     * hem mee op schijf. */
+                    int lengte = str_len(gfx_gewicht_invoer);
+                    if (c == '\b') {
+                        if (lengte > 0)
+                            gfx_gewicht_invoer[--lengte] = '\0';
+                        gfx_gewicht_fout = 0;
+                    } else if (c == '\n') {
+                        int tienden;
+                        char datum[12];
+                        if (lengte > 0 &&
+                            gewicht_parse(gfx_gewicht_invoer,
+                                          &tienden, datum)) {
+                            gewicht_noteer(tienden, datum);
+                            gfx_gewicht_invoer[0] = '\0';
+                            gfx_gewicht_fout = 0;
+                        } else if (lengte > 0) {
+                            gfx_gewicht_fout = 1;
+                        }
+                    } else if (c >= ' ' && c < 127 &&
+                               lengte <
+                                   (int)sizeof(gfx_gewicht_invoer) - 1) {
+                        gfx_gewicht_invoer[lengte] = c;
+                        gfx_gewicht_invoer[lengte + 1] = '\0';
+                        gfx_gewicht_fout = 0;
+                    }
+                } else if (str_equal_ci(open_app, "ALISSA")) {
                     /* Typen in de Alissa-chat: Enter stelt
                      * de vraag en Alissa antwoordt meteen. */
                     int lengte = str_len(gfx_chat_invoer);
@@ -3925,6 +4047,20 @@ static void gfx_bureaublad_teken(void)
 
 }
 
+/* Gewicht in tienden als tekst, zoals 91,1 */
+static int voeg_kg_toe(char *buf, int n, int tienden)
+{
+    if (tienden < 0) {
+        buf[n++] = '-';
+        buf[n] = '\0';
+        tienden = -tienden;
+    }
+    n = voeg_getal_toe(buf, n, tienden / 10);
+    n = voeg_toe(buf, n, ",");
+    n = voeg_getal_toe(buf, n, tienden % 10);
+    return n;
+}
+
 /* App-venster openen: groot venster in het midden met
  * stoplichtknoppen en de echte gegevens van deze
  * sessie. De rode knop (links bovenaan) sluit weer. */
@@ -4436,6 +4572,137 @@ static void gfx_app_venster(const char *naam)
         gfx_tekst_links(tx, y + h - 32,
                         "ALISSA KENT TIJD, DATUM, TAKEN, GRAP...",
                         1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "GEWICHT")) {
+        /* Gewicht-app (les 17 van 20): grafiek met een
+         * staaf per meting en een rode doellijn op
+         * 85,0 kg, zodat Geert zijn verloop van eerste
+         * tot laatste meting ziet. Onderaan typ je een
+         * nieuwe meting, zoals 'gewicht 91,1'. */
+        if (aantal_gewichten == 0) {
+            gfx_tekst(x + w / 2, ty + 30, "NOG GEEN METING",
+                      3, GFX_ZACHT);
+            gfx_tekst(x + w / 2, ty + 66,
+                      "TYP JE GEWICHT HIERONDER, BIJV. 91,1",
+                      1, GFX_ZACHT);
+            gfx_tekst(x + w / 2, ty + 82,
+                      "JE DOEL IS 85,0 KG", 2, GFX_ACCENT);
+        } else {
+            int laag = GEWICHT_DOEL, hoog = GEWICHT_DOEL;
+            for (int i = 0; i < aantal_gewichten; i++) {
+                if (gewichten[i] < laag)
+                    laag = gewichten[i];
+                if (gewichten[i] > hoog)
+                    hoog = gewichten[i];
+            }
+            laag -= 10;
+            hoog += 10;
+            if (hoog - laag < 50)
+                hoog = laag + 50;
+            const int graf_x = tx, graf_w = w - 48;
+            const int graf_top = ty + 30, graf_hoog = 110;
+            const int graf_bodem = graf_top + graf_hoog;
+            /* Witte grafiekachtergrond met rand */
+            gfx_vlak(graf_x, graf_top, graf_w, graf_hoog,
+                     0x00ffffff);
+            gfx_vlak(graf_x, graf_top, graf_w, 1, GFX_RAND);
+            gfx_vlak(graf_x, graf_bodem - 1, graf_w, 1, GFX_RAND);
+            gfx_vlak(graf_x, graf_top, 1, graf_hoog, GFX_RAND);
+            gfx_vlak(graf_x + graf_w - 1, graf_top, 1,
+                     graf_hoog, GFX_RAND);
+            /* Staven: blauw, laatste groen */
+            int slot = graf_w / aantal_gewichten;
+            if (slot < 4)
+                slot = 4;
+            int staaf = slot - 2;
+            if (staaf > 30)
+                staaf = 30;
+            if (staaf < 2)
+                staaf = 2;
+            for (int i = 0; i < aantal_gewichten; i++) {
+                int sh = (gewichten[i] - laag) * graf_hoog /
+                         (hoog - laag);
+                if (sh < 3)
+                    sh = 3;
+                int sx = graf_x + i * slot +
+                         (slot - staaf) / 2;
+                u32 kleur = i == aantal_gewichten - 1
+                                ? 0x0040c060 : GFX_ACCENT;
+                gfx_vlak(sx, graf_bodem - sh, staaf, sh, kleur);
+            }
+            /* Rode doellijn op 85,0 kg, gestreept */
+            int doel_y = graf_bodem -
+                         (GEWICHT_DOEL - laag) * graf_hoog /
+                             (hoog - laag);
+            for (int dx = 0; dx < graf_w - 8; dx += 12)
+                gfx_vlak(graf_x + 4 + dx, doel_y, 7, 2,
+                         0x00e04040);
+            gfx_tekst_links(graf_x, graf_top - 14,
+                            "RODE LIJN = DOEL 85,0 KG", 1,
+                            0x00e04040);
+            /* Eerste en laatste datum onder de grafiek */
+            gfx_tekst_links(graf_x, graf_bodem + 4,
+                            gewicht_datums[0], 1, GFX_ZACHT);
+            gfx_tekst_links(graf_x + graf_w - 60,
+                            graf_bodem + 4,
+                            gewicht_datums[aantal_gewichten - 1],
+                            1, GFX_ZACHT);
+            /* Samenvatting: laatste meting en nog te gaan */
+            int laatste = gewichten[aantal_gewichten - 1];
+            n = voeg_kg_toe(regel, 0, laatste);
+            n = voeg_toe(regel, n, " KG");
+            if (laatste > GEWICHT_DOEL) {
+                n = voeg_toe(regel, n, " - NOG ");
+                n = voeg_kg_toe(regel, n,
+                                laatste - GEWICHT_DOEL);
+                n = voeg_toe(regel, n, " KG TOT DOEL");
+            } else {
+                n = voeg_toe(regel, n, " - DOEL BEREIKT!");
+            }
+            gfx_tekst(x + w / 2, ty + 160, regel, 2,
+                      laatste > GEWICHT_DOEL ? GFX_TEKST
+                                             : 0x00208040);
+            if (aantal_gewichten > 1) {
+                int verschil = laatste - gewichten[0];
+                n = voeg_toe(regel, 0, "VAN ");
+                n = voeg_kg_toe(regel, n, gewichten[0]);
+                n = voeg_toe(regel, n, " NAAR ");
+                n = voeg_kg_toe(regel, n, laatste);
+                n = voeg_toe(regel, n, " KG: ");
+                n = voeg_kg_toe(regel, n,
+                                verschil <= 0 ? -verschil
+                                              : verschil);
+                n = voeg_toe(regel, n,
+                             verschil <= 0 ? " KG ERAF"
+                                           : " KG ERBIJ");
+                gfx_tekst(x + w / 2, ty + 178, regel, 1,
+                          GFX_ZACHT);
+            }
+        }
+        /* Invoerregel voor een nieuwe meting */
+        gfx_vlak(tx, y + h - 66, w - 48, 26, 0x00ffffff);
+        gfx_vlak(tx, y + h - 66, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 41, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 66, 1, 26, GFX_RAND);
+        gfx_vlak(tx + w - 49, y + h - 66, 1, 26, GFX_RAND);
+        if (gfx_gewicht_fout) {
+            gfx_tekst_links(tx + 10, y + h - 60,
+                            "DAT SNAP IK NIET: TYP 91,1",
+                            2, 0x00e04040);
+        } else if (gfx_gewicht_invoer[0]) {
+            gfx_tekst_max(tx + 10, y + h - 60,
+                          gfx_gewicht_invoer, 34, 2, GFX_TEKST);
+            int lengte = str_len(gfx_gewicht_invoer);
+            if (lengte < 34)
+                gfx_vlak(tx + 10 + lengte * 12, y + h - 60,
+                         10, 14, GFX_ACCENT);
+        } else {
+            gfx_tekst_links(tx + 10, y + h - 60,
+                            "TYP GEWICHT + ENTER: 91,1",
+                            2, GFX_ZACHT);
+        }
+        gfx_tekst_links(tx, y + h - 32,
+                        "OUD KAN OOK: 94,3 03-09-2026 - BEWAAR = SCHIJF",
+                        1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "HELP")) {
         static const char *regels[] = {
             "KLIK OP DOCK OF KAART: APP OPENT",
@@ -4452,11 +4719,13 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
+            "GEWICHT: TYP GRAFIEK, STAVEN + DOEL 85,0",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
-        for (int i = 0; i < 16; i++)
-            gfx_tekst_links(tx, ty + i * 16, regels[i], 2, GFX_TEKST);
+        for (int i = 0; i < 17; i++)
+            gfx_tekst_links(tx, ty - 6 + i * 15, regels[i], 2,
+                            GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         static const char *liedjes[] = {
             "VADER JACOB", "ODE AAN DE VREUGDE",
@@ -4639,7 +4908,9 @@ static void grafisch(void)
         print("en in Kalender blader je met < en > door\n");
         print("de maanden en klik je een dag aan,\n");
         print("en klik op Hallo om met Alissa te\n");
-        print("praten: typ een vraag of klik een woord.\n");
+        print("praten: typ een vraag of klik een woord,\n");
+        print("en typ 'grafiek' voor je gewichten als\n");
+        print("staven met een rode doellijn op 85,0 kg.\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
@@ -12455,6 +12726,8 @@ static void voer_commando_uit(const char *cmd)
         print("  teken - Teken-app in grafisch bureaublad\n");
         print("  alissa - chat met Alissa in grafisch\n");
         print("  gewicht 91,1 - noteer, gewichten - lijst+doel\n");
+        print("  gewicht 94,3 03-09-2026 - oude meting erbij\n");
+        print("  grafiek - Gewicht-app: staven + doellijn 85,0\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
@@ -12545,6 +12818,10 @@ static void voer_commando_uit(const char *cmd)
         gfx_start_app = 0;
     } else if (str_equal_ci(woord, "teken")) {
         gfx_start_app = "TEKEN";
+        grafisch();
+        gfx_start_app = 0;
+    } else if (str_equal_ci(woord, "grafiek")) {
+        gfx_start_app = "GEWICHT";
         grafisch();
         gfx_start_app = 0;
     } else if (str_equal_ci(woord, "grafisch") ||

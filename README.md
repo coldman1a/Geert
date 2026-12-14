@@ -244,11 +244,26 @@ Na de setup begroet Alissa je:
   tijd, datum, taken, agenda, boodschappen, je
   notitie en grapjes; wat ze nog niet kent, zegt
   ze eerlijk.
+  Typ `grafiek` voor de Gewicht-app: een staaf
+  per meting (laatste groen), een rode doellijn
+  op 85,0 kg, eerste en laatste datum eronder en
+  hoeveel er nog af moet. Onderaan typ je een
+  nieuwe meting met Enter, zoals `91,1`.
   Esc (of een toets buiten Notities, Taken,
-  Agenda, Boodschappen en de Alissa-chat)
+  Agenda, Boodschappen, Gewicht en de Alissa-chat)
   gaat terug naar tekstmodus. Lukt
   grafisch niet (andere videokaart), dan zegt Alissa
   dat eerlijk en verwijst ze naar `bureaublad`.
+- `gewicht 91,1` — je gewicht noteren met de datum van
+  vandaag; dezelfde dag opnieuw wegen werkt de meting
+  bij. Een oude meting kan ook, met datum erbij:
+  `gewicht 94,3 03-09-2026`. De lijst blijft op datum
+  gesorteerd, tot 60 metingen.
+- `gewichten` — lijst met een balkje per meting, hoeveel
+  er al af is sinds de eerste meting en hoeveel nog tot
+  het doel van 85,0 kg. `gewicht wis` wist alles.
+- `grafiek` — grafische Gewicht-app met staven en
+  doellijn (zie bij `grafisch` hierboven).
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
   meer Sir Memesalot en Grafhumor, geen echte data).
@@ -574,8 +589,8 @@ Na de setup begroet Alissa je:
   geen echte beveiliging; de code wordt bewust niet op
   schijf bewaard en is na herstart weg.
 - `bewaar` — instellingen, notitie, taken, agenda,
-  boodschappen, mappen, bestanden en je tekening
-  uit de Teken-app op schijf zetten
+  boodschappen, mappen, bestanden, je gewichten en
+  je tekening uit de Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
   de setup over; ook `herstart` bewaart eerst automatisch.
@@ -657,6 +672,10 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Gewicht bijhouden: `gewicht 91,1` noteert met
   datum, `gewichten` toont lijst met balkjes en nog
   te gaan tot doel 85,0 kg, `bewaar` zet ze op schijf
+- [x] Gewicht-app grafisch: `grafiek` toont staven per
+  meting met rode doellijn op 85,0 kg, typ onderaan
+  een nieuwe meting; oude metingen invoeren kan met
+  `gewicht 94,3 03-09-2026`, lijst blijft gesorteerd
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
