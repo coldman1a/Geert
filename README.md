@@ -1282,6 +1282,26 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   Eerlijk: de programma's zelf zijn nog steeds
   ingebouwd of reeksen commando's die Alissa
   uitvoert, geen losse machinecode
+- [x] Programma's draaien elkaar (nieuwe reeks
+  les 10 van 10, reeks voltooid): een eigen
+  programma kan nu een ander programma draaien,
+  zoals echte programma's. `maak programma groet
+  zeg Hallo $1`, daarna `maak programma feest
+  zeg Start; draai groet Alissa; zeg Klaar` en
+  `draai feest`: groet draait erin mee, met het
+  woord als $1. Tot 3 programma's in elkaar;
+  een kring (jezelf opnieuw draaien, ook via
+  een ander programma) stopt Alissa netjes,
+  zodat niks eindeloos blijft draaien. In
+  Alissa Studio is een draai-regel nu cyaan,
+  met DRAAI in de kop en PROGRAMMA'S DRAAIEN
+  ELKAAR onderaan, met het echte
+  Coldmania-logo. `help`, grafische Help en
+  Alissa-chat kennen elkaar draaien en
+  `bewaar` zet de programma's op schijf.
+  Eerlijk: de programma's zelf zijn nog steeds
+  ingebouwd of reeksen commando's die Alissa
+  uitvoert, geen losse machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

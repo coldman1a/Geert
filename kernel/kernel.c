@@ -38,7 +38,8 @@
  *             studio, zet, variabelen, herhaal,
  *             groot, venster, centrum,
  *             bedieningspaneel, achtergrond,
- *             als, anders, vraag, zolang
+ *             als, anders, vraag, zolang,
+ *             draai in een programma (elkaar draaien)
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -7382,7 +7383,8 @@ static void gfx_chat_vraag_stel(const char *vraag)
                gfx_bevat_ci(vraag, "rekenen") ||
                gfx_bevat_ci(vraag, "groter") ||
                gfx_bevat_ci(vraag, "vraag") ||
-               gfx_bevat_ci(vraag, "zolang")) {
+               gfx_bevat_ci(vraag, "zolang") ||
+               gfx_bevat_ci(vraag, "elkaar")) {
         n = voeg_toe(a, n, "Klik STUDIO in de "
                            "menubalk: daar zie je je "
                            "programma regel voor regel. "
@@ -7395,8 +7397,10 @@ static void gfx_chat_vraag_stel(const char *vraag)
                            "en als $score > 5 zeg Goed. Vragen "
                            "kan ook: vraag naam Hoe heet je? "
                            "Doorgaan kan met zolang $score < 3 "
-                           "zet score = $score + 1. In tekst "
-                           "kan het ook: studio.");
+                           "zet score = $score + 1. En "
+                           "programma's draaien elkaar: "
+                           "draai groet in een programma. "
+                           "In tekst kan het ook: studio.");
     } else if (gfx_bevat_ci(vraag, "bibliotheek") ||
                gfx_bevat_ci(vraag, "mijn apps") ||
                gfx_bevat_ci(vraag, "mijn programma")) {
@@ -9436,7 +9440,7 @@ static void gfx_bureaublad_teken(void)
                           56, 1, 0x001c5c2e);
         } else {
             gfx_tekst(320, 104,
-                      "VARIABELEN, HERHAAL, ALS, VRAAG EN ZOLANG",
+                      "VARIABELEN, HERHAAL, ALS, VRAAG, ZOLANG, DRAAI",
                       1, GFX_ZACHT);
         }
         /* Links: je programma's als pillen */
@@ -9522,6 +9526,8 @@ static void gfx_bureaublad_teken(void)
                             regelkleur = 0x00ff90c0;
                         else if (str_equal_ci(eerste, "zolang"))
                             regelkleur = 0x00ffe060;
+                        else if (str_equal_ci(eerste, "draai"))
+                            regelkleur = 0x0040e0e0;
                         gfx_tekst_max(282, 152 + lijn * 22,
                                       regel, 44, 1,
                                       regelkleur);
@@ -9543,7 +9549,7 @@ static void gfx_bureaublad_teken(void)
         gfx_rond_vlak(398, 330, 162, 36, 12, GFX_ACCENT);
         gfx_tekst(479, 344, "VOORBEELD", 1, 0x00ffffff);
         gfx_tekst(320, 396,
-                  "ZOLANG $SCORE < 3 ZET SCORE = $SCORE + 1",
+                  "DRAAI GROET - PROGRAMMA'S DRAAIEN ELKAAR",
                   1, GFX_ZACHT);
         return;
     }
@@ -11079,7 +11085,7 @@ static void gfx_app_venster(const char *naam)
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "ZOEK = SPOTLIGHT - MONITOR = STOPPEN",
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
-            "STUDIO: ZET, ALS, VRAAG, ZOLANG",
+            "STUDIO: ZET, ALS, VRAAG, ZOLANG, DRAAI",
             "AANDEEL/KOST: DIVIDEND EN MAANDKOSTEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
@@ -19629,6 +19635,8 @@ static void eigen_programma_lijst(void)
     }
     print("Maken kan met: maak programma <naam> <regels>\n");
     print("Woord meegeven kan ook: draai <naam> <woord> ($1)\n");
+    print("Programma's draaien elkaar: zet draai <naam>\n");
+    print("als regel in een ander programma.\n");
 }
 /* Voorbeeld uit Alissa Studio (les 2): maakt het
  * programma 'groet' met zet, $naam en herhaal.
@@ -19656,7 +19664,14 @@ static int gfx_studio_voorbeeld(void)
                   sizeof(bestanden_lijst[plek].inhoud));
     return 1;
 }
+/* Programma's draaien elkaar (les 10 van 10):
+ * een regel 'draai groet' in een programma draait
+ * dat andere programma, met woord als $1. Maximaal
+ * 3 programma's tegelijk in elkaar, en een kring
+ * (jezelf opnieuw draaien, ook via een ander
+ * programma) stopt Alissa netjes. */
 static int eigen_diepte = 0;
+static char eigen_draaiende[3][24];
 static void eigen_programma_draai(const char *arg)
 {
     char naam[24];
@@ -19689,9 +19704,21 @@ static void eigen_programma_draai(const char *arg)
         print(" zeg Hallo; vandaag\n");
         return;
     }
-    if (eigen_diepte >= 2) {
-        print("Stop: een eigen programma mag zichzelf\n");
-        print("niet eindeloos opnieuw draaien.\n");
+    for (int i = 0; i < eigen_diepte; i++) {
+        if (str_equal_ci(naam, eigen_draaiende[i])) {
+            print("Stop: programma '");
+            print(naam);
+            print("' draait al, ");
+            print(gebruikersnaam);
+            print(".\nEen kring mag niet, zo blijft niks\n");
+            print("eindeloos draaien.\n");
+            return;
+        }
+    }
+    if (eigen_diepte >= 3) {
+        print("Stop: al 3 programma's in elkaar, ");
+        print(gebruikersnaam);
+        print(".\nMeer tegelijk draaien kan nog niet.\n");
         return;
     }
     char regels[64];
@@ -19711,6 +19738,8 @@ static void eigen_programma_draai(const char *arg)
     } else {
         print("':\n");
     }
+    kopieer_tekst(eigen_draaiende[eigen_diepte], naam,
+                  sizeof(eigen_draaiende[0]));
     eigen_diepte++;
     als_laatste = -1;
     int begin = 0, gedaan = 0;
@@ -21259,6 +21288,7 @@ static void voer_commando_uit(const char *cmd)
         print("  maak programma ochtend zeg Hallo; vandaag\n");
         print("  draai ochtend - eigen programma, eigenprogrammas\n");
         print("  draai groet Alissa - woord meegeven als $1\n");
+        print("  in een programma: draai groet - elkaar draaien\n");
         print("  kalender in grafisch: < > maand, klik een dag\n");
         print("  teken - Teken-app in grafisch bureaublad\n");
         print("  alissa - chat met Alissa in grafisch\n");
