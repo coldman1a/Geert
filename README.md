@@ -50,10 +50,29 @@ make run
 Er opent een QEMU-venster met het Hallo-scherm. Typen kan meteen;
 de toetsenbordindeling is AZERTY (België).
 
+## Eerste opstart: de setup-assistent
+
+Na het Hallo-scherm druk je op Enter. Dan start de
+setup-assistent, zoals bij een nieuwe iMac: hij vraagt stap
+voor stap je naam, je favoriete kleur, of je van muziek en
+grapjes houdt, en een slotcode (leeg = geen slot). Hij
+reageert persoonlijk ("Hallo <naam>, leuk je te ontmoeten!"),
+bevestigt je keuzes en past naam en kleur meteen toe op het
+bureaublad en in de assistent.
+
+Eerlijk over de stem: echte spraak kan nog niet, daar is een
+geluidsdriver voor nodig. De assistent "praat" nu met grote
+duidelijke teksten met een geluidssymbool en vrolijke
+PC-speaker-piepjes bij elke vraag, als eerste stap naar een
+echte stem. Je antwoorden typ je met het toetsenbord.
+
 ## De assistent
 
-Na het Hallo-scherm druk je op Enter. De assistent begroet je:
-"Hallo Geert, waarmee kan ik helpen?" Typ een commando en druk op Enter:
+Na de setup begroet de assistent je:
+"Hallo <naam>, waarmee kan ik helpen?" Typ een commando en druk op Enter:
+
+- `instellingen` — de setup opnieuw doen of wijzigen
+- `over mij` — je gekozen instellingen tonen
 
 - `help` — lijst met commando's
 - `over` — info over Geert

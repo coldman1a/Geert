@@ -7,7 +7,8 @@
  *             kalender, timer, tekening, dobbelsteen, munt,
  *             klok, stopwatch, steen-papier-schaar, compliment,
  *             bureaublad, agenda, koop, boodschappen, gekocht,
- *             slot, wachtwoord, wis, hallo, grap
+ *             slot, wachtwoord, instellingen, over mij,
+ *             wis, hallo, grap
  */
 
 typedef unsigned char  u8;
@@ -23,9 +24,15 @@ static u8 attr_text = 0x0f;  /* wit op zwart */
 static u8 attr_soft = 0x07;  /* lichtgrijs op zwart */
 
 static int cursor_x, cursor_y;
+static void kopieer_tekst(char *doel, const char *bron, int max);
 
 /* Naam van de gebruiker, onthouden tijdens de sessie */
 static char gebruikersnaam[32] = "Geert";
+
+/* Instellingen uit de setup-assistent (eerste opstart) */
+static char kleur_naam[16] = "zwart";
+static int wil_muziek = 1;
+static int wil_grapjes = 1;
 
 static inline u8 inb(u16 port)
 {
@@ -479,6 +486,7 @@ static void kleur(const char *arg)
     for (unsigned i = 0; i < sizeof(kleuren) / sizeof(kleuren[0]); i++) {
         if (str_equal_ci(arg, kleuren[i].naam)) {
             zet_kleur(kleuren[i].code);
+            kopieer_tekst(kleur_naam, kleuren[i].naam, sizeof(kleur_naam));
             print("Zo, het scherm is nu ");
             print(kleuren[i].naam);
             print(". Mooi he, ");
@@ -1659,6 +1667,177 @@ static const char *grappen[] = {
     "Wat zegt een nul tegen een acht? Leuke riem!\n",
 };
 
+
+/* --- Setup-assistent bij eerste opstart, zoals een nieuwe iMac ---
+ * Eerlijk: dit is tekst die doet alsof de assistent praat.
+ * Echte spraak en een microfoon kan nog niet in tekstmodus. */
+
+/* 'Stem'-signaal: vrolijke piepjes bij elke vraag, alsof de
+ * assistent begint te praten. Echte spraak kan nog niet zonder
+ * geluidsdriver; dit is de eerste stap. */
+static void stem_signaal(int stap)
+{
+    int basis = 440 + stap * 60;
+    speaker_noot(basis, 90);
+    speaker_noot(basis * 3 / 2, 130);
+}
+
+static int vraag_ja_nee(const char *vraag)
+{
+    char buf[16];
+    for (;;) {
+        print("\x0e Assistent: ");
+        print(vraag);
+        print(" (ja/nee) ");
+        lees_regel(buf, sizeof(buf));
+        if (str_equal_ci(buf, "ja") || str_equal_ci(buf, "j") || !*buf)
+            return 1;
+        if (str_equal_ci(buf, "nee") || str_equal_ci(buf, "n"))
+            return 0;
+        print("\x0e Assistent: Typ 'ja' of 'nee', alsjeblieft.\n");
+    }
+}
+
+static void setup_assistent(int eerste_keer)
+{
+    char buf[64];
+    clear_screen();
+    teken_menubalk();
+    cursor_x = 0;
+    cursor_y = 2;
+    if (eerste_keer) {
+        print("\x0e Assistent: Hallo! Ik ben je assistent.\n");
+        print("\x0e Assistent: Ik help je Geert instellen, net als\n");
+        print("             bij een nieuwe iMac. Het duurt maar even.\n");
+        print("\x0e Assistent: Mijn echte stem heb ik nog niet, dus\n");
+        print("             ik praat met piepjes en grote tekst.\n\n");
+    } else {
+        print("\x0e Assistent: We doen de instellingen opnieuw.\n\n");
+    }
+
+    /* Stap 1: naam */
+    stem_signaal(1);
+    print("\x0e Assistent: Hoe heet je? ");
+    lees_regel(buf, sizeof(buf));
+    if (*buf)
+        kopieer_tekst(gebruikersnaam, buf, sizeof(gebruikersnaam));
+    print("\x0e Assistent: Hallo ");
+    print(gebruikersnaam);
+    print(", leuk je te ontmoeten!\n\n");
+
+    /* Stap 2: favoriete kleur */
+    stem_signaal(2);
+    static const char *kleuren[] = {
+        "zwart", "blauw", "groen", "cyaan", "rood", "paars", "bruin"
+    };
+    for (;;) {
+        print("\x0e Assistent: Wat is je favoriete kleur?\n");
+        print("             zwart, blauw, groen, cyaan, rood, paars, bruin\n");
+        print("\x0e Assistent: Typ een kleur (leeg = zwart): ");
+        lees_regel(buf, sizeof(buf));
+        if (!*buf) {
+            zet_kleur(0);
+            kopieer_tekst(kleur_naam, "zwart", sizeof(kleur_naam));
+            break;
+        }
+        int gevonden = -1;
+        for (int i = 0; i < 7; i++)
+            if (str_equal_ci(buf, kleuren[i]))
+                gevonden = i;
+        if (gevonden >= 0) {
+            zet_kleur(gevonden);
+            kopieer_tekst(kleur_naam, kleuren[gevonden],
+                          sizeof(kleur_naam));
+            break;
+        }
+        print("\x0e Assistent: Die kleur ken ik niet, probeer opnieuw.\n");
+    }
+    print("\x0e Assistent: Mooi, je scherm is nu ");
+    print(kleur_naam);
+    print(".\n\n");
+
+    /* Stap 3: muziek en grapjes */
+    stem_signaal(3);
+    wil_muziek = vraag_ja_nee("Hou je van muziek?");
+    print(wil_muziek ? "Assistent: Leuk, dan speel ik straks een liedje.\n"
+                     : "Assistent: Oke, geen muziek. Rustig aan.\n");
+    stem_signaal(4);
+    wil_grapjes = vraag_ja_nee("Hou je van grapjes?");
+    print(wil_grapjes ? "Assistent: Top, ik ken er een paar goeie.\n\n"
+                      : "Assistent: Oke, serieus blijven. Begrepen.\n\n");
+
+    /* Stap 4: slotcode (optioneel) */
+    stem_signaal(5);
+    print("\x0e Assistent: Wil je een slotcode om je scherm te\n");
+    print("             vergrendelen? Typ een code, of druk op\n");
+    print("             Enter voor geen slot.\n");
+    print("\x0e Assistent: Slotcode: ");
+    lees_regel_verborgen(buf, sizeof(buf));
+    if (*buf) {
+        kopieer_tekst(slot_code, buf, sizeof(slot_code));
+        heeft_slot = 1;
+        print("\x0e Assistent: Slotcode bewaard. Vergrendelen kan\n");
+        print("             straks met het commando 'slot'.\n\n");
+    } else {
+        heeft_slot = 0;
+        slot_code[0] = '\0';
+        print("\x0e Assistent: Geen slot, dat kan later nog met 'slot'.\n\n");
+    }
+
+    /* Bevestiging */
+    stem_signaal(6);
+    print("\x0e Assistent: Klaar, ");
+    print(gebruikersnaam);
+    print("! Je instellingen:\n");
+    print("  Naam: ");
+    print(gebruikersnaam);
+    print("\n  Kleur: ");
+    print(kleur_naam);
+    print("\n  Muziek: ");
+    print(wil_muziek ? "ja" : "nee");
+    print("\n  Grapjes: ");
+    print(wil_grapjes ? "ja" : "nee");
+    print("\n  Slot: ");
+    print(heeft_slot ? "aan" : "uit");
+    print("\n\n");
+    if (wil_grapjes) {
+        print("\x0e Assistent: En zoals beloofd, een grapje:\n");
+        print(grappen[grap_index]);
+        grap_index = (grap_index + 1) % 4;
+        put_char('\n');
+    }
+    if (wil_muziek) {
+        print("\x0e Assistent: En een kort liedje voor je...\n");
+        speaker_noot(262, 250);
+        speaker_noot(330, 250);
+        speaker_noot(392, 250);
+        speaker_noot(523, 450);
+    }
+    print("\x0e Assistent: Hallo ");
+    print(gebruikersnaam);
+    print(", waarmee kan ik helpen?\n");
+    print("Typ 'help' voor de commando's, 'bureaublad' voor\n");
+    print("je bureaublad of 'instellingen' om dit opnieuw te doen.\n\n");
+}
+
+static void over_mij(void)
+{
+    print("Dit weet ik over jou, ");
+    print(gebruikersnaam);
+    print(":\n");
+    print("  Naam: ");
+    print(gebruikersnaam);
+    print("\n  Favoriete kleur: ");
+    print(kleur_naam);
+    print("\n  Muziek: ");
+    print(wil_muziek ? "ja" : "nee");
+    print("\n  Grapjes: ");
+    print(wil_grapjes ? "ja" : "nee");
+    print("\n  Slot: ");
+    print(heeft_slot ? "aan" : "uit");
+    print("\nWijzigen kan met: instellingen\n");
+}
+
 static void voer_commando_uit(const char *cmd)
 {
     /* Splits commando en argument (alles na de eerste spatie) */
@@ -1687,7 +1866,12 @@ static void voer_commando_uit(const char *cmd)
         print("  reken 5+3, kleur groen, naam, weer, muziek\n");
         print("  spel, steen-papier-schaar, dobbelsteen, munt\n");
         print("  tekening hart, compliment, grap, hallo, over\n");
+        print("  instellingen - setup opnieuw, over mij - jouw keuzes\n");
         print("  wis - scherm leeg, herstart - opnieuw opstarten\n");
+    } else if (str_equal_ci(woord, "instellingen")) {
+        setup_assistent(0);
+    } else if (str_equal_ci(woord, "over") && str_equal_ci(arg, "mij")) {
+        over_mij();
     } else if (str_equal_ci(woord, "over")) {
         print("Ik ben de assistent van Geert, het eigen\n");
         print("besturingssysteem van Geert. Vanaf nul gebouwd:\n");
@@ -1787,13 +1971,8 @@ void kernel_main(void)
 
     while (keyboard_read() != '\n') { }
 
-    /* Assistent, onder de menubalk */
-    clear_screen();
-    teken_menubalk();
-    cursor_x = 0;
-    cursor_y = 2;
-    print("Hallo Geert, waarmee kan ik helpen?\n");
-    print("Typ 'help' voor de commando's.\n\n");
+    /* Eerste opstart: setup-assistent vraagt naam en instellingen */
+    setup_assistent(1);
 
     char regel[64];
     for (;;) {
