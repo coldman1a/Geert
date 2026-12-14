@@ -204,13 +204,15 @@ Na de setup begroet Alissa je:
   controleren en daarna alles versleuteld versturen,
   met hashes als bewaking tegen veranderingen onderweg.
   Eerlijk: echte https naar coldmania.be kan nog niet;
-  daarvoor moet het certificaat nog echt gecontroleerd
-  worden en de handshake over TCP verstuurd in plaats
-  van nagespeeld. Echte versleuteling met ChaCha20 kan
-  hij sinds les 7 wel, bewaking tegen knoeien met
-  Poly1305 sinds les 8 en de echte sleutelafspraak
-  X25519 plus een nagespeelde TLS-handshake sinds
-  les 9 (`handshake`).
+  daarvoor moet het X.509-certificaat van de site nog
+  gelezen worden en de handshake over TCP verstuurd in
+  plaats van nagespeeld. Echte versleuteling met
+  ChaCha20 kan hij sinds les 7 wel, bewaking tegen
+  knoeien met Poly1305 sinds les 8, de echte
+  sleutelafspraak X25519 plus een nagespeelde
+  TLS-handshake sinds les 9 (`handshake`) en echte
+  handtekeningen met Ed25519 sinds les 10
+  (`handtekening`).
 - `toevalsgetal` (of `willekeurig`) — internet les 6:
   verse toevalsbytes, getoond als hex en als getal.
   Heeft de processor RDRAND, dan komt het toeval uit de
@@ -260,9 +262,12 @@ Na de setup begroet Alissa je:
 - `certificaat` — uitleg wat een certificaat is (een
   digitaal paspoort van een site, ondertekend door een
   vertrouwde uitgever) en hoe de browser dat
-  controleert. Eerlijk: echt controleren kan nog niet;
-  daarvoor zijn handtekeningen (RSA/ECDSA) en X.509 nog
-  lessen. De TLS-handshake naspelen kan sinds les 9.
+  controleert. Eerlijk: site-certificaten controleren
+  kan nog niet; handtekeningen tekenen en controleren
+  kan sinds les 10 wel met Ed25519 (`handtekening`),
+  maar echte certificaten gebruiken meestal ECDSA of
+  RSA en staan in X.509-formaat. Dat lezen is nog een
+  les. De TLS-handshake naspelen kan sinds les 9.
 - `handshake` (of `x25519`) — internet les 9: echte
   sleutelafspraak met X25519 (Curve25519, modulo
   2^255-19, zelftest tegen de testvector uit RFC 7748:
@@ -276,9 +281,32 @@ Na de setup begroet Alissa je:
   zelf blijven dezelfde. De sessiesleutel van de
   handshake staat daarna klaar voor `geheim` en
   `bewaak`. Eerlijk: nog geen echte verbinding met
-  coldmania.be; de handtekening op het certificaat
-  wordt nog niet gecontroleerd en de berichten gaan
-  nog niet echt over TCP.
+  coldmania.be; het oefencertificaat wordt nog niet
+  echt gecontroleerd (handtekeningen controleren kan
+  sinds les 10 wel, X.509 lezen nog niet) en de
+  berichten gaan nog niet echt over TCP.
+- `handtekening` (of `ed25519`) — internet les 10:
+  echte digitale handtekeningen met Ed25519
+  (RFC 8032, met SHA-512). Alissa maakt een vers
+  sleutelpaar, tekent een bericht met haar geheime
+  sleutel (`handtekening hallo geert` tekent je eigen
+  tekst, zonder tekst een standaardbericht) en
+  controleert het daarna met alleen haar openbare
+  sleutel: dat klopt. Daarna verandert ze stiekem een
+  letter en controleert opnieuw: geweigerd, knoeien
+  valt meteen op. Zo controleert een browser ook een
+  certificaat: de vertrouwde uitgever tekent de naam
+  en de openbare sleutel van de site, en de browser
+  controleert die handtekening met de sleutel van de
+  uitgever die hij al kent. De zelftest controleert
+  Ed25519 tegen test 1 uit RFC 8032 (leeg bericht,
+  openbare sleutel `d75a9801...f707511a`, handtekening
+  `e5564300...438e7a100b`) en dat een omgedraaid bit
+  in de handtekening geweigerd wordt. Eerlijk: het
+  algoritme is echt, maar site-certificaten gebruiken
+  meestal ECDSA of RSA in X.509-formaat; dat lezen en
+  de handshake echt over TCP versturen zijn de
+  volgende lessen.
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten
@@ -327,6 +355,7 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Internet les 8: bewaking met Poly1305 +
   certificaten-uitleg
 - [x] Internet les 9: X25519 + TLS-handshake naspelen
+- [x] Internet les 10: handtekeningen met Ed25519
 - [ ] https (TLS), zodat coldmania.be echt open kan
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm

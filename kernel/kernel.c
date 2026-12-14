@@ -16,6 +16,7 @@
  *             toevalsgetal, willekeurig, sleutel,
  *             geheim, ongeheim, bewaak, controleer,
  *             knoei, certificaat, handshake, x25519,
+ *             handtekening, ed25519,
  *             kernel, coldcore,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
@@ -3256,8 +3257,8 @@ static void browser(const char *arg)
         print(gebruikersnaam);
         print(": https kan ik nog niet.\n");
         print("Daarvoor moet Geert eerst versleuteling (TLS)\n");
-        print("leren (les 5: typ 'https', 'hash abc' of\n");
-        print("'versleutel hallo', 'sleutel', 'geheim hallo').\n");
+        print("leren (typ 'https', 'handshake' of\n");
+        print("'handtekening' om te zien hoever hij is).\n");
         print("Een http-site lukt wel:\n");
         print("browser example.com\n");
         return;
@@ -3651,7 +3652,7 @@ static void hash(const char *arg)
  * wat Geert nog moet leren voor coldmania.be echt open kan. */
 static void https_uitleg(void)
 {
-    print("Internet les 5 tot 9: wat doet https (TLS)?\n");
+    print("Internet les 5 tot 10: wat doet https (TLS)?\n");
     print("Bij http kan iedereen onderweg meelezen en zelfs\n");
     print("de pagina veranderen. Bij https spreken browser\n");
     print("en site eerst geheime sleutels af (de handshake),\n");
@@ -3671,11 +3672,14 @@ static void https_uitleg(void)
     print("(typ 'bewaak hallo geert' en 'controleer'),\n");
     print("en sinds les 9 kan hij ook de echte\n");
     print("sleutelafspraak X25519 en een hele TLS-\n");
-    print("handshake naspelen (typ 'handshake').\n");
+    print("handshake naspelen (typ 'handshake'), en\n");
+    print("sinds les 10 handtekeningen tekenen en\n");
+    print("controleren met Ed25519 (typ\n");
+    print("'handtekening').\n");
     print("Echte https naar coldmania.be vraagt nog:\n");
-    print("het certificaat echt controleren (typ\n");
-    print("'certificaat') en de handshake over TCP\n");
-    print("versturen in plaats van naspelen.\n");
+    print("het X.509-certificaat van de site lezen\n");
+    print("(typ 'certificaat') en de handshake over\n");
+    print("TCP versturen in plaats van naspelen.\n");
 }
 
 /* --- Internet, les 6: toevalsgetallen en sleutels afspreken ---
@@ -4450,10 +4454,13 @@ static void certificaat_uitleg(void)
     print("(zoals Let's Encrypt). De browser controleert\n");
     print("de handtekening, de naam en de vervaldatum.\n");
     print("Klopt iets niet, dan waarschuwt hij je.\n");
-    print("Eerlijk: Geert kan certificaten nog niet\n");
-    print("controleren. Daarvoor moet hij eerst leren:\n");
-    print("handtekeningen (RSA of ECDSA) en het X.509-\n");
-    print("formaat lezen. De TLS-handshake naspelen\n");
+    print("Eerlijk: Geert kan site-certificaten nog\n");
+    print("niet controleren. Handtekeningen tekenen en\n");
+    print("controleren kan hij sinds les 10 wel met\n");
+    print("Ed25519: typ 'handtekening'. Maar echte\n");
+    print("certificaten gebruiken meestal ECDSA of RSA\n");
+    print("en staan in X.509-formaat; dat lezen moet\n");
+    print("hij nog leren. De TLS-handshake naspelen\n");
     print("kan hij sinds les 9 wel: typ 'handshake',\n");
     print("dan toont Alissa als site haar oefen-\n");
     print("certificaat. Bewaking tegen knoeien kan\n");
@@ -4900,10 +4907,11 @@ static void handshake(void)
     print("    Uitgever:   Alissa Oefen-CA\n");
     print("    Vingerafdruk sleutel: ");
     print_hex_kort(vingerafdruk, 8);
-    print("\n  Eerlijk: de handtekening op dit paspoort\n");
-    print("  kan ik nog niet controleren (typ\n");
-    print("  'certificaat'). In het echt doet de\n");
-    print("  browser dat wel, anders is het niet veilig.\n");
+    print("\n  Eerlijk: dit paspoort is een oefening.\n");
+    print("  Handtekeningen controleren kan ik sinds\n");
+    print("  les 10 wel (typ 'handtekening'), maar het\n");
+    print("  X.509-formaat van echte certificaten nog\n");
+    print("  niet (typ 'certificaat').\n");
 
     /* Stap 3: sleutel afspreken met X25519 */
     x25519(client_geheim, site_openbaar, geheim_client);
@@ -4989,8 +4997,600 @@ static void handshake(void)
     print("nu klaar voor 'geheim' en 'bewaak'.\n");
     print("Eerlijk: dit was nog een oefening in Geert\n");
     print("zelf. Echt verbinden met coldmania.be vraagt\n");
-    print("nog: het certificaat echt controleren en de\n");
+    print("nog: het X.509-certificaat lezen en de\n");
     print("handshake over TCP (les 4) versturen.\n");
+}
+
+/* --- Internet, les 10: handtekeningen controleren ---
+ * Ed25519 (RFC 8032) is een echte digitale handtekening:
+ * Alissa tekent met haar geheime sleutel, en iedereen kan
+ * met alleen haar openbare sleutel controleren dat het
+ * bericht echt van haar komt en niet veranderd is.
+ * Zo controleert een browser ook het certificaat van een
+ * site: de vertrouwde uitgever tekent de naam en de
+ * openbare sleutel van de site, en de browser controleert
+ * die handtekening met de sleutel van de uitgever die hij
+ * al kent.
+ * Eerlijk: Ed25519 zelf is echt en wordt hieronder tegen
+ * de testvector uit RFC 8032 gecontroleerd. Maar echte
+ * site-certificaten gebruiken meestal ECDSA of RSA in
+ * X.509-formaat; dat lezen kan Geert nog niet, en de
+ * handshake gaat ook nog niet echt over TCP.
+ * Ed25519 heeft SHA-512 nodig, dus die leren we eerst. */
+
+static u64 rotr64(u64 x, int n)
+{
+    return (x >> n) | (x << (64 - n));
+}
+
+static const u64 sha512_k[80] = {
+    0x428a2f98d728ae22ULL, 0x7137449123ef65cdULL,
+    0xb5c0fbcfec4d3b2fULL, 0xe9b5dba58189dbbcULL,
+    0x3956c25bf348b538ULL, 0x59f111f1b605d019ULL,
+    0x923f82a4af194f9bULL, 0xab1c5ed5da6d8118ULL,
+    0xd807aa98a3030242ULL, 0x12835b0145706fbeULL,
+    0x243185be4ee4b28cULL, 0x550c7dc3d5ffb4e2ULL,
+    0x72be5d74f27b896fULL, 0x80deb1fe3b1696b1ULL,
+    0x9bdc06a725c71235ULL, 0xc19bf174cf692694ULL,
+    0xe49b69c19ef14ad2ULL, 0xefbe4786384f25e3ULL,
+    0x0fc19dc68b8cd5b5ULL, 0x240ca1cc77ac9c65ULL,
+    0x2de92c6f592b0275ULL, 0x4a7484aa6ea6e483ULL,
+    0x5cb0a9dcbd41fbd4ULL, 0x76f988da831153b5ULL,
+    0x983e5152ee66dfabULL, 0xa831c66d2db43210ULL,
+    0xb00327c898fb213fULL, 0xbf597fc7beef0ee4ULL,
+    0xc6e00bf33da88fc2ULL, 0xd5a79147930aa725ULL,
+    0x06ca6351e003826fULL, 0x142929670a0e6e70ULL,
+    0x27b70a8546d22ffcULL, 0x2e1b21385c26c926ULL,
+    0x4d2c6dfc5ac42aedULL, 0x53380d139d95b3dfULL,
+    0x650a73548baf63deULL, 0x766a0abb3c77b2a8ULL,
+    0x81c2c92e47edaee6ULL, 0x92722c851482353bULL,
+    0xa2bfe8a14cf10364ULL, 0xa81a664bbc423001ULL,
+    0xc24b8b70d0f89791ULL, 0xc76c51a30654be30ULL,
+    0xd192e819d6ef5218ULL, 0xd69906245565a910ULL,
+    0xf40e35855771202aULL, 0x106aa07032bbd1b8ULL,
+    0x19a4c116b8d2d0c8ULL, 0x1e376c085141ab53ULL,
+    0x2748774cdf8eeb99ULL, 0x34b0bcb5e19b48a8ULL,
+    0x391c0cb3c5c95a63ULL, 0x4ed8aa4ae3418acbULL,
+    0x5b9cca4f7763e373ULL, 0x682e6ff3d6b2b8a3ULL,
+    0x748f82ee5defb2fcULL, 0x78a5636f43172f60ULL,
+    0x84c87814a1f0ab72ULL, 0x8cc702081a6439ecULL,
+    0x90befffa23631e28ULL, 0xa4506cebde82bde9ULL,
+    0xbef9a3f7b2c67915ULL, 0xc67178f2e372532bULL,
+    0xca273eceea26619cULL, 0xd186b8c721c0c207ULL,
+    0xeada7dd6cde0eb1eULL, 0xf57d4f7fee6ed178ULL,
+    0x06f067aa72176fbaULL, 0x0a637dc5a2c898a6ULL,
+    0x113f9804bef90daeULL, 0x1b710b35131c471bULL,
+    0x28db77f523047d84ULL, 0x32caab7b40c72493ULL,
+    0x3c9ebe0a15c9bebcULL, 0x431d67c49c100d4cULL,
+    0x4cc5d4becb3e42b6ULL, 0x597f299cfc657e2aULL,
+    0x5fcb6fab3ad6faecULL, 0x6c44198c4a475817ULL
+};
+
+static void sha512_blok(u64 staat[8], const u8 blok[128])
+{
+    u64 w[80];
+    for (int i = 0; i < 16; i++) {
+        w[i] = 0;
+        for (int j = 0; j < 8; j++)
+            w[i] = (w[i] << 8) | blok[i * 8 + j];
+    }
+    for (int i = 16; i < 80; i++) {
+        u64 s0 = rotr64(w[i - 15], 1) ^ rotr64(w[i - 15], 8) ^
+                 (w[i - 15] >> 7);
+        u64 s1 = rotr64(w[i - 2], 19) ^ rotr64(w[i - 2], 61) ^
+                 (w[i - 2] >> 6);
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    u64 a = staat[0], b = staat[1], c = staat[2], d = staat[3];
+    u64 e = staat[4], f = staat[5], g = staat[6], h = staat[7];
+    for (int i = 0; i < 80; i++) {
+        u64 s1 = rotr64(e, 14) ^ rotr64(e, 18) ^ rotr64(e, 41);
+        u64 kies = (e & f) ^ (~e & g);
+        u64 t1 = h + s1 + kies + sha512_k[i] + w[i];
+        u64 s0 = rotr64(a, 28) ^ rotr64(a, 34) ^ rotr64(a, 39);
+        u64 meerderheid = (a & b) ^ (a & c) ^ (b & c);
+        u64 t2 = s0 + meerderheid;
+        h = g; g = f; f = e; e = d + t1;
+        d = c; c = b; b = a; a = t1 + t2;
+    }
+    staat[0] += a; staat[1] += b; staat[2] += c; staat[3] += d;
+    staat[4] += e; staat[5] += f; staat[6] += g; staat[7] += h;
+}
+
+static void sha512(const u8 *data, int lengte, u8 uit[64])
+{
+    u64 staat[8] = {
+        0x6a09e667f3bcc908ULL, 0xbb67ae8584caa73bULL,
+        0x3c6ef372fe94f82bULL, 0xa54ff53a5f1d36f1ULL,
+        0x510e527fade682d1ULL, 0x9b05688c2b3e6c1fULL,
+        0x1f83d9abfb41bd6bULL, 0x5be0cd19137e2179ULL
+    };
+    int offset = 0;
+    while (offset + 128 <= lengte) {
+        sha512_blok(staat, data + offset);
+        offset += 128;
+    }
+    u8 staart[256];
+    int rest = lengte - offset;
+    for (int i = 0; i < 256; i++)
+        staart[i] = 0;
+    for (int i = 0; i < rest; i++)
+        staart[i] = data[offset + i];
+    staart[rest] = 0x80;
+    int staart_lengte = rest < 112 ? 128 : 256;
+    u64 bits = (u64)lengte * 8;
+    for (int i = 0; i < 8; i++)
+        staart[staart_lengte - 1 - i] = (u8)(bits >> (i * 8));
+    sha512_blok(staat, staart);
+    if (staart_lengte == 256)
+        sha512_blok(staat, staart + 128);
+    for (int i = 0; i < 8; i++)
+        for (int j = 0; j < 8; j++)
+            uit[i * 8 + j] = (u8)(staat[i] >> (56 - j * 8));
+}
+
+/* Rekenen modulo L, de orde van de Ed25519-kromme:
+ * L = 2^252 + 27742317777372353535851937790883648493.
+ * Getallen zijn 32 bytes, kleinste byte eerst. */
+static const u8 ed_l[32] = {
+    0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58,
+    0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde, 0x14,
+    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0x10
+};
+
+static int sc_groter_gelijk_l(const u8 a[32])
+{
+    for (int i = 31; i >= 0; i--)
+        if (a[i] != ed_l[i])
+            return a[i] > ed_l[i];
+    return 1;
+}
+
+static void sc_trek_l_af(u8 a[32])
+{
+    int leen = 0;
+    for (int i = 0; i < 32; i++) {
+        int verschil = (int)a[i] - (int)ed_l[i] - leen;
+        if (verschil < 0) {
+            verschil += 256;
+            leen = 1;
+        } else {
+            leen = 0;
+        }
+        a[i] = (u8)verschil;
+    }
+}
+
+/* Een hash van 64 bytes terugbrengen tot een getal
+ * kleiner dan L, bit per bit (zoals RFC 8032 vraagt). */
+static void sc_reduceer64(const u8 invoer[64], u8 uit[32])
+{
+    for (int i = 0; i < 32; i++)
+        uit[i] = 0;
+    for (int bit = 511; bit >= 0; bit--) {
+        int overdracht = 0;
+        for (int i = 0; i < 32; i++) {
+            int nieuwe = uit[i] >> 7;
+            uit[i] = (u8)((uit[i] << 1) | overdracht);
+            overdracht = nieuwe;
+        }
+        uit[0] |= (u8)((invoer[bit / 8] >> (bit % 8)) & 1);
+        if (sc_groter_gelijk_l(uit))
+            sc_trek_l_af(uit);
+    }
+}
+
+static void sc_vermenigvuldig_mod(const u8 a[32],
+                                  const u8 b[32], u8 uit[32])
+{
+    u32 acc[64];
+    u8 product[64];
+    for (int i = 0; i < 64; i++)
+        acc[i] = 0;
+    for (int i = 0; i < 32; i++)
+        for (int j = 0; j < 32; j++)
+            acc[i + j] += (u32)a[i] * (u32)b[j];
+    for (int i = 0; i < 63; i++) {
+        acc[i + 1] += acc[i] >> 8;
+        product[i] = (u8)acc[i];
+    }
+    product[63] = (u8)acc[63];
+    sc_reduceer64(product, uit);
+}
+
+static void sc_optellen_mod(const u8 a[32], const u8 b[32],
+                            u8 uit[32])
+{
+    int overdracht = 0;
+    for (int i = 0; i < 32; i++) {
+        int som = (int)a[i] + (int)b[i] + overdracht;
+        uit[i] = (u8)som;
+        overdracht = som >> 8;
+    }
+    if (sc_groter_gelijk_l(uit))
+        sc_trek_l_af(uit);
+}
+
+/* Punten op de Ed25519-kromme -x^2 + y^2 = 1 + d*x^2*y^2,
+ * in uitgebreide coordinaten (X, Y, Z, T) met x = X/Z,
+ * y = Y/Z en T = X*Y/Z. Zo hoeft optellen geen dure
+ * omgekeerde te berekenen; die is alleen nodig om een
+ * punt als 32 bytes te schrijven. Het veldwerk modulo
+ * 2^255-19 kennen we al van X25519 (les 9). */
+typedef struct { fe25519 x, y, z, t; } ed_punt;
+
+static int fe_gelijk(const fe25519 *a, const fe25519 *b)
+{
+    fe25519 ka, kb;
+    fe_kopieer(&ka, a);
+    fe_kopieer(&kb, b);
+    fe_normaliseer(&ka);
+    fe_normaliseer(&kb);
+    for (int i = 0; i < 16; i++)
+        if (ka.v[i] != kb.v[i])
+            return 0;
+    return 1;
+}
+
+static int fe_is_nul(const fe25519 *a)
+{
+    fe25519 nul;
+    fe_nul(&nul);
+    return fe_gelijk(a, &nul);
+}
+
+static void fe_macht(fe25519 *uit, const fe25519 *a,
+                     const u8 exponent[32])
+{
+    fe25519 resultaat;
+    fe_een(&resultaat);
+    for (int bit = 255; bit >= 0; bit--) {
+        fe_kwadraat(&resultaat, &resultaat);
+        if ((exponent[bit / 8] >> (bit % 8)) & 1)
+            fe_vermenigvuldigen(&resultaat, &resultaat, a);
+    }
+    fe_kopieer(uit, &resultaat);
+}
+
+/* d = -121665/121666 modulo 2^255-19 */
+static void ed_d(fe25519 *d)
+{
+    static const u8 bytes[32] = {
+        0xa3, 0x78, 0x59, 0x13, 0xca, 0x4d, 0xeb, 0x75,
+        0xab, 0xd8, 0x41, 0x41, 0x4d, 0x0a, 0x70, 0x00,
+        0x98, 0xe8, 0x79, 0x77, 0x79, 0x40, 0xc7, 0x8c,
+        0x73, 0xfe, 0x6f, 0x2b, 0xee, 0x6c, 0x03, 0x52
+    };
+    fe_van_bytes(d, bytes);
+}
+
+static void ed_identiteit(ed_punt *punt)
+{
+    fe_nul(&punt->x);
+    fe_een(&punt->y);
+    fe_een(&punt->z);
+    fe_nul(&punt->t);
+}
+
+/* Twee punten optellen (formules van Hisil e.a.).
+ * Werkt ook als beide punten hetzelfde zijn, dus
+ * verdubbelen is gewoon een punt bij zichzelf tellen. */
+static void ed_optellen(ed_punt *uit, const ed_punt *p,
+                        const ed_punt *q)
+{
+    fe25519 d, a, b, c, dd, e, f, g, h, tmp;
+    ed_d(&d);
+    fe_aftrekken(&tmp, &p->y, &p->x);
+    fe_aftrekken(&a, &q->y, &q->x);
+    fe_vermenigvuldigen(&a, &tmp, &a);
+    fe_optellen(&tmp, &p->y, &p->x);
+    fe_optellen(&b, &q->y, &q->x);
+    fe_vermenigvuldigen(&b, &tmp, &b);
+    fe_vermenigvuldigen(&tmp, &p->t, &q->t);
+    fe_vermenigvuldigen(&tmp, &tmp, &d);
+    fe_optellen(&c, &tmp, &tmp);          /* 2*d*T1*T2 */
+    fe_vermenigvuldigen(&tmp, &p->z, &q->z);
+    fe_optellen(&dd, &tmp, &tmp);         /* 2*Z1*Z2 */
+    fe_aftrekken(&e, &b, &a);
+    fe_aftrekken(&f, &dd, &c);
+    fe_optellen(&g, &dd, &c);
+    fe_optellen(&h, &b, &a);
+    fe_vermenigvuldigen(&uit->x, &e, &f);
+    fe_vermenigvuldigen(&uit->y, &g, &h);
+    fe_vermenigvuldigen(&uit->t, &e, &h);
+    fe_vermenigvuldigen(&uit->z, &f, &g);
+}
+
+/* Een punt als 32 bytes schrijven: de y-coordinaat,
+ * met in het hoogste bit het teken van x. */
+static void ed_naar_bytes(const ed_punt *punt, u8 bytes[32])
+{
+    fe25519 z_inv, x, y;
+    fe_omgekeerde(&z_inv, &punt->z);
+    fe_vermenigvuldigen(&x, &punt->x, &z_inv);
+    fe_vermenigvuldigen(&y, &punt->y, &z_inv);
+    fe_normaliseer(&x);
+    fe_naar_bytes(&y, bytes);
+    if (x.v[0] & 1)
+        bytes[31] |= 0x80;
+}
+
+/* 32 bytes teruglezen als punt. Geeft 0 als de bytes
+ * geen punt op de kromme zijn. */
+static int ed_van_bytes(ed_punt *punt, const u8 bytes[32])
+{
+    /* x^2 = (y^2 - 1) / (d*y^2 + 1); de wortel trekken
+     * we met de macht (p+3)/8, en als dat het tegengestelde
+     * geeft, vermenigvuldigen we met sqrt(-1). */
+    static const u8 macht[32] = {
+        0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x0f
+    };
+    static const u8 sqrt_min1[32] = {
+        0xb0, 0xa0, 0x0e, 0x4a, 0x27, 0x1b, 0xee, 0xc4,
+        0x78, 0xe4, 0x2f, 0xad, 0x06, 0x18, 0x43, 0x2f,
+        0xa7, 0xd7, 0xfb, 0x3d, 0x99, 0x00, 0x4d, 0x2b,
+        0x0b, 0xdf, 0xc1, 0x4f, 0x80, 0x24, 0x83, 0x2b
+    };
+    int teken = (bytes[31] >> 7) & 1;
+    fe25519 y, d, yy, u, v, v_inv, verhouding, x, x2, tmp;
+    fe_van_bytes(&y, bytes);
+    ed_d(&d);
+    fe_kwadraat(&yy, &y);
+    fe_een(&tmp);
+    fe_aftrekken(&u, &yy, &tmp);
+    fe_vermenigvuldigen(&v, &d, &yy);
+    fe_optellen(&v, &v, &tmp);
+    fe_omgekeerde(&v_inv, &v);
+    fe_vermenigvuldigen(&verhouding, &u, &v_inv);
+    fe_macht(&x, &verhouding, macht);
+    fe_kwadraat(&x2, &x);
+    if (!fe_gelijk(&x2, &verhouding)) {
+        fe25519 i;
+        fe_van_bytes(&i, sqrt_min1);
+        fe_vermenigvuldigen(&x, &x, &i);
+        fe_kwadraat(&x2, &x);
+        if (!fe_gelijk(&x2, &verhouding))
+            return 0;
+    }
+    if (fe_is_nul(&x) && teken)
+        return 0;
+    fe_normaliseer(&x);
+    if ((int)(x.v[0] & 1) != teken) {
+        fe25519 nul;
+        fe_nul(&nul);
+        fe_aftrekken(&x, &nul, &x);
+    }
+    fe_kopieer(&punt->x, &x);
+    fe_kopieer(&punt->y, &y);
+    fe_een(&punt->z);
+    fe_vermenigvuldigen(&punt->t, &x, &y);
+    return 1;
+}
+
+/* Het basispunt B van Ed25519, als bytes geschreven */
+static void ed_basis(ed_punt *punt)
+{
+    u8 bytes[32];
+    bytes[0] = 0x58;
+    for (int i = 1; i < 32; i++)
+        bytes[i] = 0x66;
+    ed_van_bytes(punt, bytes);
+}
+
+/* Een punt vermenigvuldigen met een getal van 32 bytes:
+ * bit per bit verdubbelen en optellen. */
+static void ed_scalair_mul(ed_punt *uit, const u8 getal[32],
+                           const ed_punt *punt)
+{
+    ed_punt resultaat;
+    ed_identiteit(&resultaat);
+    for (int bit = 255; bit >= 0; bit--) {
+        ed_optellen(&resultaat, &resultaat, &resultaat);
+        if ((getal[bit / 8] >> (bit % 8)) & 1)
+            ed_optellen(&resultaat, &resultaat, punt);
+    }
+    *uit = resultaat;
+}
+
+static int ed_punten_gelijk(const ed_punt *p, const ed_punt *q)
+{
+    fe25519 links, rechts;
+    fe_vermenigvuldigen(&links, &p->x, &q->z);
+    fe_vermenigvuldigen(&rechts, &q->x, &p->z);
+    if (!fe_gelijk(&links, &rechts))
+        return 0;
+    fe_vermenigvuldigen(&links, &p->y, &q->z);
+    fe_vermenigvuldigen(&rechts, &q->y, &p->z);
+    return fe_gelijk(&links, &rechts);
+}
+
+/* Tekenen zoals RFC 8032: uit de geheime sleutel (32
+ * bytes toeval) komen met SHA-512 een geheim getal a en
+ * een voorvoegsel. De openbare sleutel is A = a*B.
+ * r komt uit het voorvoegsel en het bericht, R = r*B,
+ * k is de hash van R, A en het bericht, en
+ * S = r + k*a modulo L. De handtekening is R gevolgd
+ * door S, samen 64 bytes. */
+static void ed25519_teken(const u8 geheim[32],
+                          const u8 *bericht, int lengte,
+                          u8 openbaar[32],
+                          u8 handtekening[64])
+{
+    if (lengte > 96)
+        lengte = 96;
+    u8 hash[64], a[32], invoer[160], r[32], k[32];
+    sha512(geheim, 32, hash);
+    for (int i = 0; i < 32; i++)
+        a[i] = hash[i];
+    a[0] &= 248;
+    a[31] &= 63;
+    a[31] |= 64;
+    ed_punt basis, punt;
+    ed_basis(&basis);
+    ed_scalair_mul(&punt, a, &basis);
+    ed_naar_bytes(&punt, openbaar);
+
+    for (int i = 0; i < 32; i++)
+        invoer[i] = hash[32 + i];
+    for (int i = 0; i < lengte; i++)
+        invoer[32 + i] = bericht[i];
+    sha512(invoer, 32 + lengte, hash);
+    sc_reduceer64(hash, r);
+    ed_scalair_mul(&punt, r, &basis);
+    ed_naar_bytes(&punt, handtekening);
+
+    for (int i = 0; i < 32; i++) {
+        invoer[i] = handtekening[i];
+        invoer[32 + i] = openbaar[i];
+    }
+    for (int i = 0; i < lengte; i++)
+        invoer[64 + i] = bericht[i];
+    sha512(invoer, 64 + lengte, hash);
+    sc_reduceer64(hash, k);
+    u8 product[32], s[32];
+    sc_vermenigvuldig_mod(k, a, product);
+    sc_optellen_mod(r, product, s);
+    for (int i = 0; i < 32; i++)
+        handtekening[32 + i] = s[i];
+}
+
+/* Controleren: klopt [S]B = R + [k]A, met k de hash van
+ * R, de openbare sleutel en het bericht? Alleen wie het
+ * geheime getal a kent, kan een S maken die klopt. */
+static int ed25519_controleer(const u8 openbaar[32],
+                              const u8 *bericht, int lengte,
+                              const u8 handtekening[64])
+{
+    if (lengte > 96)
+        lengte = 96;
+    if (sc_groter_gelijk_l(handtekening + 32))
+        return 0;
+    ed_punt a_punt, r_punt, basis, links, rechts, tmp_punt;
+    if (!ed_van_bytes(&a_punt, openbaar))
+        return 0;
+    if (!ed_van_bytes(&r_punt, handtekening))
+        return 0;
+    u8 invoer[160], hash[64], k[32];
+    for (int i = 0; i < 32; i++) {
+        invoer[i] = handtekening[i];
+        invoer[32 + i] = openbaar[i];
+    }
+    for (int i = 0; i < lengte; i++)
+        invoer[64 + i] = bericht[i];
+    sha512(invoer, 64 + lengte, hash);
+    sc_reduceer64(hash, k);
+    ed_basis(&basis);
+    ed_scalair_mul(&links, handtekening + 32, &basis);
+    ed_scalair_mul(&tmp_punt, k, &a_punt);
+    ed_optellen(&rechts, &r_punt, &tmp_punt);
+    return ed_punten_gelijk(&links, &rechts);
+}
+
+/* Zelftest tegen test 1 uit RFC 8032, paragraaf 7.1:
+ * leeg bericht, bekende sleutel en handtekening. */
+static int ed25519_zelftest(void)
+{
+    static const u8 geheim[32] = {
+        0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60,
+        0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c, 0xc4,
+        0x44, 0x49, 0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19,
+        0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae, 0x7f, 0x60
+    };
+    static const u8 verwacht_openbaar[32] = {
+        0xd7, 0x5a, 0x98, 0x01, 0x82, 0xb1, 0x0a, 0xb7,
+        0xd5, 0x4b, 0xfe, 0xd3, 0xc9, 0x64, 0x07, 0x3a,
+        0x0e, 0xe1, 0x72, 0xf3, 0xda, 0xa6, 0x23, 0x25,
+        0xaf, 0x02, 0x1a, 0x68, 0xf7, 0x07, 0x51, 0x1a
+    };
+    static const u8 verwacht_handtekening[64] = {
+        0xe5, 0x56, 0x43, 0x00, 0xc3, 0x60, 0xac, 0x72,
+        0x90, 0x86, 0xe2, 0xcc, 0x80, 0x6e, 0x82, 0x8a,
+        0x84, 0x87, 0x7f, 0x1e, 0xb8, 0xe5, 0xd9, 0x74,
+        0xd8, 0x73, 0xe0, 0x65, 0x22, 0x49, 0x01, 0x55,
+        0x5f, 0xb8, 0x82, 0x15, 0x90, 0xa3, 0x3b, 0xac,
+        0xc6, 0x1e, 0x39, 0x70, 0x1c, 0xf9, 0xb4, 0x6b,
+        0xd2, 0x5b, 0xf5, 0xf0, 0x59, 0x5b, 0xbe, 0x24,
+        0x65, 0x51, 0x41, 0x43, 0x8e, 0x7a, 0x10, 0x0b
+    };
+    u8 openbaar[32], handtekening[64];
+    ed25519_teken(geheim, (const u8 *)"", 0,
+                  openbaar, handtekening);
+    for (int i = 0; i < 32; i++)
+        if (openbaar[i] != verwacht_openbaar[i])
+            return 0;
+    for (int i = 0; i < 64; i++)
+        if (handtekening[i] != verwacht_handtekening[i])
+            return 0;
+    if (!ed25519_controleer(openbaar, (const u8 *)"", 0,
+                            handtekening))
+        return 0;
+    handtekening[40] ^= 1;   /* knoeien moet geweigerd worden */
+    return !ed25519_controleer(openbaar, (const u8 *)"", 0,
+                               handtekening);
+}
+
+/* Commando 'handtekening <tekst>': Alissa tekent een
+ * bericht met Ed25519 en controleert het daarna, ook
+ * na knoeien. Licht Vlaams van toon, zoals Geert wil. */
+static void handtekening(const char *arg)
+{
+    const char *bericht = arg[0] ? arg :
+        "Hallo Geert, ik ben Alissa!";
+    int lengte = str_len(bericht);
+    u8 geheim[32], openbaar[32], teken[64];
+    toeval_bytes(geheim, 32);
+    ed25519_teken(geheim, (const u8 *)bericht, lengte,
+                  openbaar, teken);
+
+    print("Internet les 10: handtekeningen (Ed25519).\n");
+    print("Dag ");
+    print(gebruikersnaam);
+    print(", plezant dat ge er zijt! Ik teken\n");
+    print("nu een bericht met mijn geheime sleutel.\n");
+    print("Bericht: ");
+    print(bericht);
+    print("\nMijn openbare sleutel: ");
+    print_hex_kort(openbaar, 8);
+    print("\nHandtekening (64 bytes): ");
+    print_hex_kort(teken, 8);
+    print("\nControle met alleen mijn openbare sleutel: ");
+    print(ed25519_controleer(openbaar,
+                             (const u8 *)bericht, lengte,
+                             teken)
+          ? "klopt!\nEcht van Alissa, en niet veranderd.\n"
+          : "klopt NIET. Oei, er ging iets mis.\n");
+
+    char geknoeid[96];
+    for (int i = 0; i < lengte && i < 95; i++)
+        geknoeid[i] = bericht[i];
+    geknoeid[lengte < 95 ? lengte : 95] = '\0';
+    geknoeid[0] = geknoeid[0] == 'X' ? 'Y' : 'X';
+    print("Nu verander ik stiekem een letter en\n");
+    print("controleer ik opnieuw: ");
+    print(ed25519_controleer(openbaar,
+                             (const u8 *)geknoeid,
+                             str_len(geknoeid), teken)
+          ? "klopt?! Dat mag niet kunnen.\n"
+          : "geweigerd!\nZo hoort het: knoeien valt meteen op.\n");
+
+    print("Zo werkt een certificaat ook: de uitgever\n");
+    print("tekent de naam en de openbare sleutel van\n");
+    print("de site. De browser kent de uitgever al en\n");
+    print("controleert de handtekening. Klopt ze niet,\n");
+    print("dan waarschuwt hij je en stopt hij.\n");
+    print(ed25519_zelftest()
+          ? "Zelftest: Ed25519 klopt met de testvector\n"
+            "uit RFC 8032 (d75a9801...f707511a).\n"
+          : "Zelftest: Ed25519 klopt NIET.\n");
+    print("Eerlijk: dit algoritme is echt, maar site-\n");
+    print("certificaten gebruiken meestal ECDSA of RSA\n");
+    print("in X.509-formaat. Dat lezen en de handshake\n");
+    print("echt over TCP versturen zijn de volgende\n");
+    print("lessen, seffens zijn we er.\n");
 }
 
 static void internet(void)
@@ -5593,7 +6193,7 @@ static void voer_commando_uit(const char *cmd)
         print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
         print("  geheim <tekst>, ongeheim - ChaCha20 echt (les 7)\n");
         print("  bewaak <tekst>, controleer, knoei - Poly1305\n");
-        print("  handshake - X25519 + TLS-handshake (les 9)\n");
+        print("  handshake - X25519 (les 9), handtekening - Ed25519 (les 10)\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
@@ -5716,6 +6316,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "handshake") ||
                str_equal_ci(woord, "x25519")) {
         handshake();
+    } else if (str_equal_ci(woord, "handtekening") ||
+               str_equal_ci(woord, "ed25519")) {
+        handtekening(arg);
     } else if (str_equal_ci(woord, "agenda")) {
         agenda(arg);
     } else if (str_equal_ci(woord, "koop")) {
