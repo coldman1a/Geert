@@ -18,7 +18,7 @@
  *             knoei, certificaat, certificaat lees,
  *             handshake, x25519,
  *             handtekening, ed25519, ecdsa, keten, veilig,
- *             kernel, coldcore, logo, grafisch,
+ *             kernel, coldcore, logo, grafisch, muis,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -209,8 +209,11 @@ static char keyboard_read(void)
 {
     static int shift = 0;
     for (;;) {
-        if (inb(0x64) & 1) {
+        u8 status = inb(0x64);
+        if (status & 1) {
             u8 scancode = inb(0x60);
+            if (status & 0x20)
+                continue;               /* muisbyte, geen toets */
             if (scancode == 0x2a || scancode == 0x36) {
                 shift = 1;              /* shift ingedrukt */
                 continue;
@@ -969,9 +972,10 @@ static void munt(void)
 /* Is er een toets ingedrukt? (zonder te wachten) */
 static int toets_ingedrukt(void)
 {
-    if (inb(0x64) & 1) {
+    u8 status = inb(0x64);
+    if (status & 1) {
         u8 scancode = inb(0x60);
-        if (!(scancode & 0x80))   /* alleen indrukken, niet loslaten */
+        if (!(status & 0x20) && !(scancode & 0x80))
             return 1;
     }
     return 0;
@@ -1809,9 +1813,9 @@ struct netwerkkaart {
  * 640x480, 32-bit kleur, rechtstreeks pixels tekenen.
  * Lukt dat niet (andere videokaart), dan tekent Alissa
  * het logo eerlijk in tekstmodus met blokjes.
- * Eerlijk: dit is nog geen grafisch bureaublad met muis
- * en vensters; dat vraagt een eigen tekenbibliotheek,
- * lettertypen en een muisdriver. Dit is de eerste stap:
+ * Eerlijk: dit scherm zelf gebruikt nog geen muis;
+ * in het grafische bureaublad ('grafisch' of 'muis')
+ * werkt de PS/2-muis wel. Dit was de eerste stap:
  * echte pixels op het scherm. */
 static void vbe_schrijf(u16 index, u16 waarde)
 {
@@ -2219,9 +2223,11 @@ static int gfx_logo(void)
  * kaarten/vensters met stoplichtknoppen (klok,
  * kalender, taken, notities, agenda, Coldmania) en
  * een dock onderaan. De kaarten tonen echte gegevens
- * van deze sessie. Druk op een toets om terug te gaan.
- * Eerlijk: muis kan nog niet, dat is de volgende les;
- * klikken op vensters of dock kan dus nog niet. */
+ * van deze sessie. De PS/2-muis beweegt een cursor;
+ * klikken op dock of kaart toont welke app gekozen
+ * is. Druk op een toets om terug te gaan.
+ * Eerlijk: klikken opent de app nog niet, het geeft
+ * alleen een melding onderaan het scherm. */
 #define GFX_DONKER  0x00141828
 #define GFX_KAART   0x00f2f2f5
 #define GFX_BALK    0x00e2e2e8
@@ -2254,6 +2260,266 @@ static void gfx_kaart(int x, int y, int breedte, int hoogte,
     gfx_schijf(x + 32, y + 11, 5, 0x00e0c040);
     gfx_schijf(x + 50, y + 11, 5, 0x0040c060);
     gfx_tekst(x + breedte / 2, y + 4, titel, 2, GFX_TEKST);
+}
+
+
+/* --- Les: muis ---
+ * PS/2-muisdriver via de toetsenbordcontroller
+ * (poorten 0x60/0x64, AUX-kanaal). Coldcore zet de
+ * muis aan, leest pakketjes van 3 bytes (knoppen,
+ * beweging x, beweging y) en tekent een pijlcursor
+ * in het grafische bureaublad. Klikken op het dock
+ * of een kaart herkent Alissa en toont onderaan
+ * welke app gekozen is.
+ * Eerlijk: klikken opent de app nog niet, het geeft
+ * alleen een melding. Terug naar tekst doe je met
+ * een toets, zoals voorheen. */
+static int muis_x = 320, muis_y = 240;
+static int muis_knoppen = 0, muis_aan = 0, muis_getekend = 0;
+#define MUIS_BREED 12
+#define MUIS_HOOG  17
+static u32 muis_achter[MUIS_BREED * MUIS_HOOG];
+static const char *muis_pijl[MUIS_HOOG] = {
+    "X           ",
+    "XX          ",
+    "X.X         ",
+    "X..X        ",
+    "X...X       ",
+    "X....X      ",
+    "X.....X     ",
+    "X......X    ",
+    "X.......X   ",
+    "X........X  ",
+    "X.....XXXXX ",
+    "X..X..X     ",
+    "X.X X..X    ",
+    "XX  X..X    ",
+    "X    X..X   ",
+    "     X..X   ",
+    "      XX    ",
+};
+
+static void muis_cursor_wis(void)
+{
+    if (!muis_getekend)
+        return;
+    for (int rij = 0; rij < MUIS_HOOG; rij++)
+        for (int kol = 0; kol < MUIS_BREED; kol++) {
+            int x = muis_x + kol, y = muis_y + rij;
+            if (x < GFX_BREED && y < GFX_HOOG)
+                gfx_fb[y * GFX_BREED + x] =
+                    muis_achter[rij * MUIS_BREED + kol];
+        }
+    muis_getekend = 0;
+}
+
+static void muis_cursor_teken(void)
+{
+    for (int rij = 0; rij < MUIS_HOOG; rij++)
+        for (int kol = 0; kol < MUIS_BREED; kol++) {
+            int x = muis_x + kol, y = muis_y + rij;
+            muis_achter[rij * MUIS_BREED + kol] =
+                (x < GFX_BREED && y < GFX_HOOG)
+                    ? gfx_fb[y * GFX_BREED + x] : 0;
+        }
+    for (int rij = 0; rij < MUIS_HOOG; rij++)
+        for (int kol = 0; kol < MUIS_BREED; kol++) {
+            char c = muis_pijl[rij][kol];
+            if (c == 'X')
+                gfx_pixel(muis_x + kol, muis_y + rij, 0x00000000);
+            else if (c == '.')
+                gfx_pixel(muis_x + kol, muis_y + rij, 0x00ffffff);
+        }
+    muis_getekend = 1;
+}
+
+static int ps2_wacht_invoer(void)
+{
+    for (int i = 0; i < 100000; i++)
+        if (!(inb(0x64) & 2))
+            return 1;
+    return 0;
+}
+
+static int ps2_wacht_uitvoer(void)
+{
+    for (int i = 0; i < 100000; i++)
+        if (inb(0x64) & 1)
+            return 1;
+    return 0;
+}
+
+/* Commando naar de muis sturen, wachten op ACK (0xfa) */
+static int muis_stuur(u8 commando)
+{
+    if (!ps2_wacht_invoer())
+        return 0;
+    outb(0x64, 0xd4);                       /* naar AUX/muis */
+    if (!ps2_wacht_invoer())
+        return 0;
+    outb(0x60, commando);
+    for (int i = 0; i < 100000; i++) {
+        if (inb(0x64) & 1) {
+            u8 antwoord = inb(0x60);
+            if (antwoord == 0xfa)
+                return 1;
+            if (antwoord == 0xfe)
+                return 0;
+        }
+    }
+    return 0;
+}
+
+static int muis_start(void)
+{
+    while (inb(0x64) & 1)                   /* oude bytes weg */
+        (void)inb(0x60);
+    if (!ps2_wacht_invoer())
+        return 0;
+    outb(0x64, 0xa8);                       /* AUX-poort aan */
+    if (!ps2_wacht_invoer())
+        return 0;
+    outb(0x64, 0x20);                       /* configuratie lezen */
+    if (!ps2_wacht_uitvoer())
+        return 0;
+    u8 config = inb(0x60);
+    config |= 0x02;                         /* muis-IRQ aan */
+    config &= (u8)~0x20;                    /* muisklok aan */
+    if (!ps2_wacht_invoer())
+        return 0;
+    outb(0x64, 0x60);                       /* configuratie schrijven */
+    if (!ps2_wacht_invoer())
+        return 0;
+    outb(0x60, config);
+    if (!muis_stuur(0xf6))                  /* standaardinstelling */
+        return 0;
+    if (!muis_stuur(0xf4))                  /* pakketjes sturen aan */
+        return 0;
+    muis_knoppen = 0;
+    muis_aan = 1;
+    return 1;
+}
+
+static void muis_stop(void)
+{
+    if (muis_aan)
+        (void)muis_stuur(0xf5);             /* pakketjes uit */
+    muis_aan = 0;
+    while (inb(0x64) & 1)                   /* restbytes weg */
+        (void)inb(0x60);
+}
+
+/* Welke app/kaart ligt er op (x, y)? 0 = niks */
+static const char *gfx_klik_naam(int x, int y)
+{
+    static const char *apps[] = {
+        "KALENDER", "BROWSER", "NOTITIES", "TAKEN",
+        "MUZIEK", "SPEL", "COLDMANIA", "HELP"
+    };
+    if (y >= 368 && y < 436 && x >= 96 && x < 544)
+        return apps[(x - 96) / 56];         /* dock */
+    if (y < 26)
+        return "MENUBALK";
+    if (x >= 24 && x < 304) {
+        if (y >= 78 && y < 190)  return "KLOK";
+        if (y >= 198 && y < 274) return "TAKEN";
+        if (y >= 282 && y < 358) return "NOTITIES";
+    }
+    if (x >= 336 && x < 616) {
+        if (y >= 78 && y < 190)  return "KALENDER";
+        if (y >= 198 && y < 274) return "AGENDA";
+        if (y >= 282 && y < 358) return "COLDMANIA";
+    }
+    return 0;
+}
+
+static void gfx_melding(const char *tekst)
+{
+    gfx_vlak(60, 440, 520, 32, 0x00f2f2f5);
+    gfx_vlak(60, 440, 520, 1, GFX_RAND);
+    gfx_vlak(60, 471, 520, 1, GFX_RAND);
+    gfx_vlak(60, 440, 1, 32, GFX_RAND);
+    gfx_vlak(579, 440, 1, 32, GFX_RAND);
+    gfx_tekst(320, 452, tekst, 1, GFX_TEKST);
+}
+
+/* Wacht in het grafische bureaublad: muis bewegen en
+ * klikken, of een toets om terug te gaan. */
+static void gfx_muis_lus(void)
+{
+    muis_x = 320;
+    muis_y = 240;
+    int heeft_muis = muis_start();
+    gfx_tekst(320, 448,
+              heeft_muis
+                  ? "BEWEEG DE MUIS EN KLIK OP DOCK OF KAART"
+                  : "GEEN MUIS GEVONDEN",
+              1, 0x0090a8c8);
+    gfx_tekst(320, 460, "DRUK OP EEN TOETS OM TERUG TE GAAN",
+              1, 0x0090a8c8);
+    if (heeft_muis)
+        muis_cursor_teken();
+
+    u8 pakket[3];
+    int idx = 0;
+    for (;;) {
+        u8 status = inb(0x64);
+        if (!(status & 1))
+            continue;
+        u8 data = inb(0x60);
+        if (!(status & 0x20)) {             /* toetsenbord */
+            if (!(data & 0x80))             /* indrukken = terug */
+                break;
+            continue;
+        }
+        if (idx == 0 && !(data & 0x08))
+            continue;                       /* pakket opnieuw syncen */
+        pakket[idx++] = data;
+        if (idx < 3)
+            continue;
+        idx = 0;
+        int dx = pakket[1];
+        if (pakket[0] & 0x10)
+            dx -= 256;
+        int dy = pakket[2];
+        if (pakket[0] & 0x20)
+            dy -= 256;
+        int nieuw_x = muis_x + dx;
+        int nieuw_y = muis_y - dy;          /* muis-y is omgekeerd */
+        if (nieuw_x < 0) nieuw_x = 0;
+        if (nieuw_x > GFX_BREED - 1) nieuw_x = GFX_BREED - 1;
+        if (nieuw_y < 0) nieuw_y = 0;
+        if (nieuw_y > GFX_HOOG - 1) nieuw_y = GFX_HOOG - 1;
+        int knoppen = pakket[0] & 0x07;
+        int klik = (knoppen & 1) && !(muis_knoppen & 1);
+        if (nieuw_x != muis_x || nieuw_y != muis_y) {
+            muis_cursor_wis();
+            muis_x = nieuw_x;
+            muis_y = nieuw_y;
+            muis_cursor_teken();
+        }
+        if (klik) {
+            const char *naam = gfx_klik_naam(muis_x, muis_y);
+            char regel[64];
+            int n;
+            if (naam) {
+                n = voeg_toe(regel, 0, "GEKOZEN: ");
+                n = voeg_toe(regel, n, naam);
+                n = voeg_toe(regel, n,
+                             " - OPENT NOG NIET, ALLEEN MELDING");
+            } else {
+                n = voeg_toe(regel, 0,
+                             "GEKLIKT OP BUREAUBLAD - NIKS GEKOZEN");
+            }
+            (void)n;
+            muis_cursor_wis();
+            gfx_melding(regel);
+            muis_cursor_teken();
+        }
+        muis_knoppen = knoppen;
+    }
+    muis_cursor_wis();
+    muis_stop();
 }
 
 static int gfx_bureaublad(void)
@@ -2484,10 +2750,7 @@ static int gfx_bureaublad(void)
         }
     }
 
-    gfx_tekst(320, 448, "DRUK OP EEN TOETS OM TERUG TE GAAN",
-              1, 0x0090a8c8);
-
-    wacht_op_toets();
+    gfx_muis_lus();
     vbe_schrijf(4, 0x00);                   /* grafisch uit */
     vga_herstel();                          /* tekstmodus terug */
     return 1;
@@ -2504,9 +2767,9 @@ static void grafisch(void)
         print(gebruikersnaam);
         print(":\n640x480, menubalk, vensters met\n");
         print("stoplichtknoppen en dock, zoals een iMac.\n");
-        print("Eerlijk: muis kan nog niet, dat is de\n");
-        print("volgende les. Klikken kan dus nog niet;\n");
-        print("terug gaan doe je met een toets.\n");
+        print("De muis werkt: klikken op dock of kaart\n");
+        print("toont welke app gekozen is. Eerlijk: de\n");
+        print("app opent nog niet, alleen een melding.\n");
         return;
     }
     print("Grafisch lukt hier niet (geen framebuffer),\n");
@@ -2558,8 +2821,8 @@ static void logo(void)
         print(": 640x480 grafisch, hexagram met klavertje.\n");
         print("Typ 'grafisch' voor het grafische\n");
         print("bureaublad met vensters en dock.\n");
-        print("Eerlijk: muis kan nog niet, dat is de\n");
-        print("volgende les.\n");
+        print("Daar werkt ook de muis: klikken toont\n");
+        print("welke app gekozen is.\n");
         return;
     }
     /* Terugval: logo in tekstmodus */
@@ -9853,31 +10116,22 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  bureaublad, grafisch, logo - iMac-look + grafisch\n");
+        print("  grafisch/muis, bureaublad, logo - iMac-look + muis\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
-        print("  internet - netwerkkaart + DHCP, dns <naam> - IP opzoeken\n");
-        print("  browser <adres> - http-site openen\n");
-        print("  veilig <adres> - TLS + certificaatcontrole (les 15)\n");
-        print("  versleutel <tekst>, ontsleutel, hash <tekst>\n");
-        print("  https, certificaat [lees], ecdsa, keten - les 15\n");
-        print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
-        print("  geheim <tekst>, ongeheim - ChaCha20 echt (les 7)\n");
-        print("  bewaak <tekst>, controleer, knoei - Poly1305\n");
-        print("  handshake - X25519 (les 9), handtekening - Ed25519 (les 10)\n");
-        print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
-        print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
-        print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
-        print("  slot <code> - vergrendelen, slot wis = slot weg\n");
-        print("  map <naam>, mappen, ga <map>, ga terug, waar\n");
-        print("  bestand <naam> <tekst>, bestanden, lees <naam>\n");
-        print("  wis bestand <naam> - bestand verwijderen\n");
+        print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
+        print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
+        print("  versleutel, ontsleutel, hash, https, certificaat\n");
+        print("  ecdsa, keten, toevalsgetal, sleutel, geheim, ongeheim\n");
+        print("  bewaak, controleer, knoei, handshake, handtekening\n");
+        print("  agenda <tekst>, koop <ding>, boodschappen, gekocht 1\n");
+        print("  slot <code>, map <naam>, mappen, ga <map>, waar\n");
+        print("  bestand <naam> <tekst>, bestanden, lees, wis bestand\n");
         print("  tijd, datum, klok, kalender, stopwatch, timer 10\n");
         print("  notitie <tekst>, taak <tekst>, taken, klaar 1\n");
         print("  reken 5+3, kleur groen, naam, weer, muziek\n");
-        print("  spel, steen-papier-schaar, dobbelsteen, munt\n");
-        print("  tekening hart, compliment, grap, hallo, over\n");
+        print("  spel, steen-papier-schaar, dobbelsteen, munt, grap\n");
+        print("  tekening hart, compliment, hallo, over, kernel\n");
         print("  instellingen - setup opnieuw, over mij - jouw keuzes\n");
-        print("  kernel - over Coldcore, het hart van Geert\n");
         print("  wis - scherm leeg, herstart - opnieuw opstarten\n");
     } else if (str_equal_ci(woord, "instellingen")) {
         setup_assistent(0);
@@ -9888,7 +10142,7 @@ static void voer_commando_uit(const char *cmd)
         print("Coldcore is de kernel van Geert: het hart van\n");
         print("het besturingssysteem. Coldcore praat met de\n");
         print("computer zelf: scherm, toetsenbord, klok,\n");
-        print("netwerkkaart en geheugen. Het bureaublad en\n");
+        print("netwerkkaart, muis en geheugen. Het bureaublad en\n");
         print("ik, Alissa, draaien bovenop Coldcore.\n");
     } else if (str_equal_ci(woord, "over")) {
         print("Ik ben Alissa, de assistent van Geert,\n");
@@ -9941,7 +10195,8 @@ static void voer_commando_uit(const char *cmd)
         compliment();
     } else if (str_equal_ci(woord, "bureaublad")) {
         bureaublad();
-    } else if (str_equal_ci(woord, "grafisch")) {
+    } else if (str_equal_ci(woord, "grafisch") ||
+               str_equal_ci(woord, "muis")) {
         grafisch();
     } else if (str_equal_ci(woord, "logo")) {
         logo();

@@ -144,8 +144,9 @@ Na de setup begroet Alissa je:
   Lukt grafisch niet (andere videokaart), dan tekent
   Alissa het logo in tekstmodus met blokjes. Kleine
   logo's staan ook naast "Hallo" op het opstartscherm.
-  Eerlijk: muis kan nog niet, dat is de volgende les.
-- `grafisch` — grafisch bureaublad in echte pixels,
+  De muis werkt in het grafische bureaublad
+  (`grafisch` of `muis`), hier nog niet.
+- `grafisch` (of `muis`) — grafisch bureaublad in echte pixels,
   640x480 zoals het iMac-voorbeeld: menubalk bovenaan
   (Geert, Archief, Bewerk, Weergave, Help, datum en
   klok), groot "Hallo" met je naam, kaarten/vensters
@@ -154,9 +155,13 @@ Na de setup begroet Alissa je:
   notities en Coldmania met echte gegevens van deze
   sessie, en een dock onderaan met Kalender, Browser,
   Notities, Taken, Muziek, Spel, Coldmania en Help.
-  Druk op een toets om terug te gaan naar tekstmodus.
-  Eerlijk: muis kan nog niet, dat is de volgende les;
-  klikken op vensters of dock kan dus nog niet. Lukt
+  De PS/2-muis werkt: Coldcore beweegt een pijlcursor
+  over het bureaublad en klikken op het dock of een
+  kaart toont onderaan welke app gekozen is, bijv.
+  "GEKOZEN: COLDMANIA - OPENT NOG NIET, ALLEEN
+  MELDING". Druk op een toets om terug te gaan naar
+  tekstmodus. Eerlijk: klikken opent de app nog niet,
+  het geeft alleen een melding. Lukt
   grafisch niet (andere videokaart), dan zegt Alissa
   dat eerlijk en verwijst ze naar `bureaublad`.
 - `coldmania` — Coldmania-app: Geerts site als app in het
@@ -520,7 +525,10 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   echte pixels (`logo`, 640x480 framebuffer)
 - [x] Grafisch bureaublad eerste stap: vensters en dock
   in echte pixels (`grafisch`, 640x480)
-- [ ] Muisdriver, zodat je kan klikken
+- [x] Muisdriver: PS/2-cursor in het grafische
+  bureaublad, klikken op dock/kaart toont de gekozen
+  app (`grafisch` of `muis`; opent nog niet, alleen
+  een melding)
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
