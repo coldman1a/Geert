@@ -15,7 +15,8 @@
  *             browser, open, versleutel, ontsleutel, hash, https,
  *             toevalsgetal, willekeurig, sleutel,
  *             geheim, ongeheim, bewaak, controleer,
- *             knoei, certificaat, kernel, coldcore,
+ *             knoei, certificaat, handshake, x25519,
+ *             kernel, coldcore,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -3650,7 +3651,7 @@ static void hash(const char *arg)
  * wat Geert nog moet leren voor coldmania.be echt open kan. */
 static void https_uitleg(void)
 {
-    print("Internet les 5 tot 8: wat doet https (TLS)?\n");
+    print("Internet les 5 tot 9: wat doet https (TLS)?\n");
     print("Bij http kan iedereen onderweg meelezen en zelfs\n");
     print("de pagina veranderen. Bij https spreken browser\n");
     print("en site eerst geheime sleutels af (de handshake),\n");
@@ -3667,11 +3668,14 @@ static void https_uitleg(void)
     print("echt versleutelen met ChaCha20 kan hij ook\n");
     print("(typ 'geheim hallo geert' en 'ongeheim'), en\n");
     print("bewaken tegen knoeien met Poly1305 ook\n");
-    print("(typ 'bewaak hallo geert' en 'controleer').\n");
-    print("Echte https naar coldmania.be vraagt nog lessen:\n");
-    print("certificaten controleren (typ 'certificaat'),\n");
-    print("de TLS-handshake zelf en echte sleutels\n");
-    print("(X25519) in plaats van de kleine oefening.\n");
+    print("(typ 'bewaak hallo geert' en 'controleer'),\n");
+    print("en sinds les 9 kan hij ook de echte\n");
+    print("sleutelafspraak X25519 en een hele TLS-\n");
+    print("handshake naspelen (typ 'handshake').\n");
+    print("Echte https naar coldmania.be vraagt nog:\n");
+    print("het certificaat echt controleren (typ\n");
+    print("'certificaat') en de handshake over TCP\n");
+    print("versturen in plaats van naspelen.\n");
 }
 
 /* --- Internet, les 6: toevalsgetallen en sleutels afspreken ---
@@ -4083,9 +4087,10 @@ static void geheim(const char *arg)
             "testvector. Dit is dezelfde versleuteling\n"
             "als in https (TLS), geen speelgoed meer.\n"
           : "Zelftest: ChaCha20 klopt NIET.\n");
-    print("Eerlijk: de sleutel komt nog uit de kleine\n");
-    print("Diffie-Hellman-oefening van les 6. Bewaking\n");
-    print("tegen knoeien kan sinds les 8 met 'bewaak'.\n");
+    print("Tip: typ eerst 'handshake' (les 9), dan komt\n");
+    print("de sleutel uit echte X25519 in plaats van de\n");
+    print("kleine oefening van les 6. Bewaking tegen\n");
+    print("knoeien kan sinds les 8 met 'bewaak'.\n");
 }
 
 /* Commando 'ongeheim': ontsleutelt het laatste 'geheim'.
@@ -4293,12 +4298,13 @@ static int poly1305_zelftest(void)
  * Poly1305-sleutel is ChaCha20-blok 0, het zegel gaat
  * over de cijfertekst met opvulling en de lengtes erbij.
  * Er is hier geen extra openlijke data (AAD leeg). */
-static void zegel_bereken(const u8 nonce[12],
-                          const u8 *cijfertekst, int lengte,
-                          u8 zegel[16])
+static void zegel_bereken_met_sleutel(const u8 sleutel[32],
+                                      const u8 nonce[12],
+                                      const u8 *cijfertekst,
+                                      int lengte, u8 zegel[16])
 {
     u8 blok[64];
-    chacha20_blok(sessiesleutel, nonce, 0, blok);
+    chacha20_blok(sleutel, nonce, 0, blok);
     u8 gegevens[128];
     int pos = 0;
     for (int i = 0; i < lengte; i++)
@@ -4312,6 +4318,14 @@ static void zegel_bereken(const u8 nonce[12],
     bewaar32_le(gegevens + pos, 0);
     pos += 4;
     poly1305(blok, gegevens, pos, zegel);
+}
+
+static void zegel_bereken(const u8 nonce[12],
+                          const u8 *cijfertekst, int lengte,
+                          u8 zegel[16])
+{
+    zegel_bereken_met_sleutel(sessiesleutel, nonce,
+                              cijfertekst, lengte, zegel);
 }
 
 static u8 bewaak_cijfertekst[96];
@@ -4366,8 +4380,8 @@ static void bewaak(const char *arg)
           ? "Zelftest: Poly1305 klopt met de bekende\n"
             "testvector uit RFC 8439 (a8061dc1...27a9).\n"
           : "Zelftest: Poly1305 klopt NIET.\n");
-    print("Eerlijk: de sleutel komt nog uit de kleine\n");
-    print("Diffie-Hellman-oefening en certificaten\n");
+    print("Tip: typ eerst 'handshake' (les 9), dan komt\n");
+    print("de sleutel uit echte X25519. Certificaten\n");
     print("controleren kan nog niet (typ 'certificaat').\n");
 }
 
@@ -4438,11 +4452,545 @@ static void certificaat_uitleg(void)
     print("Klopt iets niet, dan waarschuwt hij je.\n");
     print("Eerlijk: Geert kan certificaten nog niet\n");
     print("controleren. Daarvoor moet hij eerst leren:\n");
-    print("handtekeningen (RSA of ECDSA), het X.509-\n");
-    print("formaat lezen en de TLS-handshake zelf.\n");
-    print("Bewaking tegen knoeien kan hij nu wel:\n");
-    print("typ 'bewaak hallo geert', 'knoei' en\n");
+    print("handtekeningen (RSA of ECDSA) en het X.509-\n");
+    print("formaat lezen. De TLS-handshake naspelen\n");
+    print("kan hij sinds les 9 wel: typ 'handshake',\n");
+    print("dan toont Alissa als site haar oefen-\n");
+    print("certificaat. Bewaking tegen knoeien kan\n");
+    print("ook: typ 'bewaak hallo geert', 'knoei' en\n");
     print("'controleer'.\n");
+}
+
+/* --- Internet, les 9: X25519 + TLS-handshake-oefening ---
+ * X25519 is de echte sleutelafspraak van TLS 1.3: beide
+ * kanten maken een geheim getal van 32 bytes, sturen
+ * alleen het openbare deel over de lijn en rekenen
+ * daarna allebei hetzelfde gedeelde geheim uit, op de
+ * kromme Curve25519 modulo het priemgetal 2^255-19.
+ * Wij rekenen met 16 stukjes van 16 bits; vermenig-
+ * vuldigen vouwt alles boven 2^256 terug met factor 38,
+ * want 2^255 is 19 modulo dat priemgetal.
+ * 'handshake' speelt daarna een hele TLS-handshake na
+ * met Alissa als site: hallo, certificaat tonen, sleutel
+ * afspreken met X25519 en versleuteld praten met
+ * ChaCha20-Poly1305 (les 7 en 8).
+ * Eerlijk: dit is nog geen echte verbinding met
+ * coldmania.be. Het certificaat is een oefenpaspoort
+ * waarvan de handtekening nog niet gecontroleerd wordt,
+ * en de berichten gaan nog niet echt over TCP. */
+
+typedef struct { u32 v[16]; } fe25519;
+
+static void fe_nul(fe25519 *a)
+{
+    for (int i = 0; i < 16; i++)
+        a->v[i] = 0;
+}
+
+static void fe_een(fe25519 *a)
+{
+    fe_nul(a);
+    a->v[0] = 1;
+}
+
+static void fe_kopieer(fe25519 *doel, const fe25519 *bron)
+{
+    for (int i = 0; i < 16; i++)
+        doel->v[i] = bron->v[i];
+}
+
+/* Is a groter dan of gelijk aan p = 2^255-19?
+ * p in stukjes: ffed, ffff, ..., ffff, 7fff. */
+static int fe_groter_gelijk_p(const fe25519 *a)
+{
+    if (a->v[15] != 0x7fffu)
+        return a->v[15] > 0x7fffu;
+    for (int i = 14; i >= 1; i--)
+        if (a->v[i] != 0xffffu)
+            return a->v[i] > 0xffffu;
+    return a->v[0] >= 0xffedu;
+}
+
+static void fe_trek_p_af(fe25519 *a)
+{
+    u32 p[16];
+    p[0] = 0xffedu;
+    for (int i = 1; i < 15; i++)
+        p[i] = 0xffffu;
+    p[15] = 0x7fffu;
+    int leen = 0;
+    for (int i = 0; i < 16; i++) {
+        int verschil = (int)a->v[i] - (int)p[i] - leen;
+        if (verschil < 0) {
+            verschil += 65536;
+            leen = 1;
+        } else {
+            leen = 0;
+        }
+        a->v[i] = (u32)verschil;
+    }
+}
+
+static void fe_normaliseer(fe25519 *a)
+{
+    while (fe_groter_gelijk_p(a))
+        fe_trek_p_af(a);
+}
+
+static void fe_van_bytes(fe25519 *a, const u8 bytes[32])
+{
+    for (int i = 0; i < 16; i++)
+        a->v[i] = (u32)bytes[i * 2] | ((u32)bytes[i * 2 + 1] << 8);
+    a->v[15] &= 0x7fffu;   /* hoogste bit wissen, zoals RFC 7748 */
+    fe_normaliseer(a);
+}
+
+static void fe_naar_bytes(const fe25519 *a, u8 bytes[32])
+{
+    fe25519 kopie;
+    fe_kopieer(&kopie, a);
+    fe_normaliseer(&kopie);
+    for (int i = 0; i < 16; i++) {
+        bytes[i * 2] = (u8)kopie.v[i];
+        bytes[i * 2 + 1] = (u8)(kopie.v[i] >> 8);
+    }
+}
+
+static void fe_optellen(fe25519 *uit, const fe25519 *a,
+                        const fe25519 *b)
+{
+    u32 overdracht = 0;
+    for (int i = 0; i < 16; i++) {
+        u32 som = a->v[i] + b->v[i] + overdracht;
+        uit->v[i] = som & 0xffffu;
+        overdracht = som >> 16;
+    }
+    /* a en b zijn kleiner dan p, dus de som past altijd */
+    fe_normaliseer(uit);
+}
+
+static void fe_aftrekken(fe25519 *uit, const fe25519 *a,
+                         const fe25519 *b)
+{
+    int leen = 0;
+    for (int i = 0; i < 16; i++) {
+        int verschil = (int)a->v[i] - (int)b->v[i] - leen;
+        if (verschil < 0) {
+            verschil += 65536;
+            leen = 1;
+        } else {
+            leen = 0;
+        }
+        uit->v[i] = (u32)verschil;
+    }
+    if (leen) {
+        /* Te ver afgetrokken: p er weer bij, modulo p */
+        u32 p[16];
+        p[0] = 0xffedu;
+        for (int i = 1; i < 15; i++)
+            p[i] = 0xffffu;
+        p[15] = 0x7fffu;
+        u32 overdracht = 0;
+        for (int i = 0; i < 16; i++) {
+            u32 som = uit->v[i] + p[i] + overdracht;
+            uit->v[i] = som & 0xffffu;
+            overdracht = som >> 16;
+        }
+    }
+    fe_normaliseer(uit);
+}
+
+static void fe_vermenigvuldigen(fe25519 *uit, const fe25519 *a,
+                                const fe25519 *b)
+{
+    u64 acc[32];
+    for (int i = 0; i < 32; i++)
+        acc[i] = 0;
+    for (int i = 0; i < 16; i++)
+        for (int j = 0; j < 16; j++)
+            acc[i + j] += (u64)a->v[i] * (u64)b->v[j];
+    /* Overdrachten verdelen in stukjes van 16 bits */
+    for (int i = 0; i < 31; i++) {
+        acc[i + 1] += acc[i] >> 16;
+        acc[i] &= 0xffffu;
+    }
+    /* Alles boven 2^256 terugvouwen: 2^256 is 38 modulo p */
+    for (int i = 16; i < 32; i++) {
+        acc[i - 16] += acc[i] * 38u;
+        acc[i] = 0;
+    }
+    for (int i = 0; i < 15; i++) {
+        acc[i + 1] += acc[i] >> 16;
+        acc[i] &= 0xffffu;
+    }
+    u64 rest = acc[15] >> 16;
+    acc[15] &= 0xffffu;
+    while (rest) {
+        acc[0] += rest * 38u;
+        for (int i = 0; i < 15; i++) {
+            acc[i + 1] += acc[i] >> 16;
+            acc[i] &= 0xffffu;
+        }
+        rest = acc[15] >> 16;
+        acc[15] &= 0xffffu;
+    }
+    for (int i = 0; i < 16; i++)
+        uit->v[i] = (u32)acc[i];
+    fe_normaliseer(uit);
+}
+
+static void fe_kwadraat(fe25519 *uit, const fe25519 *a)
+{
+    fe_vermenigvuldigen(uit, a, a);
+}
+
+/* Vermenigvuldigen met een klein getal (121665 in de ladder) */
+static void fe_keer_klein(fe25519 *uit, const fe25519 *a, u32 klein)
+{
+    u64 overdracht = 0;
+    for (int i = 0; i < 16; i++) {
+        u64 waarde = (u64)a->v[i] * (u64)klein + overdracht;
+        uit->v[i] = (u32)(waarde & 0xffffu);
+        overdracht = waarde >> 16;
+    }
+    while (overdracht) {
+        u64 waarde = (u64)uit->v[0] + overdracht * 38u;
+        uit->v[0] = (u32)(waarde & 0xffffu);
+        overdracht = waarde >> 16;
+        for (int i = 1; i < 16 && overdracht; i++) {
+            waarde = (u64)uit->v[i] + overdracht;
+            uit->v[i] = (u32)(waarde & 0xffffu);
+            overdracht = waarde >> 16;
+        }
+    }
+    fe_normaliseer(uit);
+}
+
+/* Omgekeerde modulo p: a^(p-2), met p-2 = 2^255-21 */
+static void fe_omgekeerde(fe25519 *uit, const fe25519 *a)
+{
+    static const u8 exponent[32] = {
+        0xeb, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f
+    };
+    fe25519 resultaat;
+    fe_een(&resultaat);
+    for (int bit = 254; bit >= 0; bit--) {
+        fe_kwadraat(&resultaat, &resultaat);
+        if ((exponent[bit / 8] >> (bit % 8)) & 1)
+            fe_vermenigvuldigen(&resultaat, &resultaat, a);
+    }
+    fe_kopieer(uit, &resultaat);
+}
+
+/* Wissel a en b als 'wissel' 1 is, zonder vertakking op
+ * het geheime bit (zo hoort het bij echte sleutels). */
+static void fe_wissel(fe25519 *a, fe25519 *b, int wissel)
+{
+    u32 masker = wissel ? 0xffffu : 0u;
+    for (int i = 0; i < 16; i++) {
+        u32 verschil = (a->v[i] ^ b->v[i]) & masker;
+        a->v[i] ^= verschil;
+        b->v[i] ^= verschil;
+    }
+}
+
+/* X25519 zoals RFC 7748: geheim getal 'sleutel' en het
+ * openbare punt 'punt' geven samen 32 bytes gedeeld
+ * geheim. Met punt = 9 krijg je je eigen openbare deel. */
+static void x25519(const u8 sleutel[32], const u8 punt[32],
+                   u8 uit[32])
+{
+    u8 k[32];
+    for (int i = 0; i < 32; i++)
+        k[i] = sleutel[i];
+    k[0] &= 248;    /* klemmen, zoals RFC 7748 voorschrijft */
+    k[31] &= 127;
+    k[31] |= 64;
+
+    fe25519 x1, x2, z2, x3, z3;
+    fe_van_bytes(&x1, punt);
+    fe_een(&x2);
+    fe_nul(&z2);
+    fe_kopieer(&x3, &x1);
+    fe_een(&z3);
+    int wissel = 0;
+
+    /* Montgomery-ladder: bit per bit langs het geheim */
+    for (int bit = 254; bit >= 0; bit--) {
+        int kt = (k[bit / 8] >> (bit % 8)) & 1;
+        wissel ^= kt;
+        fe_wissel(&x2, &x3, wissel);
+        fe_wissel(&z2, &z3, wissel);
+        wissel = kt;
+
+        fe25519 a, aa, b, bb, e, c, d, da, cb, tmp;
+        fe_optellen(&a, &x2, &z2);
+        fe_kwadraat(&aa, &a);
+        fe_aftrekken(&b, &x2, &z2);
+        fe_kwadraat(&bb, &b);
+        fe_aftrekken(&e, &aa, &bb);
+        fe_optellen(&c, &x3, &z3);
+        fe_aftrekken(&d, &x3, &z3);
+        fe_vermenigvuldigen(&da, &d, &a);
+        fe_vermenigvuldigen(&cb, &c, &b);
+        fe_optellen(&tmp, &da, &cb);
+        fe_kwadraat(&x3, &tmp);
+        fe_aftrekken(&tmp, &da, &cb);
+        fe_kwadraat(&tmp, &tmp);
+        fe_vermenigvuldigen(&z3, &x1, &tmp);
+        fe_vermenigvuldigen(&x2, &aa, &bb);
+        fe_keer_klein(&tmp, &e, 121665u);
+        fe_optellen(&tmp, &aa, &tmp);
+        fe_vermenigvuldigen(&z2, &e, &tmp);
+    }
+    fe_wissel(&x2, &x3, wissel);
+    fe_wissel(&z2, &z3, wissel);
+
+    fe25519 z2_inv, resultaat;
+    fe_omgekeerde(&z2_inv, &z2);
+    fe_vermenigvuldigen(&resultaat, &x2, &z2_inv);
+    fe_naar_bytes(&resultaat, uit);
+}
+
+/* Bekende testvector uit RFC 7748, paragraaf 5.2 */
+static int x25519_zelftest(void)
+{
+    static const u8 sleutel[32] = {
+        0xa5, 0x46, 0xe3, 0x6b, 0xf0, 0x52, 0x7c, 0x9d,
+        0x3b, 0x16, 0x15, 0x4b, 0x82, 0x46, 0x5e, 0xdd,
+        0x62, 0x14, 0x4c, 0x0a, 0xc1, 0xfc, 0x5a, 0x18,
+        0x50, 0x6a, 0x22, 0x44, 0xba, 0x44, 0x9a, 0xc4
+    };
+    static const u8 punt[32] = {
+        0xe6, 0xdb, 0x68, 0x67, 0x58, 0x30, 0x30, 0xdb,
+        0x35, 0x94, 0xc1, 0xa4, 0x24, 0xb1, 0x5f, 0x7c,
+        0x72, 0x66, 0x24, 0xec, 0x26, 0xb3, 0x35, 0x3b,
+        0x10, 0xa9, 0x03, 0xa6, 0xd0, 0xab, 0x1c, 0x4c
+    };
+    static const u8 verwacht[32] = {
+        0xc3, 0xda, 0x55, 0x37, 0x9d, 0xe9, 0xc6, 0x90,
+        0x8e, 0x94, 0xea, 0x4d, 0xf2, 0x8d, 0x08, 0x4f,
+        0x32, 0xec, 0xcf, 0x03, 0x49, 0x1c, 0x71, 0xf7,
+        0x54, 0xb4, 0x07, 0x55, 0x77, 0xa2, 0x85, 0x52
+    };
+    u8 uit[32];
+    x25519(sleutel, punt, uit);
+    for (int i = 0; i < 32; i++)
+        if (uit[i] != verwacht[i])
+            return 0;
+    return 1;
+}
+
+static void print_hex_kort(const u8 *bytes, int aantal)
+{
+    for (int i = 0; i < aantal; i++)
+        print_hex2(bytes[i]);
+    print("...");
+}
+
+/* Sessiesleutel afleiden uit het gedeelde geheim en de
+ * twee toevalsgetallen, zoals TLS dat met een hash doet.
+ * Elke richting krijgt haar eigen sleutel. */
+static void handshake_sleutel(const u8 geheim[32],
+                              const u8 client_toeval[32],
+                              const u8 site_toeval[32],
+                              const char *richting, u8 sleutel[32])
+{
+    u8 invoer[128];
+    int pos = 0;
+    const char *label = "geert-handshake-";
+    while (label[pos]) {
+        invoer[pos] = (u8)label[pos];
+        pos++;
+    }
+    while (*richting)
+        invoer[pos++] = (u8)*richting++;
+    for (int i = 0; i < 32; i++)
+        invoer[pos++] = geheim[i];
+    for (int i = 0; i < 32; i++)
+        invoer[pos++] = client_toeval[i];
+    for (int i = 0; i < 32; i++)
+        invoer[pos++] = site_toeval[i];
+    sha256(invoer, pos, sleutel);
+}
+
+/* Een bericht versleutelen + bewaken (ChaCha20-Poly1305)
+ * en aan de andere kant controleren + ontsleutelen.
+ * Geeft de lengte van de klare tekst, of -1 als het
+ * zegel niet klopt. */
+static int handshake_bericht(const u8 sleutel[32],
+                             const u8 nonce[12],
+                             const char *tekst, char *klaar,
+                             u8 cijfertekst[96], u8 zegel[16])
+{
+    int lengte = str_len(tekst);
+    if (lengte > 95)
+        lengte = 95;
+    chacha20(sleutel, nonce, (const u8 *)tekst,
+             cijfertekst, lengte);
+    zegel_bereken_met_sleutel(sleutel, nonce, cijfertekst,
+                              lengte, zegel);
+    u8 controle[16];
+    zegel_bereken_met_sleutel(sleutel, nonce, cijfertekst,
+                              lengte, controle);
+    int verschil = 0;
+    for (int i = 0; i < 16; i++)
+        verschil |= controle[i] ^ zegel[i];
+    if (verschil != 0)
+        return -1;
+    u8 uit[96];
+    chacha20(sleutel, nonce, cijfertekst, uit, lengte);
+    for (int i = 0; i < lengte; i++)
+        klaar[i] = (char)uit[i];
+    klaar[lengte] = '\0';
+    return lengte;
+}
+
+/* Commando 'handshake': een hele TLS-handshake naspelen
+ * met Alissa als site, stap voor stap. Licht Vlaams van
+ * toon, want dat vindt Geert plezant. */
+static void handshake(void)
+{
+    static const u8 basis[32] = { 9 };
+    u8 client_geheim[32], client_openbaar[32];
+    u8 site_geheim[32], site_openbaar[32];
+    u8 client_toeval[32], site_toeval[32];
+    u8 geheim_client[32], geheim_site[32];
+    u8 sleutel_heen[32], sleutel_terug[32];
+
+    print("Internet les 9: X25519 + TLS-handshake.\n");
+    print("Dag ");
+    print(gebruikersnaam);
+    print(", plezant dat ge er zijt! Ik speel nu\n");
+    print("even de site coldmania.be, en gij zijt de\n");
+    print("browser. Seffens praten we versleuteld.\n");
+
+    /* Stap 1: ClientHello */
+    toeval_bytes(client_geheim, 32);
+    toeval_bytes(client_toeval, 32);
+    x25519(client_geheim, basis, client_openbaar);
+    print("\nStap 1, gij zegt hallo (ClientHello):\n");
+    print("  'Dag site, ik wil https met X25519 en\n");
+    print("   ChaCha20-Poly1305.'\n");
+    print("  Uw toevalsgetal:    ");
+    print_hex_kort(client_toeval, 8);
+    print("\n  Uw openbare sleutel: ");
+    print_hex_kort(client_openbaar, 8);
+    print("\n  Uw geheime sleutel blijft bij u, die\n");
+    print("  gaat nooit over de lijn.\n");
+
+    /* Stap 2: ServerHello + certificaat */
+    toeval_bytes(site_geheim, 32);
+    toeval_bytes(site_toeval, 32);
+    x25519(site_geheim, basis, site_openbaar);
+    u8 vingerafdruk[32];
+    sha256(site_openbaar, 32, vingerafdruk);
+    print("\nStap 2, de site antwoordt (ServerHello):\n");
+    print("  'Goeiemorgen! X25519 en ChaCha20-\n");
+    print("   Poly1305, dat is goed voor mij.'\n");
+    print("  Haar toevalsgetal:    ");
+    print_hex_kort(site_toeval, 8);
+    print("\n  Haar openbare sleutel: ");
+    print_hex_kort(site_openbaar, 8);
+    print("\n  Certificaat (oefening):\n");
+    print("    Naam:       coldmania.be\n");
+    print("    Uitgever:   Alissa Oefen-CA\n");
+    print("    Vingerafdruk sleutel: ");
+    print_hex_kort(vingerafdruk, 8);
+    print("\n  Eerlijk: de handtekening op dit paspoort\n");
+    print("  kan ik nog niet controleren (typ\n");
+    print("  'certificaat'). In het echt doet de\n");
+    print("  browser dat wel, anders is het niet veilig.\n");
+
+    /* Stap 3: sleutel afspreken met X25519 */
+    x25519(client_geheim, site_openbaar, geheim_client);
+    x25519(site_geheim, client_openbaar, geheim_site);
+    int zelfde = 1;
+    for (int i = 0; i < 32; i++)
+        if (geheim_client[i] != geheim_site[i])
+            zelfde = 0;
+    print("\nStap 3, sleutel afspreken met X25519:\n");
+    print("  Gij rekent met uw geheim en haar\n");
+    print("  openbare sleutel. Zij doet het omgekeerde.\n");
+    print("  Gedeeld geheim bij u:   ");
+    print_hex_kort(geheim_client, 8);
+    print("\n  Gedeeld geheim bij haar: ");
+    print_hex_kort(geheim_site, 8);
+    if (!zelfde) {
+        print("\n  Oei, niet hetzelfde. Er ging iets mis.\n");
+        return;
+    }
+    print("\n  Hetzelfde! En niemand die meekeek kent\n");
+    print("  het, want de geheimen gingen nooit over\n");
+    print("  de lijn. Dat is het knappe van X25519.\n");
+    handshake_sleutel(geheim_client, client_toeval,
+                      site_toeval, "heen", sleutel_heen);
+    handshake_sleutel(geheim_site, client_toeval,
+                      site_toeval, "terug", sleutel_terug);
+    print("  Daarvan maken we met SHA-256 twee\n");
+    print("  sessiesleutels, een voor elke richting.\n");
+
+    /* Stap 4: versleuteld praten */
+    u8 nonce_heen[12], nonce_terug[12];
+    for (int i = 0; i < 12; i++) {
+        nonce_heen[i] = 0;
+        nonce_terug[i] = 0;
+    }
+    nonce_heen[0] = 1;
+    nonce_terug[0] = 1;
+    char klaar[96];
+    u8 cijfertekst[96], zegel[16];
+    const char *vraag = "GET / HTTP/1.1 (oefening)";
+    int lengte = handshake_bericht(sleutel_heen, nonce_heen,
+                                   vraag, klaar,
+                                   cijfertekst, zegel);
+    print("\nStap 4, nu praten we versleuteld:\n");
+    print("  Gij stuurt (alleen cijfertekst te zien):\n    ");
+    print_hex_kort(cijfertekst, 12);
+    if (lengte < 0) {
+        print("\n  Zegel klopt niet, bericht geweigerd!\n");
+        return;
+    }
+    print("\n  De site controleert het Poly1305-zegel,\n");
+    print("  ontsleutelt en leest: ");
+    print(klaar);
+    print("\n");
+    const char *antwoord =
+        "Hallo Geert, plezant dat ge er zijt!";
+    lengte = handshake_bericht(sleutel_terug, nonce_terug,
+                               antwoord, klaar,
+                               cijfertekst, zegel);
+    print("  Zij stuurt versleuteld terug:\n    ");
+    print_hex_kort(cijfertekst, 12);
+    if (lengte < 0) {
+        print("\n  Zegel klopt niet, antwoord geweigerd!\n");
+        return;
+    }
+    print("\n  Gij controleert het zegel, ontsleutelt\n");
+    print("  en leest: ");
+    print(klaar);
+    print("\n");
+
+    /* De nieuwe sleutel bewaren voor 'geheim'/'bewaak' */
+    for (int i = 0; i < 32; i++)
+        sessiesleutel[i] = sleutel_heen[i];
+    sessiesleutel_klaar = 1;
+
+    print(x25519_zelftest()
+          ? "\nZelftest: X25519 klopt met de bekende\n"
+            "testvector uit RFC 7748 (c3da5537...8552).\n"
+            "Dit is dezelfde sleutelafspraak als in\n"
+            "echte https, geen speelgoed meer.\n"
+          : "\nZelftest: X25519 klopt NIET.\n");
+    print("De sessiesleutel van deze handshake staat\n");
+    print("nu klaar voor 'geheim' en 'bewaak'.\n");
+    print("Eerlijk: dit was nog een oefening in Geert\n");
+    print("zelf. Echt verbinden met coldmania.be vraagt\n");
+    print("nog: het certificaat echt controleren en de\n");
+    print("handshake over TCP (les 4) versturen.\n");
 }
 
 static void internet(void)
@@ -5045,6 +5593,7 @@ static void voer_commando_uit(const char *cmd)
         print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
         print("  geheim <tekst>, ongeheim - ChaCha20 echt (les 7)\n");
         print("  bewaak <tekst>, controleer, knoei - Poly1305\n");
+        print("  handshake - X25519 + TLS-handshake (les 9)\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
@@ -5164,6 +5713,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "certificaat") ||
                str_equal_ci(woord, "certificaten")) {
         certificaat_uitleg();
+    } else if (str_equal_ci(woord, "handshake") ||
+               str_equal_ci(woord, "x25519")) {
+        handshake();
     } else if (str_equal_ci(woord, "agenda")) {
         agenda(arg);
     } else if (str_equal_ci(woord, "koop")) {
@@ -5201,9 +5753,9 @@ static void voer_commando_uit(const char *cmd)
         else
             clear_screen();
     } else if (str_equal_ci(woord, "hallo")) {
-        print("Hallo ");
+        print("Dag ");
         print(gebruikersnaam);
-        print("! Leuk dat je er bent.\n");
+        print("! Plezant dat ge er zijt.\n");
     } else if (str_equal_ci(woord, "grap")) {
         print(grappen[grap_index]);
         grap_index = (grap_index + 1) % 4;

@@ -204,11 +204,13 @@ Na de setup begroet Alissa je:
   controleren en daarna alles versleuteld versturen,
   met hashes als bewaking tegen veranderingen onderweg.
   Eerlijk: echte https naar coldmania.be kan nog niet;
-  daarvoor zijn nog lessen nodig (certificaten
-  controleren, de TLS-handshake zelf en echte sleutels
-  zoals X25519). Echte versleuteling met ChaCha20 kan
-  hij sinds les 7 wel, en bewaking tegen knoeien met
-  Poly1305 sinds les 8.
+  daarvoor moet het certificaat nog echt gecontroleerd
+  worden en de handshake over TCP verstuurd in plaats
+  van nagespeeld. Echte versleuteling met ChaCha20 kan
+  hij sinds les 7 wel, bewaking tegen knoeien met
+  Poly1305 sinds les 8 en de echte sleutelafspraak
+  X25519 plus een nagespeelde TLS-handshake sinds
+  les 9 (`handshake`).
 - `toevalsgetal` (of `willekeurig`) — internet les 6:
   verse toevalsbytes, getoond als hex en als getal.
   Heeft de processor RDRAND, dan komt het toeval uit de
@@ -259,8 +261,24 @@ Na de setup begroet Alissa je:
   digitaal paspoort van een site, ondertekend door een
   vertrouwde uitgever) en hoe de browser dat
   controleert. Eerlijk: echt controleren kan nog niet;
-  daarvoor zijn handtekeningen (RSA/ECDSA), X.509 en de
-  TLS-handshake nog lessen.
+  daarvoor zijn handtekeningen (RSA/ECDSA) en X.509 nog
+  lessen. De TLS-handshake naspelen kan sinds les 9.
+- `handshake` (of `x25519`) — internet les 9: echte
+  sleutelafspraak met X25519 (Curve25519, modulo
+  2^255-19, zelftest tegen de testvector uit RFC 7748:
+  `c3da5537...8552`) en een hele TLS-handshake
+  nagespeeld met Alissa als site coldmania.be:
+  ClientHello, ServerHello met oefencertificaat,
+  sleutel afspreken met X25519, sessiesleutels afleiden
+  met SHA-256 en versleuteld praten met
+  ChaCha20-Poly1305. Alissa praat hier licht Vlaams
+  ('plezant dat ge er zijt', 'seffens'); de commando's
+  zelf blijven dezelfde. De sessiesleutel van de
+  handshake staat daarna klaar voor `geheim` en
+  `bewaak`. Eerlijk: nog geen echte verbinding met
+  coldmania.be; de handtekening op het certificaat
+  wordt nog niet gecontroleerd en de berichten gaan
+  nog niet echt over TCP.
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten
@@ -308,6 +326,7 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Internet les 7: echte versleuteling met ChaCha20
 - [x] Internet les 8: bewaking met Poly1305 +
   certificaten-uitleg
+- [x] Internet les 9: X25519 + TLS-handshake naspelen
 - [ ] https (TLS), zodat coldmania.be echt open kan
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
