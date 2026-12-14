@@ -242,7 +242,8 @@ Na de setup begroet Alissa je:
   op een woord (TIJD, DATUM, TAKEN, GRAP) en
   Alissa antwoordt meteen in het venster. Ze kent
   tijd, datum, taken, agenda, boodschappen, je
-  notitie en grapjes; wat ze nog niet kent, zegt
+  notitie, gewicht, calorieen en grapjes; wat ze
+  nog niet kent, zegt
   ze eerlijk.
   Typ `grafiek` voor de Gewicht-app: een staaf
   per meting (laatste groen), een rode doellijn
@@ -264,6 +265,13 @@ Na de setup begroet Alissa je:
   het doel van 85,0 kg. `gewicht wis` wist alles.
 - `grafiek` — grafische Gewicht-app met staven en
   doellijn (zie bij `grafisch` hierboven).
+- `calorie 350 ontbijt` — calorieen noteren met de
+  datum van vandaag; je dagbudget is 1.400 kcal.
+  Alissa zegt meteen het totaal van vandaag en
+  hoeveel er nog over is (of hoeveel je erover zit).
+- `calorieen` — lijst van vandaag met totaal, balkje
+  en nog over tot 1.400 kcal. `calorie wis` wist
+  alles. In de Alissa-chat kent ze ook "calorieen".
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
   meer Sir Memesalot en Grafhumor, geen echte data).
@@ -589,8 +597,8 @@ Na de setup begroet Alissa je:
   geen echte beveiliging; de code wordt bewust niet op
   schijf bewaard en is na herstart weg.
 - `bewaar` — instellingen, notitie, taken, agenda,
-  boodschappen, mappen, bestanden, je gewichten en
-  je tekening uit de Teken-app op schijf zetten
+  boodschappen, mappen, bestanden, je gewichten,
+  je calorieen en je tekening uit de Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
   de setup over; ook `herstart` bewaart eerst automatisch.
@@ -676,6 +684,10 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   meting met rode doellijn op 85,0 kg, typ onderaan
   een nieuwe meting; oude metingen invoeren kan met
   `gewicht 94,3 03-09-2026`, lijst blijft gesorteerd
+- [x] Calorieen bijhouden: `calorie 350 ontbijt`
+  noteert met datum, `calorieen` toont totaal van
+  vandaag en nog over tot budget 1.400 kcal,
+  `bewaar` zet ze op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

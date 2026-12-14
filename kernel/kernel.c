@@ -21,6 +21,7 @@
  *             kernel, coldcore, logo, grafisch, muis, bewaar,
  *             slot, wachtwoord, instellingen, over mij,
  *             alissa, chat, gewicht, gewichten, grafiek,
+ *             calorie, calorieen, kcal,
  *             wis, hallo, grap
  */
 
@@ -845,6 +846,23 @@ static int gewicht_noteer(int tienden, const char *datum)
     return 1;
 }
 
+static void vandaag_datum(char *datum_uit)
+{
+    struct rtc t;
+    rtc_lees(&t);
+    datum_uit[0] = (char)('0' + t.day / 10);
+    datum_uit[1] = (char)('0' + t.day % 10);
+    datum_uit[2] = '-';
+    datum_uit[3] = (char)('0' + t.month / 10);
+    datum_uit[4] = (char)('0' + t.month % 10);
+    datum_uit[5] = '-';
+    datum_uit[6] = (char)('0' + (t.year / 1000) % 10);
+    datum_uit[7] = (char)('0' + (t.year / 100) % 10);
+    datum_uit[8] = (char)('0' + (t.year / 10) % 10);
+    datum_uit[9] = (char)('0' + t.year % 10);
+    datum_uit[10] = '\0';
+}
+
 /* Lees "91,1", "91,1 kg" of "94,3 03-09-2026".
  * Zonder datum geldt vandaag. Geeft 1 als het klopt. */
 static int gewicht_parse(const char *arg, int *tienden_uit,
@@ -876,19 +894,7 @@ static int gewicht_parse(const char *arg, int *tienden_uit,
     *tienden_uit = heel * 10 + tiende;
     if (!*p) {
         /* Geen datum: vandaag, van de computerklok */
-        struct rtc t;
-        rtc_lees(&t);
-        datum_uit[0] = (char)('0' + t.day / 10);
-        datum_uit[1] = (char)('0' + t.day % 10);
-        datum_uit[2] = '-';
-        datum_uit[3] = (char)('0' + t.month / 10);
-        datum_uit[4] = (char)('0' + t.month % 10);
-        datum_uit[5] = '-';
-        datum_uit[6] = (char)('0' + (t.year / 1000) % 10);
-        datum_uit[7] = (char)('0' + (t.year / 100) % 10);
-        datum_uit[8] = (char)('0' + (t.year / 10) % 10);
-        datum_uit[9] = (char)('0' + t.year % 10);
-        datum_uit[10] = '\0';
+        vandaag_datum(datum_uit);
         return datum_sleutel(datum_uit) != 0;
     }
     /* Datum erbij, zoals 03-09-2026 */
@@ -943,6 +949,146 @@ static void gewicht(const char *arg)
     } else {
         print("Doel van 85,0 kg bereikt. Knap!\n");
     }
+}
+
+
+/* --- Calorieen bijhouden (les 18 van 20) ---
+ * Dagbudget 1.400 kcal. 'calorie 350 ontbijt' noteert
+ * wat Geert eet met de datum van vandaag; 'calorieen'
+ * toont de lijst van vandaag, het totaal en hoeveel
+ * er nog over is. 'bewaar' zet alles mee op schijf. */
+#define MAX_CALORIEEN 120
+#define CALORIE_BUDGET 1400
+static int calorie_kcal[MAX_CALORIEEN];
+static char calorie_datums[MAX_CALORIEEN][12];
+static char calorie_namen[MAX_CALORIEEN][32];
+static int aantal_calorieen = 0;
+
+static int calorie_totaal_vandaag(void)
+{
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    int totaal = 0;
+    for (int i = 0; i < aantal_calorieen; i++)
+        if (str_equal_ci(calorie_datums[i], vandaag))
+            totaal += calorie_kcal[i];
+    return totaal;
+}
+
+static void calorie_lijst(void)
+{
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    int totaal = 0, aantal = 0;
+    print("Calorieen van vandaag (");
+    print(vandaag);
+    print("), budget 1400 kcal:\n");
+    for (int i = 0; i < aantal_calorieen; i++) {
+        if (!str_equal_ci(calorie_datums[i], vandaag))
+            continue;
+        print("  ");
+        print(calorie_namen[i]);
+        print(": ");
+        print_number(calorie_kcal[i]);
+        print(" kcal\n");
+        totaal += calorie_kcal[i];
+        aantal++;
+    }
+    if (!aantal)
+        print("  Nog niets genoteerd vandaag.\n");
+    print("Totaal: ");
+    print_number(totaal);
+    print(" van 1400 kcal  ");
+    int balk = totaal / 50;
+    if (balk > 28) balk = 28;
+    for (int j = 0; j < balk; j++)
+        put_char('#');
+    put_char('\n');
+    if (totaal < CALORIE_BUDGET) {
+        print("Nog ");
+        print_number(CALORIE_BUDGET - totaal);
+        print(" kcal over vandaag, ");
+        print(gebruikersnaam);
+        print(".\n");
+    } else if (totaal == CALORIE_BUDGET) {
+        print("Precies op je budget. Knap, ");
+        print(gebruikersnaam);
+        print("!\n");
+    } else {
+        print("Dat is ");
+        print_number(totaal - CALORIE_BUDGET);
+        print(" kcal over je budget. Morgen nieuwe kans!\n");
+    }
+    print("Noteer met: calorie 350 ontbijt\n");
+}
+
+static void calorie(const char *arg)
+{
+    if (!arg || !*arg) {
+        calorie_lijst();
+        return;
+    }
+    if (str_equal_ci(arg, "wis")) {
+        aantal_calorieen = 0;
+        print("Alle calorieen gewist.\n");
+        return;
+    }
+    const char *p = arg;
+    while (*p == ' ')
+        p++;
+    int kcal = 0, cijfers = 0;
+    while (*p >= '0' && *p <= '9') {
+        kcal = kcal * 10 + (*p - '0');
+        p++;
+        cijfers++;
+    }
+    while (*p == ' ')
+        p++;
+    if (!cijfers || kcal < 1 || kcal > 5000) {
+        print("Zo noteer je calorieen: calorie 350 ontbijt\n");
+        print("Je dagbudget is 1400 kcal.\n");
+        return;
+    }
+    if (aantal_calorieen >= MAX_CALORIEEN) {
+        for (int i = 1; i < aantal_calorieen; i++) {
+            calorie_kcal[i - 1] = calorie_kcal[i];
+            kopieer_tekst(calorie_datums[i - 1],
+                          calorie_datums[i],
+                          sizeof(calorie_datums[0]));
+            kopieer_tekst(calorie_namen[i - 1],
+                          calorie_namen[i],
+                          sizeof(calorie_namen[0]));
+        }
+        aantal_calorieen--;
+    }
+    int plek = aantal_calorieen++;
+    calorie_kcal[plek] = kcal;
+    vandaag_datum(calorie_datums[plek]);
+    kopieer_tekst(calorie_namen[plek], *p ? p : "eten",
+                  sizeof(calorie_namen[0]));
+    int totaal = calorie_totaal_vandaag();
+    print("Genoteerd, ");
+    print(gebruikersnaam);
+    print(": ");
+    print(calorie_namen[plek]);
+    print(" ");
+    print_number(kcal);
+    print(" kcal. Vandaag ");
+    print_number(totaal);
+    print(" van 1400 kcal");
+    if (totaal < CALORIE_BUDGET) {
+        print(", nog ");
+        print_number(CALORIE_BUDGET - totaal);
+        print(" over.\n");
+    } else if (totaal == CALORIE_BUDGET) {
+        print(". Precies op je budget!\n");
+    } else {
+        print(", ");
+        print_number(totaal - CALORIE_BUDGET);
+        print(" over je budget.\n");
+    }
+    print("Typ 'calorieen' voor de lijst, 'bewaar' zet ze\n");
+    print("op schijf.\n");
 }
 
 /* --- Weer (nog geen internet) --- */
@@ -2949,6 +3095,23 @@ static void gfx_chat_vraag_stel(const char *vraag)
                 n = voeg_toe(a, n, "Doel bereikt, knap!");
             }
         }
+    } else if (gfx_bevat_ci(vraag, "calorie") ||
+               gfx_bevat_ci(vraag, "kcal")) {
+        int totaal = calorie_totaal_vandaag();
+        n = voeg_toe(a, n, "Vandaag ");
+        n = voeg_getal_toe(a, n, totaal);
+        n = voeg_toe(a, n, " van 1400 kcal");
+        if (totaal < CALORIE_BUDGET) {
+            n = voeg_toe(a, n, ", nog ");
+            n = voeg_getal_toe(a, n, CALORIE_BUDGET - totaal);
+            n = voeg_toe(a, n, " over.");
+        } else if (totaal == CALORIE_BUDGET) {
+            n = voeg_toe(a, n, ". Precies op je budget!");
+        } else {
+            n = voeg_toe(a, n, ", ");
+            n = voeg_getal_toe(a, n, totaal - CALORIE_BUDGET);
+            n = voeg_toe(a, n, " over je budget.");
+        }
     } else if (gfx_bevat_ci(vraag, "grap")) {
         n = voeg_toe(a, n, grapjes[gfx_chat_grap]);
         gfx_chat_grap = (gfx_chat_grap + 1) % 4;
@@ -2975,7 +3138,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
-                           "taken, agenda, gewicht of een grap.");
+                           "taken, agenda, gewicht, calorieen of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -12444,6 +12607,30 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("gewicht", waarde);
     }
+    /* Les 18 van 20: ook de calorieen mee op schijf,
+     * als kcal|datum|naam, bijvoorbeeld
+     * 350|14-12-2026|ontbijt. */
+    for (int i = 0; i < aantal_calorieen; i++) {
+        char waarde[64];
+        int n = 0;
+        int v = calorie_kcal[i];
+        char omgekeerd[8];
+        int m = 0;
+        while (v > 0) {
+            omgekeerd[m++] = (char)('0' + v % 10);
+            v /= 10;
+        }
+        while (m > 0)
+            waarde[n++] = omgekeerd[--m];
+        waarde[n++] = '|';
+        for (int j = 0; calorie_datums[i][j] && n < 60; j++)
+            waarde[n++] = calorie_datums[i][j];
+        waarde[n++] = '|';
+        for (int j = 0; calorie_namen[i][j] && n < 62; j++)
+            waarde[n++] = calorie_namen[i][j];
+        waarde[n] = '\0';
+        opslag_regel("calorie", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -12539,6 +12726,7 @@ static int opslag_laden(void)
     heeft_notitie = 0;
     notitie_tekst[0] = '\0';
     aantal_gewichten = 0;           /* les 16 van 20 */
+    aantal_calorieen = 0;           /* les 18 van 20 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -12612,6 +12800,34 @@ static int opslag_laden(void)
                               p + 1,
                               sizeof(gewicht_datums[0]));
                 aantal_gewichten++;
+            }
+        } else if (opslag_begint(regel, "calorie") &&
+                   aantal_calorieen < MAX_CALORIEEN) {
+            int v = 0;
+            const char *p = waarde;
+            while (*p >= '0' && *p <= '9') {
+                v = v * 10 + (*p - '0');
+                p++;
+            }
+            if (v >= 1 && v <= 5000 && *p == '|') {
+                const char *datum = p + 1;
+                const char *naam = datum;
+                while (*naam && *naam != '|')
+                    naam++;
+                if (*naam == '|') {
+                    calorie_kcal[aantal_calorieen] = v;
+                    int j = 0;
+                    while (datum[j] && datum[j] != '|' &&
+                           j < (int)sizeof(calorie_datums[0]) - 1) {
+                        calorie_datums[aantal_calorieen][j] = datum[j];
+                        j++;
+                    }
+                    calorie_datums[aantal_calorieen][j] = '\0';
+                    kopieer_tekst(calorie_namen[aantal_calorieen],
+                                  naam + 1,
+                                  sizeof(calorie_namen[0]));
+                    aantal_calorieen++;
+                }
             }
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
@@ -12697,6 +12913,12 @@ static void bewaar(void)
         print_number(aantal_gewichten);
         print(aantal_gewichten == 1 ? " gewicht" : " gewichten");
     }
+    if (aantal_calorieen > 0) {
+        print(", ");
+        print_number(aantal_calorieen);
+        print(aantal_calorieen == 1 ? " calorie-notitie"
+                                   : " calorie-notities");
+    }
     print(gfx_teken_heeft() ? " en je tekening" : "");
     print(".\n");
     print("Na herstart lees ik alles vanzelf terug.\n");
@@ -12727,7 +12949,8 @@ static void voer_commando_uit(const char *cmd)
         print("  alissa - chat met Alissa in grafisch\n");
         print("  gewicht 91,1 - noteer, gewichten - lijst+doel\n");
         print("  gewicht 94,3 03-09-2026 - oude meting erbij\n");
-        print("  grafiek - Gewicht-app: staven + doellijn 85,0\n");
+        print("  grafiek - Gewicht-app, calorie 350 ontbijt\n");
+        print("  calorieen - totaal vandaag, budget 1400 kcal\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
@@ -12786,6 +13009,11 @@ static void voer_commando_uit(const char *cmd)
         gewicht(arg);
     } else if (str_equal_ci(woord, "gewichten")) {
         gewicht_lijst();
+    } else if (str_equal_ci(woord, "calorie") ||
+               str_equal_ci(woord, "kcal")) {
+        calorie(arg);
+    } else if (str_equal_ci(woord, "calorieen")) {
+        calorie_lijst();
     } else if (str_equal_ci(woord, "weer")) {
         weer();
     } else if (str_equal_ci(woord, "muziek")) {
