@@ -2245,3 +2245,58 @@ Schattingen staan er eerlijk bij.
 - [x] Les 298: rekenhulp `minutennaarseconden 5` (minuten)
 - [x] Les 299: rekenhulp `urennaardagen 72` (uren)
 - [x] Les 300: rekenhulp `wekennaardagen 6` (weken)
+
+### Batch 7: lessen 301-350, bestanden-rapporten
+
+Over alle mappen heen, alleen lezen.
+
+- [x] Les 301: `aantalmappen`
+- [x] Les 302: `aantalbestandenalle`
+- [x] Les 303: `bestandenpermap`
+- [x] Les 304: `volstemap`
+- [x] Les 305: `leegstemap`
+- [x] Les 306: `grootstebestand`
+- [x] Les 307: `kleinstebestand`
+- [x] Les 308: `totaaltekensbestanden`
+- [x] Les 309: `gemiddeldebestandsgrootte`
+- [x] Les 310: `langstebestandsnaam`
+- [x] Les 311: `kortstebestandsnaam`
+- [x] Les 312: `zoekinbestanden`
+- [x] Les 313: `bestandenmetcijfer`
+- [x] Les 314: `bestandenmetklinker`
+- [x] Les 315: `alfabetischeerstebestand`
+- [x] Les 316: `alfabetischlaatstebestand`
+- [x] Les 317: `programmasalle`
+- [x] Les 318: `codealle`
+- [x] Les 319: `tekstbestanden`
+- [x] Les 320: `vrijeplekbestanden`
+- [x] Les 321: `vrijeplekmappen`
+- [x] Les 322: `huidigemappad`
+- [x] Les 323: `mapmetmeestetekens`
+- [x] Les 324: `mapmetminstetekens`
+- [x] Les 325: `bestandeninstart`
+- [x] Les 326: `bestandenbuitenstart`
+- [x] Les 327: `dubbelenamen`
+- [x] Les 328: `uniekebestandsnamen`
+- [x] Les 329: `bestandenzonderinhoud`
+- [x] Les 330: `bestandenmetinhoud`
+- [x] Les 331: `langstewoordbestanden`
+- [x] Les 332: `totaalwoordenbestanden`
+- [x] Les 333: `gemiddeldwoordenperbestand`
+- [x] Les 334: `bestandenmetpunt`
+- [x] Les 335: `bestandenmeta`
+- [x] Les 336: `bestandenmete`
+- [x] Les 337: `bestandenmeti`
+- [x] Les 338: `bestandenmeto`
+- [x] Les 339: `bestandenmetu`
+- [x] Les 340: `programmaspermap`
+- [x] Les 341: `codepermap`
+- [x] Les 342: `tekenspermap`
+- [x] Les 343: `gemiddeldbestandenpermap`
+- [x] Les 344: `grootsteprogrammaalle`
+- [x] Les 345: `grootstecodealle`
+- [x] Les 346: `kleinsteprogrammaalle`
+- [x] Les 347: `kleinstecodealle`
+- [x] Les 348: `naamlijstalle`
+- [x] Les 349: `maplijst`
+- [x] Les 350: `zoekbestandalle`

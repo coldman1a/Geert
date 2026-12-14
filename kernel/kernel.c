@@ -638,6 +638,56 @@ static const char *const commando_namen[] = {
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
     "preset", "presets", "lessen500", "les500", "leer",
+    "aantalmappen",
+    "aantalbestandenalle",
+    "bestandenpermap",
+    "volstemap",
+    "leegstemap",
+    "grootstebestand",
+    "kleinstebestand",
+    "totaaltekensbestanden",
+    "gemiddeldebestandsgrootte",
+    "langstebestandsnaam",
+    "kortstebestandsnaam",
+    "zoekinbestanden",
+    "bestandenmetcijfer",
+    "bestandenmetklinker",
+    "alfabetischeerstebestand",
+    "alfabetischlaatstebestand",
+    "programmasalle",
+    "codealle",
+    "tekstbestanden",
+    "vrijeplekbestanden",
+    "vrijeplekmappen",
+    "huidigemappad",
+    "mapmetmeestetekens",
+    "mapmetminstetekens",
+    "bestandeninstart",
+    "bestandenbuitenstart",
+    "dubbelenamen",
+    "uniekebestandsnamen",
+    "bestandenzonderinhoud",
+    "bestandenmetinhoud",
+    "langstewoordbestanden",
+    "totaalwoordenbestanden",
+    "gemiddeldwoordenperbestand",
+    "bestandenmetpunt",
+    "bestandenmeta",
+    "bestandenmete",
+    "bestandenmeti",
+    "bestandenmeto",
+    "bestandenmetu",
+    "programmaspermap",
+    "codepermap",
+    "tekenspermap",
+    "gemiddeldbestandenpermap",
+    "grootsteprogrammaalle",
+    "grootstecodealle",
+    "kleinsteprogrammaalle",
+    "kleinstecodealle",
+    "naamlijstalle",
+    "maplijst",
+    "zoekbestandalle",
     "bmi",
     "gewichtdoelverschil",
     "caloriebudgetrest",
@@ -13029,7 +13079,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "PRESET + LEER + REKENHULPEN BMI",
+            "PRESET + LEER + BESTANDENRAPPORT",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -25361,9 +25411,274 @@ static int lessen500_rekenhulp(const char *woord,
     print("\n");
     return 1;
 }
+
+/* --- 500-lessenreeks, batch 7 (lessen 301-350):
+ * 50 rapporten over bestanden en mappen, over
+ * alle mappen heen. Alleen lezen, niets wissen. */
+static const struct { const char *naam;
+    const char *voorbeeld; } lessen500_bestanden[50] = {
+    {"aantalmappen",""},
+    {"aantalbestandenalle",""},
+    {"bestandenpermap",""},
+    {"volstemap",""},
+    {"leegstemap",""},
+    {"grootstebestand",""},
+    {"kleinstebestand",""},
+    {"totaaltekensbestanden",""},
+    {"gemiddeldebestandsgrootte",""},
+    {"langstebestandsnaam",""},
+    {"kortstebestandsnaam",""},
+    {"zoekinbestanden","zeg"},
+    {"bestandenmetcijfer",""},
+    {"bestandenmetklinker",""},
+    {"alfabetischeerstebestand",""},
+    {"alfabetischlaatstebestand",""},
+    {"programmasalle",""},
+    {"codealle",""},
+    {"tekstbestanden",""},
+    {"vrijeplekbestanden",""},
+    {"vrijeplekmappen",""},
+    {"huidigemappad",""},
+    {"mapmetmeestetekens",""},
+    {"mapmetminstetekens",""},
+    {"bestandeninstart",""},
+    {"bestandenbuitenstart",""},
+    {"dubbelenamen",""},
+    {"uniekebestandsnamen",""},
+    {"bestandenzonderinhoud",""},
+    {"bestandenmetinhoud",""},
+    {"langstewoordbestanden",""},
+    {"totaalwoordenbestanden",""},
+    {"gemiddeldwoordenperbestand",""},
+    {"bestandenmetpunt",""},
+    {"bestandenmeta","a"},
+    {"bestandenmete","e"},
+    {"bestandenmeti","i"},
+    {"bestandenmeto","o"},
+    {"bestandenmetu","u"},
+    {"programmaspermap",""},
+    {"codepermap",""},
+    {"tekenspermap",""},
+    {"gemiddeldbestandenpermap",""},
+    {"grootsteprogrammaalle",""},
+    {"grootstecodealle",""},
+    {"kleinsteprogrammaalle",""},
+    {"kleinstecodealle",""},
+    {"naamlijstalle",""},
+    {"maplijst",""},
+    {"zoekbestandalle","feest"}
+};
+static int lessen500_bestand(const char *woord,
+                             const char *arg)
+{
+    int idx = -1;
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen500_bestanden[i].naam))
+            idx = i;
+    if (idx < 0) return 0;
+    char zoek[24];
+    eerste_woord(arg ? arg : "", zoek, sizeof(zoek));
+    if (!*zoek)
+        kopieer_tekst(zoek, lessen500_bestanden[idx].voorbeeld,
+                      sizeof(zoek));
+    int totaal = 0, tekens = 0, woorden = 0;
+    int prog = 0, code = 0, tekst = 0, leeg = 0;
+    int in_start = 0, treffers = 0, langste_woord = 0;
+    int per_map[MAX_MAPPEN] = {0};
+    int tekens_map[MAX_MAPPEN] = {0};
+    int prog_map[MAX_MAPPEN] = {0};
+    int code_map[MAX_MAPPEN] = {0};
+    char beste[24] = "", eerste[24] = "", laatste[24] = "";
+    int beste_waarde = -1;
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        if (!bestanden_lijst[i].actief) continue;
+        const char *naam = bestanden_lijst[i].naam;
+        const char *inhoud = bestanden_lijst[i].inhoud;
+        int l = str_len(naam), map = bestanden_lijst[i].map;
+        int is_prog = l > 10 &&
+            str_equal_ci(naam + l - 10, ".programma");
+        int is_code = l > 5 &&
+            str_equal_ci(naam + l - 5, ".code");
+        totaal++; tekens += str_len(inhoud);
+        woorden += woorden_tellen(inhoud);
+        if (map >= 0 && map < MAX_MAPPEN) {
+            per_map[map]++;
+            tekens_map[map] += str_len(inhoud);
+            if (is_prog) prog_map[map]++;
+            if (is_code) code_map[map]++;
+        }
+        if (is_prog) prog++;
+        else if (is_code) code++;
+        else tekst++;
+        if (!*inhoud) leeg++;
+        if (map == 0) in_start++;
+        if (!eerste[0] || naam[0] < eerste[0])
+            kopieer_tekst(eerste, naam, sizeof(eerste));
+        if (!laatste[0] || naam[0] > laatste[0])
+            kopieer_tekst(laatste, naam, sizeof(laatste));
+        int wlen = 0;
+        for (int j = 0; ; j++) {
+            if (inhoud[j] && inhoud[j] != ' ' &&
+                inhoud[j] != ';') wlen++;
+            else {
+                if (wlen > langste_woord)
+                    langste_woord = wlen;
+                wlen = 0;
+                if (!inhoud[j]) break;
+            }
+        }
+        int waarde = -1, treffer = 0;
+        switch (idx) {
+        case 5: case 6: waarde = str_len(inhoud); break;
+        case 9: case 10: waarde = l; break;
+        case 11: treffer = tekst_bevat_ci(inhoud, zoek);
+            break;
+        case 12:
+            for (int j = 0; naam[j]; j++)
+                if (naam[j] >= '0' && naam[j] <= '9')
+                    treffer = 1;
+            break;
+        case 13: treffer = is_klinker(naam[0]); break;
+        case 26: case 27: {
+            int dubbel = 0;
+            for (int j = 0; j < MAX_BESTANDEN; j++)
+                if (j != i && bestanden_lijst[j].actief &&
+                    str_equal_ci(bestanden_lijst[j].naam, naam))
+                    dubbel = 1;
+            treffer = idx == 26 ? dubbel : !dubbel;
+            break; }
+        case 33: treffer = tekst_bevat_ci(naam, "."); break;
+        case 34: case 35: case 36: case 37: case 38:
+            treffer = tekst_bevat_ci(naam, zoek); break;
+        case 43: case 45:
+            if (is_prog) waarde = str_len(inhoud);
+            break;
+        case 44: case 46:
+            if (is_code) waarde = str_len(inhoud);
+            break;
+        case 47:
+            print("  "); print(naam);
+            print(" (map ");
+            print(map_namen[map]);
+            print(")\n");
+            break;
+        case 49:
+            if (tekst_bevat_ci(naam, zoek)) {
+                print("  "); print(naam);
+                print(" in map ");
+                print(map_namen[map]);
+                print("\n");
+                treffer = 1;
+            }
+            break;
+        default: break;
+        }
+        if (treffer) treffers++;
+        if (waarde >= 0) {
+            int kleiner = idx == 6 || idx == 10 ||
+                          idx == 45 || idx == 46;
+            if (beste_waarde < 0 ||
+                (kleiner ? waarde < beste_waarde
+                         : waarde > beste_waarde)) {
+                beste_waarde = waarde;
+                kopieer_tekst(beste, naam, sizeof(beste));
+            }
+        }
+    }
+    print(lessen500_bestanden[idx].naam);
+    print(": ");
+    switch (idx) {
+    case 0: print_number(aantal_mappen);
+        print(" mappen.\n"); break;
+    case 1: print_number(totaal);
+        print(" bestanden in alle mappen.\n"); break;
+    case 2: case 39: case 40: case 41: case 48:
+        print("\n");
+        for (int m = 0; m < aantal_mappen; m++) {
+            print("  "); print(map_namen[m]);
+            print(": ");
+            print_number(idx == 39 ? prog_map[m] :
+                         idx == 40 ? code_map[m] :
+                         idx == 41 ? tekens_map[m] :
+                         per_map[m]);
+            print(idx == 41 ? " tekens\n" : " bestanden\n");
+        }
+        break;
+    case 3: case 4: case 22: case 23: {
+        int beste_map = 0;
+        for (int m = 1; m < aantal_mappen; m++) {
+            int v = idx >= 22 ? tekens_map[m] : per_map[m];
+            int bv = idx >= 22 ? tekens_map[beste_map]
+                               : per_map[beste_map];
+            if (idx == 3 || idx == 22 ? v > bv : v < bv)
+                beste_map = m;
+        }
+        print(map_namen[beste_map]);
+        print(" (");
+        print_number(idx >= 22 ? tekens_map[beste_map]
+                               : per_map[beste_map]);
+        print(idx >= 22 ? " tekens)\n" : " bestanden)\n");
+        break; }
+    case 7: print_number(tekens); print(" tekens.\n"); break;
+    case 8: print_number(totaal ? tekens / totaal : 0);
+        print(" tekens gemiddeld.\n"); break;
+    case 14: print(eerste[0] ? eerste : "nog geen");
+        print("\n"); break;
+    case 15: print(laatste[0] ? laatste : "nog geen");
+        print("\n"); break;
+    case 16: print_number(prog);
+        print(" eigen programma's.\n"); break;
+    case 17: print_number(code);
+        print(" machineprogramma's.\n"); break;
+    case 18: print_number(tekst);
+        print(" gewone bestanden.\n"); break;
+    case 19: print_number(MAX_BESTANDEN - totaal);
+        print(" vrije plekken.\n"); break;
+    case 20: print_number(MAX_MAPPEN - aantal_mappen);
+        print(" vrije mappen.\n"); break;
+    case 21: print(map_namen[huidige_map]);
+        print("\n"); break;
+    case 24: print_number(in_start);
+        print(" in start.\n"); break;
+    case 25: print_number(totaal - in_start);
+        print(" buiten start.\n"); break;
+    case 28: print_number(leeg);
+        print(" lege bestanden.\n"); break;
+    case 29: print_number(totaal - leeg);
+        print(" bestanden met inhoud.\n"); break;
+    case 30: print_number(langste_woord);
+        print(" tekens langste woord.\n"); break;
+    case 31: print_number(woorden);
+        print(" woorden.\n"); break;
+    case 32: print_number(totaal ? woorden / totaal : 0);
+        print(" woorden gemiddeld.\n"); break;
+    case 33: case 11: case 12: case 13: case 26:
+    case 27: case 34: case 35: case 36: case 37:
+    case 38: case 49:
+        print_number(treffers);
+        print(" van ");
+        print_number(totaal);
+        print(" bestanden.\n"); break;
+    case 42: print_number(aantal_mappen ?
+        totaal * 10 / aantal_mappen : 0);
+        print(" (x10) per map.\n"); break;
+    default:
+        if (idx == 47) {
+            print_number(totaal);
+            print(" bestanden.\n");
+        } else {
+            print(beste[0] ? beste : "nog geen");
+            print(" (");
+            print_number(beste_waarde < 0 ? 0 : beste_waarde);
+            print(")\n");
+        }
+        break;
+    }
+    return 1;
+}
 /* Overzicht van de 500-lessenreeks: hoeveel er
  * echt af zijn groeit per batch van 50. */
-static int lessen500_klaar(void) { return 300; }
+static int lessen500_klaar(void) { return 350; }
 static void lessen500_commando(const char *arg)
 {
     char woord[24];
@@ -25453,6 +25768,17 @@ static void lessen500_commando(const char *arg)
                                 lessen500_reken[i].voorbeeld);
             return;
         }
+        if (nr <= 350) {
+            int i = nr - 301;
+            print("Les ");
+            print_number(nr);
+            print(" van 500: '");
+            print(lessen500_bestanden[i].naam);
+            print("'. Ik draai het meteen:\n");
+            lessen500_bestand(lessen500_bestanden[i].naam,
+                lessen500_bestanden[i].voorbeeld);
+            return;
+        }
     }
     print("500-lessenreeks: ");
     print_number(lessen500_klaar());
@@ -25469,6 +25795,8 @@ static void lessen500_commando(const char *arg)
     print("computers, typ 'leer lijst'.\n");
     print("Batch 6 (251-300): rekenhulpen zoals ");
     print("bmi 91 180 en dividendnetto.\n");
+    print("Batch 7 (301-350): bestanden-rapporten ");
+    print("zoals aantalmappen.\n");
     print("Een les bekijken/doen: les500 7\n");
 }
 
@@ -28100,6 +28428,7 @@ static void voer_commando_uit(const char *cmd)
         print("  programmasmetzeg - programma-rapport\n");
         print("  leer kernel - Alissa leert computers\n");
         print("  bmi 91 180 - rekenhulpen\n");
+        print("  aantalmappen - bestanden-rapport\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -28512,6 +28841,8 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "lessen500") ||
                str_equal_ci(woord, "les500")) {
         lessen500_commando(arg);
+    } else if (lessen500_bestand(woord, arg)) {
+        /* batch 7: bestandenrapport */
     } else if (lessen500_rekenhulp(woord, arg)) {
         /* batch 6: rekenhulp, al uitgevoerd */
     } else if (lessen500_rapport(woord)) {
