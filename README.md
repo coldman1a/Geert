@@ -123,8 +123,8 @@ Na de setup begroet Alissa je:
   Weergave, Help, datum en klok), vensters met
   stoplichtknoppen (rood, geel, groen) voor klok, kalender,
   taken, notities en agenda, en een dock onderaan met
-  Kalender, Browser, Notities, Taken, Muziek, Spel,
-  Coldmania en Help.
+  Kalender, Browser, Notities, Taken, Boodschappen, Muziek,
+  Spel, Coldmania en Help.
   Druk op een toets om terug te gaan. Eerlijk: het is
   VGA-tekst (80x25), dus het lijkt op macOS maar het is
   geen echte grafische macOS.
@@ -178,7 +178,15 @@ Na de setup begroet Alissa je:
   nieuwe afspraak met Enter; dat is dezelfde agenda
   als bij `agenda <tekst>`, dus `bewaar` neemt ook
   die mee op schijf.
-  Esc (of een toets buiten Notities, Taken en Agenda)
+  In de Boodschappen-app (BOODSCH in het dock)
+  klik je op een item om het als gekocht af te
+  vinken (of weer open te zetten) en typ je
+  onderaan een nieuwe boodschap met Enter; dat
+  is dezelfde lijst als bij `koop <tekst>` en
+  `gekocht <nummer>`, dus `bewaar` neemt ook
+  die mee op schijf.
+  Esc (of een toets buiten Notities, Taken,
+  Agenda en Boodschappen)
   gaat terug naar tekstmodus. Lukt
   grafisch niet (andere videokaart), dan zegt Alissa
   dat eerlijk en verwijst ze naar `bureaublad`.

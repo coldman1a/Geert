@@ -2427,10 +2427,10 @@ static const char *gfx_klik_naam(int x, int y)
 {
     static const char *apps[] = {
         "KALENDER", "BROWSER", "NOTITIES", "TAKEN",
-        "MUZIEK", "SPEL", "COLDMANIA", "HELP"
+        "BOODSCHAPPEN", "MUZIEK", "SPEL", "COLDMANIA", "HELP"
     };
-    if (y >= 368 && y < 436 && x >= 96 && x < 544)
-        return apps[(x - 96) / 56];         /* dock */
+    if (y >= 368 && y < 436 && x >= 96 && x < 546)
+        return apps[(x - 96) / 50];         /* dock */
     if (y < 26)
         return "MENUBALK";
     if (x >= 24 && x < 304) {
@@ -2452,6 +2452,7 @@ static int venster_x = 90, venster_y = 52;
 /* Invoerregels van de grafische Taken- en Agenda-app */
 static char gfx_taak_invoer[48];
 static char gfx_agenda_invoer[48];
+static char gfx_koop_invoer[48];
 #define VENSTER_W 460
 #define VENSTER_H 300
 
@@ -2463,6 +2464,9 @@ static void gfx_onderbalk(const char *open_app)
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "TAKEN")) {
         gfx_tekst(320, 448, "KLIK TAAK = AFVINKEN - TYP + ENTER = NIEUW", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "BOODSCHAPPEN")) {
+        gfx_tekst(320, 448, "KLIK ITEM = GEKOCHT - TYP + ENTER = NIEUW", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && (str_equal_ci(open_app, "KALENDER") ||
                             str_equal_ci(open_app, "AGENDA"))) {
@@ -2537,6 +2541,7 @@ static void gfx_muis_lus(void)
             if (open_app && (str_equal_ci(open_app, "NOTITIES") ||
                              str_equal_ci(open_app, "TAKEN") ||
                              str_equal_ci(open_app, "KALENDER") ||
+                             str_equal_ci(open_app, "BOODSCHAPPEN") ||
                              str_equal_ci(open_app, "AGENDA"))) {
                 /* Typen in de grafische Notities-, Taken-
                  * of Agenda-app.
@@ -2570,6 +2575,31 @@ static void gfx_muis_lus(void)
                                lengte < (int)sizeof(gfx_taak_invoer) - 1) {
                         gfx_taak_invoer[lengte] = c;
                         gfx_taak_invoer[lengte + 1] = '\0';
+                    }
+                } else if (str_equal_ci(open_app, "BOODSCHAPPEN")) {
+                    /* Typen in de grafische Boodschappen-app:
+                     * Enter zet de invoer in dezelfde lijst
+                     * als 'koop <tekst>', dus 'bewaar' neemt
+                     * hem mee op schijf. */
+                    int lengte = str_len(gfx_koop_invoer);
+                    if (c == '\b') {
+                        if (lengte > 0)
+                            gfx_koop_invoer[--lengte] = '\0';
+                    } else if (c == '\n') {
+                        if (lengte > 0 &&
+                            aantal_boodschappen < MAX_BOODSCHAPPEN) {
+                            kopieer_tekst(
+                                boodschappen_lijst[aantal_boodschappen],
+                                gfx_koop_invoer,
+                                sizeof(boodschappen_lijst[0]));
+                            boodschappen_gekocht[aantal_boodschappen] = 0;
+                            aantal_boodschappen++;
+                            gfx_koop_invoer[0] = '\0';
+                        }
+                    } else if (c >= ' ' && c < 127 &&
+                               lengte < (int)sizeof(gfx_koop_invoer) - 1) {
+                        gfx_koop_invoer[lengte] = c;
+                        gfx_koop_invoer[lengte + 1] = '\0';
                     }
                 } else if (str_equal_ci(open_app, "KALENDER") ||
                            str_equal_ci(open_app, "AGENDA")) {
@@ -2689,6 +2719,21 @@ static void gfx_muis_lus(void)
                  * Zelfde lijst als 'klaar <nummer>'. */
                 int i = (muis_y - (venster_y + 44)) / 24;
                 taken_klaar[i] = !taken_klaar[i];
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       str_equal_ci(open_app, "BOODSCHAPPEN") &&
+                       muis_x >= venster_x + 16 &&
+                       muis_x < venster_x + VENSTER_W - 16 &&
+                       muis_y >= venster_y + 44 &&
+                       muis_y < venster_y + 44 +
+                                 aantal_boodschappen * 24 &&
+                       muis_y < venster_y + 44 + 8 * 24) {
+                /* Klik op een item: gekocht of weer open.
+                 * Zelfde lijst als 'gekocht <nummer>'. */
+                int i = (muis_y - (venster_y + 44)) / 24;
+                boodschappen_gekocht[i] = !boodschappen_gekocht[i];
                 gfx_bureaublad_teken();
                 gfx_app_venster(open_app);
                 gfx_onderbalk(open_app);
@@ -2906,13 +2951,14 @@ static void gfx_bureaublad_teken(void)
     {
         static const char *apps[] = {
             "KALENDER", "BROWSER", "NOTITIES", "TAKEN",
-            "MUZIEK", "SPEL", "COLDMANIA", "HELP"
+            "BOODSCH", "MUZIEK", "SPEL", "COLDMANIA", "HELP"
         };
         static const u32 kleuren[] = {
             0x00e04040, 0x0040a0e0, 0x00e0c040, 0x0040c060,
-            0x00a060e0, 0x004060e0, 0x00f2f2f5, 0x00808088
+            0x00e08030, 0x00a060e0, 0x004060e0, 0x00f2f2f5,
+            0x00808088
         };
-        const int dock_x = 88, dock_y = 368, dock_w = 464, dock_h = 68;
+        const int dock_x = 88, dock_y = 368, dock_w = 466, dock_h = 68;
         gfx_vlak(dock_x + 4, dock_y + 5, dock_w, dock_h, 0x000a0e18);
         gfx_vlak(dock_x, dock_y, dock_w, dock_h, 0x00c8c8ce);
         gfx_vlak(dock_x, dock_y, 4, 4, GFX_DONKER);
@@ -2920,14 +2966,14 @@ static void gfx_bureaublad_teken(void)
         gfx_vlak(dock_x, dock_y + dock_h - 4, 4, 4, GFX_DONKER);
         gfx_vlak(dock_x + dock_w - 4, dock_y + dock_h - 4, 4, 4,
                  GFX_DONKER);
-        for (int i = 0; i < 8; i++) {
-            int slot_x = dock_x + 8 + i * 56;
+        for (int i = 0; i < 9; i++) {
+            int slot_x = dock_x + 8 + i * 50;
             gfx_vlak(slot_x + 10, dock_y + 7, 36, 36, kleuren[i]);
             gfx_vlak(slot_x + 10, dock_y + 7, 3, 3, 0x00c8c8ce);
             gfx_vlak(slot_x + 43, dock_y + 7, 3, 3, 0x00c8c8ce);
             gfx_vlak(slot_x + 10, dock_y + 40, 3, 3, 0x00c8c8ce);
             gfx_vlak(slot_x + 43, dock_y + 40, 3, 3, 0x00c8c8ce);
-            if (i == 6) {                   /* echt Coldmania-logo */
+            if (i == 7) {                   /* echt Coldmania-logo */
                 gfx_logo_teken(slot_x + 28, dock_y + 25, 15, 1,
                                0x00111111, 0x00f2f2f5);
             } else {
@@ -3023,6 +3069,53 @@ static void gfx_app_venster(const char *naam)
         gfx_tekst_links(tx, y + h - 32,
                         "KLIK OP EEN TAAK OM AF TE VINKEN",
                         1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "BOODSCHAPPEN")) {
+        if (aantal_boodschappen == 0)
+            gfx_tekst_links(tx, ty, "LIJST LEEG. NIKS TE KOPEN!",
+                            2, GFX_ZACHT);
+        for (int i = 0; i < aantal_boodschappen && i < 8; i++) {
+            gfx_vlak(tx, ty + i * 24, 16, 16,
+                     boodschappen_gekocht[i] ? 0x0040c060
+                                              : 0x00ffffff);
+            gfx_vlak(tx, ty + i * 24, 16, 1, GFX_RAND);
+            gfx_vlak(tx, ty + i * 24 + 15, 16, 1, GFX_RAND);
+            gfx_vlak(tx, ty + i * 24, 1, 16, GFX_RAND);
+            gfx_vlak(tx + 15, ty + i * 24, 1, 16, GFX_RAND);
+            if (boodschappen_gekocht[i])
+                gfx_tekst(tx + 8, ty + i * 24 + 1, "X", 2,
+                          0x00ffffff);
+            n = voeg_getal_toe(regel, 0, i + 1);
+            n = voeg_toe(regel, n, ". ");
+            n = voeg_toe(regel, n, boodschappen_lijst[i]);
+            gfx_tekst_max(tx + 26, ty + i * 24, regel, 48, 2,
+                          boodschappen_gekocht[i] ? GFX_ZACHT
+                                                   : GFX_TEKST);
+        }
+        if (aantal_boodschappen > 8)
+            gfx_tekst_links(tx, ty + 8 * 24,
+                            "MEER: TYP BOODSCHAPPEN", 1, GFX_ZACHT);
+        gfx_vlak(tx, y + h - 66, w - 48, 26, 0x00ffffff);
+        gfx_vlak(tx, y + h - 66, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 41, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 66, 1, 26, GFX_RAND);
+        gfx_vlak(tx + w - 49, y + h - 66, 1, 26, GFX_RAND);
+        if (aantal_boodschappen >= MAX_BOODSCHAPPEN) {
+            gfx_tekst_links(tx + 10, y + h - 60,
+                            "BOODSCHAPPENLIJST VOL", 2, GFX_ZACHT);
+        } else if (gfx_koop_invoer[0]) {
+            gfx_tekst_max(tx + 10, y + h - 60, gfx_koop_invoer,
+                          34, 2, GFX_TEKST);
+            int lengte = str_len(gfx_koop_invoer);
+            if (lengte < 34)
+                gfx_vlak(tx + 10 + lengte * 12, y + h - 60,
+                         10, 14, GFX_ACCENT);
+        } else {
+            gfx_tekst_links(tx + 10, y + h - 60,
+                            "TYP BOODSCHAP + ENTER", 2, GFX_ZACHT);
+        }
+        gfx_tekst_links(tx, y + h - 32,
+                        "KLIK OP EEN ITEM ALS HET GEKOCHT IS",
+                        1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "KALENDER") ||
                str_equal_ci(naam, "AGENDA")) {
         n = voeg_twee_toe(regel, 0, t.day);
@@ -3104,14 +3197,15 @@ static void gfx_app_venster(const char *naam)
             "NOTITIES: TYPEN KAN IN HET VENSTER",
             "TAKEN: KLIK VINKT AF, TYP + ENTER NIEUW",
             "AGENDA: TYP AFSPRAAK + ENTER",
+            "BOODSCH: KLIK = GEKOCHT, TYP + ENTER",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "ZOALS NOTITIE, TAAK, AGENDA,",
             "BROWSER, VEILIG EN BEWAAR."
         };
-        for (int i = 0; i < 10; i++)
-            gfx_tekst_links(tx, ty + i * 24, regels[i], 2, GFX_TEKST);
+        for (int i = 0; i < 11; i++)
+            gfx_tekst_links(tx, ty + i * 22, regels[i], 2, GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         gfx_tekst(x + w / 2, ty + 40, "MUZIEK", 4, GFX_ACCENT);
         gfx_tekst(x + w / 2, ty + 110,
@@ -3163,7 +3257,8 @@ static void grafisch(void)
         print("De muis werkt: klikken op dock of kaart\n");
         print("opent de app; sleep de titelbalk om het\n");
         print("venster te verplaatsen, typ in\n");
-        print("Notities/Taken/Agenda, klik een taak af,\n");
+        print("Notities/Taken/Agenda/Boodschappen,\n");
+        print("klik een taak of boodschap af,\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
@@ -10859,7 +10954,7 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  grafisch/muis - klik, sleep, typ notitie/taak/agenda\n");
+        print("  grafisch/muis - klik, sleep, typ in apps\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
