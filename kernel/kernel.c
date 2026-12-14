@@ -17,7 +17,7 @@
  *             geheim, ongeheim, bewaak, controleer,
  *             knoei, certificaat, certificaat lees,
  *             handshake, x25519,
- *             handtekening, ed25519, veilig,
+ *             handtekening, ed25519, ecdsa, veilig,
  *             kernel, coldcore,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
@@ -3668,8 +3668,8 @@ static void https_uitleg(void)
     print("Sinds les 11 kan Geert de handshake echt over\n");
     print("TCP doen en versleuteld praten: typ\n");
     print("'veilig coldmania.be'. Eerlijk: het\n");
-    print("certificaat van de site controleren kan hij\n");
-    print("nog niet. Oefenen kan ook met\n");
+    print("certificaat van een echte site controleren\n");
+    print("kan hij nog niet helemaal. Oefenen kan met\n");
     print("'versleutel <tekst>' en 'ontsleutel', maar dat is\n");
     print("speelgoed, geen echte beveiliging. Toevals-\n");
     print("getallen en sleutels afspreken kan hij nu als\n");
@@ -3685,11 +3685,13 @@ static void https_uitleg(void)
     print("controleren met Ed25519 (typ\n");
     print("'handtekening').\n");
     print("Echte https naar coldmania.be vraagt nog:\n");
-    print("de ECDSA/RSA-handtekening controleren en de\n");
-    print("vertrouwensketen volgen. Het X.509-\n");
-    print("certificaat lezen kan sinds les 12: typ\n");
-    print("'certificaat lees'. De handshake over TCP\n");
-    print("kan sinds les 11: typ 'veilig coldmania.be'.\n");
+    print("de vertrouwensketen volgen tot een\n");
+    print("vertrouwde root en naam/datum controleren.\n");
+    print("Het X.509-certificaat lezen kan sinds\n");
+    print("les 12 ('certificaat lees') en de ECDSA-\n");
+    print("handtekening controleren sinds les 13\n");
+    print("(typ 'ecdsa'). De handshake over TCP kan\n");
+    print("sinds les 11: typ 'veilig coldmania.be'.\n");
 }
 
 /* --- Internet, les 6: toevalsgetallen en sleutels afspreken ---
@@ -4465,12 +4467,15 @@ static void certificaat_uitleg(void)
     print("de handtekening, de naam en de vervaldatum.\n");
     print("Klopt iets niet, dan waarschuwt hij je.\n");
     print("Eerlijk: Geert kan site-certificaten nog\n");
-    print("niet controleren. Handtekeningen tekenen en\n");
-    print("controleren kan hij sinds les 10 wel met\n");
-    print("Ed25519: typ 'handtekening'. Echte\n");
+    print("niet helemaal controleren. Handtekeningen\n");
+    print("tekenen en controleren kan hij sinds les 10\n");
+    print("wel met Ed25519: typ 'handtekening'. Echte\n");
     print("certificaten gebruiken meestal ECDSA of RSA\n");
     print("en staan in X.509-formaat; dat lezen kan hij\n");
-    print("sinds les 12: typ 'certificaat lees'. De\n");
+    print("sinds les 12 ('certificaat lees') en de\n");
+    print("ECDSA-handtekening controleren sinds les 13\n");
+    print("(typ 'ecdsa'). Alleen de keten tot een\n");
+    print("vertrouwde root ontbreekt nog. De\n");
     print("TLS-handshake naspelen\n");
     print("kan hij sinds les 9 (typ 'handshake') en\n");
     print("echt over TCP sinds les 11 (typ\n");
@@ -4490,54 +4495,55 @@ static void certificaat_uitleg(void)
  * met een oefen-CA, en haalt er naam, extra namen,
  * uitgever, geldigheid, serienummer, algoritmes en de
  * openbare sleutel uit.
- * Eerlijk: dit is alleen lezen. De ECDSA/RSA-hand-
- * tekening controleren en de vertrouwensketen tot een
- * vertrouwde uitgever volgen kan Geert nog niet; dus is
- * nog niet bewezen dat een site echt is wie hij zegt. */
+ * Eerlijk: dit is alleen lezen. De ECDSA-handtekening
+ * controleren kan sinds les 13 (typ 'ecdsa'), maar de
+ * vertrouwensketen tot een vertrouwde uitgever volgen
+ * kan Geert nog niet; dus is bij een echte site nog
+ * niet bewezen dat hij echt is wie hij zegt. */
 static const u8 oefencertificaat_der[] = {
-    0x30,0x82,0x01,0xfe,0x30,0x82,0x01,0xa3,0xa0,0x03,0x02,0x01,
-    0x02,0x02,0x14,0x2b,0x14,0x5d,0x48,0x90,0xd2,0x5f,0xfd,0xca,
-    0x7f,0xb1,0x67,0x4f,0x9a,0x0e,0xaa,0x62,0x4b,0x28,0xf9,0x30,
-    0x0a,0x06,0x08,0x2a,0x86,0x48,0xce,0x3d,0x04,0x03,0x02,0x30,
-    0x2e,0x31,0x12,0x30,0x10,0x06,0x03,0x55,0x04,0x0a,0x0c,0x09,
-    0x43,0x6f,0x6c,0x64,0x6d,0x61,0x6e,0x69,0x61,0x31,0x18,0x30,
-    0x16,0x06,0x03,0x55,0x04,0x03,0x0c,0x0f,0x41,0x6c,0x69,0x73,
-    0x73,0x61,0x20,0x4f,0x65,0x66,0x65,0x6e,0x2d,0x43,0x41,0x30,
-    0x1e,0x17,0x0d,0x32,0x36,0x31,0x32,0x31,0x34,0x30,0x39,0x31,
-    0x35,0x32,0x32,0x5a,0x17,0x0d,0x32,0x37,0x31,0x32,0x31,0x34,
-    0x30,0x39,0x31,0x35,0x32,0x32,0x5a,0x30,0x2b,0x31,0x12,0x30,
-    0x10,0x06,0x03,0x55,0x04,0x0a,0x0c,0x09,0x43,0x6f,0x6c,0x64,
-    0x6d,0x61,0x6e,0x69,0x61,0x31,0x15,0x30,0x13,0x06,0x03,0x55,
-    0x04,0x03,0x0c,0x0c,0x63,0x6f,0x6c,0x64,0x6d,0x61,0x6e,0x69,
-    0x61,0x2e,0x62,0x65,0x30,0x59,0x30,0x13,0x06,0x07,0x2a,0x86,
-    0x48,0xce,0x3d,0x02,0x01,0x06,0x08,0x2a,0x86,0x48,0xce,0x3d,
-    0x03,0x01,0x07,0x03,0x42,0x00,0x04,0x33,0xb5,0xe4,0x6f,0x46,
-    0x3c,0xab,0x6d,0x4d,0xdf,0x77,0xdf,0x04,0x2b,0xae,0x92,0xdf,
-    0xbe,0xff,0xf7,0xaf,0x94,0xaf,0xdd,0x9e,0x82,0x00,0x29,0xdc,
-    0x87,0xc1,0x9d,0x00,0x1c,0xbe,0xc8,0x7a,0x55,0x4d,0x39,0xdc,
-    0x30,0xc3,0x9d,0xba,0xd9,0xc9,0x2d,0x6c,0xec,0x52,0x66,0x0d,
-    0xb6,0xcf,0x05,0x26,0x8b,0x81,0x16,0x08,0xc1,0x79,0x7d,0xa3,
-    0x81,0xa1,0x30,0x81,0x9e,0x30,0x29,0x06,0x03,0x55,0x1d,0x11,
-    0x04,0x22,0x30,0x20,0x82,0x0c,0x63,0x6f,0x6c,0x64,0x6d,0x61,
-    0x6e,0x69,0x61,0x2e,0x62,0x65,0x82,0x10,0x77,0x77,0x77,0x2e,
-    0x63,0x6f,0x6c,0x64,0x6d,0x61,0x6e,0x69,0x61,0x2e,0x62,0x65,
-    0x30,0x0c,0x06,0x03,0x55,0x1d,0x13,0x01,0x01,0xff,0x04,0x02,
-    0x30,0x00,0x30,0x0e,0x06,0x03,0x55,0x1d,0x0f,0x01,0x01,0xff,
-    0x04,0x04,0x03,0x02,0x07,0x80,0x30,0x13,0x06,0x03,0x55,0x1d,
-    0x25,0x04,0x0c,0x30,0x0a,0x06,0x08,0x2b,0x06,0x01,0x05,0x05,
-    0x07,0x03,0x01,0x30,0x1d,0x06,0x03,0x55,0x1d,0x0e,0x04,0x16,
-    0x04,0x14,0x1e,0x00,0xf0,0x70,0x87,0x34,0xec,0x73,0x8d,0x8e,
-    0xdf,0x0f,0x0e,0xf3,0x4b,0xd5,0x36,0x49,0xe3,0xc5,0x30,0x1f,
-    0x06,0x03,0x55,0x1d,0x23,0x04,0x18,0x30,0x16,0x80,0x14,0xa8,
-    0xee,0x6a,0xc4,0x4f,0x86,0xde,0x8a,0xf6,0x2a,0xed,0x7d,0x29,
-    0x22,0x77,0xcc,0x6e,0xf7,0xa5,0x8d,0x30,0x0a,0x06,0x08,0x2a,
-    0x86,0x48,0xce,0x3d,0x04,0x03,0x02,0x03,0x49,0x00,0x30,0x46,
-    0x02,0x21,0x00,0xf5,0x75,0xd1,0xc8,0xf5,0x93,0x1b,0xd1,0x39,
-    0x07,0xde,0xf7,0xa2,0xa2,0x45,0x43,0xb6,0xfd,0xc4,0xaa,0x1d,
-    0x34,0xcb,0x1f,0x37,0x2c,0x7a,0xea,0xe2,0x14,0xd8,0x5d,0x02,
-    0x21,0x00,0xbf,0x16,0x83,0x11,0x74,0x91,0xf9,0x8b,0xb6,0x6e,
-    0x3c,0x77,0xde,0x95,0x92,0x40,0xa7,0x5d,0x9c,0x22,0x9c,0x81,
-    0x0d,0x0f,0xad,0x39,0x5d,0x27,0x61,0xe9,0x15,0x4e,
+    0x30, 0x82, 0x01, 0xfc, 0x30, 0x82, 0x01, 0xa3, 0xa0, 0x03, 0x02, 0x01,
+    0x02, 0x02, 0x14, 0x58, 0x65, 0xe5, 0x80, 0x3e, 0xfb, 0xf0, 0xf7, 0x07,
+    0xbf, 0xd3, 0x7c, 0x71, 0xed, 0x04, 0xd2, 0x7d, 0x43, 0x2b, 0x43, 0x30,
+    0x0a, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02, 0x30,
+    0x2e, 0x31, 0x12, 0x30, 0x10, 0x06, 0x03, 0x55, 0x04, 0x0a, 0x0c, 0x09,
+    0x43, 0x6f, 0x6c, 0x64, 0x6d, 0x61, 0x6e, 0x69, 0x61, 0x31, 0x18, 0x30,
+    0x16, 0x06, 0x03, 0x55, 0x04, 0x03, 0x0c, 0x0f, 0x41, 0x6c, 0x69, 0x73,
+    0x73, 0x61, 0x20, 0x4f, 0x65, 0x66, 0x65, 0x6e, 0x2d, 0x43, 0x41, 0x30,
+    0x1e, 0x17, 0x0d, 0x32, 0x36, 0x31, 0x32, 0x31, 0x34, 0x30, 0x39, 0x31,
+    0x39, 0x31, 0x37, 0x5a, 0x17, 0x0d, 0x32, 0x37, 0x31, 0x32, 0x31, 0x34,
+    0x30, 0x39, 0x31, 0x39, 0x31, 0x37, 0x5a, 0x30, 0x2b, 0x31, 0x12, 0x30,
+    0x10, 0x06, 0x03, 0x55, 0x04, 0x0a, 0x0c, 0x09, 0x43, 0x6f, 0x6c, 0x64,
+    0x6d, 0x61, 0x6e, 0x69, 0x61, 0x31, 0x15, 0x30, 0x13, 0x06, 0x03, 0x55,
+    0x04, 0x03, 0x0c, 0x0c, 0x63, 0x6f, 0x6c, 0x64, 0x6d, 0x61, 0x6e, 0x69,
+    0x61, 0x2e, 0x62, 0x65, 0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86,
+    0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d,
+    0x03, 0x01, 0x07, 0x03, 0x42, 0x00, 0x04, 0xea, 0xa0, 0x53, 0xf4, 0x31,
+    0x31, 0x01, 0x47, 0x2b, 0x91, 0x66, 0x34, 0x96, 0x67, 0xb5, 0x47, 0xf2,
+    0x96, 0x8d, 0x9d, 0xae, 0x86, 0x94, 0xe3, 0xe8, 0x09, 0x80, 0x06, 0xcc,
+    0x29, 0x02, 0x85, 0xfc, 0x29, 0x45, 0xea, 0x58, 0x25, 0x70, 0x53, 0x9c,
+    0xa1, 0x58, 0x8e, 0xde, 0x4b, 0x09, 0xb2, 0x8b, 0x1b, 0xb1, 0x5d, 0xf1,
+    0xff, 0xab, 0x94, 0x94, 0x51, 0x17, 0xc5, 0xcc, 0xb6, 0xaf, 0x70, 0xa3,
+    0x81, 0xa1, 0x30, 0x81, 0x9e, 0x30, 0x29, 0x06, 0x03, 0x55, 0x1d, 0x11,
+    0x04, 0x22, 0x30, 0x20, 0x82, 0x0c, 0x63, 0x6f, 0x6c, 0x64, 0x6d, 0x61,
+    0x6e, 0x69, 0x61, 0x2e, 0x62, 0x65, 0x82, 0x10, 0x77, 0x77, 0x77, 0x2e,
+    0x63, 0x6f, 0x6c, 0x64, 0x6d, 0x61, 0x6e, 0x69, 0x61, 0x2e, 0x62, 0x65,
+    0x30, 0x0c, 0x06, 0x03, 0x55, 0x1d, 0x13, 0x01, 0x01, 0xff, 0x04, 0x02,
+    0x30, 0x00, 0x30, 0x0e, 0x06, 0x03, 0x55, 0x1d, 0x0f, 0x01, 0x01, 0xff,
+    0x04, 0x04, 0x03, 0x02, 0x07, 0x80, 0x30, 0x13, 0x06, 0x03, 0x55, 0x1d,
+    0x25, 0x04, 0x0c, 0x30, 0x0a, 0x06, 0x08, 0x2b, 0x06, 0x01, 0x05, 0x05,
+    0x07, 0x03, 0x01, 0x30, 0x1d, 0x06, 0x03, 0x55, 0x1d, 0x0e, 0x04, 0x16,
+    0x04, 0x14, 0x00, 0x7e, 0xb4, 0xb1, 0xe8, 0x46, 0xee, 0x1d, 0x96, 0x59,
+    0xa8, 0xb9, 0xb3, 0x2a, 0x0b, 0x13, 0x61, 0x31, 0xdd, 0xe9, 0x30, 0x1f,
+    0x06, 0x03, 0x55, 0x1d, 0x23, 0x04, 0x18, 0x30, 0x16, 0x80, 0x14, 0x97,
+    0x82, 0x90, 0x09, 0x6a, 0x94, 0x29, 0x8a, 0x36, 0x35, 0xb1, 0xce, 0x7d,
+    0x7d, 0xca, 0xc0, 0x12, 0x02, 0x6e, 0x55, 0x30, 0x0a, 0x06, 0x08, 0x2a,
+    0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02, 0x03, 0x47, 0x00, 0x30, 0x44,
+    0x02, 0x20, 0x64, 0xa6, 0xb9, 0x77, 0x37, 0xd3, 0x17, 0x9e, 0x54, 0x57,
+    0xd9, 0x0b, 0xb9, 0xe7, 0xf1, 0x26, 0xa2, 0x5f, 0x8e, 0x95, 0xae, 0x8e,
+    0xb8, 0x9a, 0x93, 0xc5, 0x18, 0x79, 0xf1, 0x64, 0xeb, 0x59, 0x02, 0x20,
+    0x08, 0xd0, 0x21, 0xb4, 0xbe, 0x8e, 0xfb, 0x15, 0xa0, 0x67, 0xc7, 0x52,
+    0xb7, 0x13, 0x8e, 0xf6, 0x48, 0x55, 0x5f, 0x24, 0x28, 0xe6, 0x12, 0xf5,
+    0xc1, 0x48, 0x56, 0x02, 0x2b, 0x7c, 0x2e, 0x8c,
 };
 
 typedef struct {
@@ -4951,14 +4957,664 @@ static void certificaat_lees(void)
         print_hex2(vingerafdruk[i]);
     print("...\n");
     print("Gelezen! Maar eerlijk: alleen lezen bewijst\n");
-    print("niks. De ECDSA/RSA-handtekening controleren\n");
-    print("en de vertrouwensketen tot een vertrouwde\n");
-    print("uitgever volgen zijn de volgende lessen.\n");
+    print("niks. De ECDSA-handtekening controleren kan\n");
+    print("sinds les 13: typ 'ecdsa'. De keten tot een\n");
+    print("vertrouwde uitgever is een volgende les.\n");
     return;
 
 kapot:
     print("\nDit certificaat is kapot of te ingewikkeld;\n");
     print("ik stop eerlijk in plaats van te gokken.\n");
+}
+
+
+/* --- Internet, les 13: ECDSA P-256 controleren ---
+ * Echte certificaten zijn meestal getekend met ECDSA op
+ * de kromme P-256 (secp256r1): y^2 = x^3 - 3x + b modulo
+ * een priemgetal p van 256 bits. Controleren gaat zo:
+ * w = s^-1 modulo de orde n, u1 = hash*w, u2 = r*w, en
+ * dan moet de x van u1*G + u2*Q gelijk zijn aan r.
+ * Q is de openbare sleutel van de uitgever, G het vaste
+ * startpunt van de kromme.
+ * Rekenen doen we met Montgomery-vermenigvuldiging:
+ * getallen staan als a*R modulo m in het geheugen, zodat
+ * delen door R=2^256 alleen schuiven is. Dat werkt voor
+ * het veld modulo p en voor de orde modulo n.
+ * Eerlijk: hiermee kan Alissa de handtekening op het
+ * oefencertificaat echt controleren met de ingebouwde
+ * openbare sleutel van de oefen-CA. De vertrouwensketen
+ * van een echte site volgen (tussen-CA's tot een
+ * vertrouwde root, naam en datum controleren, TLS
+ * CertificateVerify) kan nog niet; 'veilig' stopt dus
+ * nog eerlijk zodra een echte site een certificaat
+ * meestuurt. */
+
+typedef struct { u32 v[8]; } bn256;
+typedef struct {
+    bn256 m;        /* modulus */
+    u32 minv;       /* -m^-1 modulo 2^32 */
+    bn256 r2;       /* R^2 modulo m, met R = 2^256 */
+} bn_modulus;
+
+/* p = FFFFFFFF00000001000000000000000000000000
+ *     FFFFFFFFFFFFFFFFFFFFFFFF (stukjes klein-naar-groot) */
+static const bn_modulus p256_veld = {
+    {{0xffffffffu, 0xffffffffu, 0xffffffffu, 0x00000000u,
+      0x00000000u, 0x00000000u, 0x00000001u, 0xffffffffu}},
+    0x00000001u,
+    {{0x00000003u, 0x00000000u, 0xffffffffu, 0xfffffffbu,
+      0xfffffffeu, 0xffffffffu, 0xfffffffdu, 0x00000004u}}
+};
+/* n = FFFFFFFF00000000FFFFFFFFFFFFFFFF
+ *     BCE6FAADA7179E84F3B9CAC2FC632551 */
+static const bn_modulus p256_orde = {
+    {{0xfc632551u, 0xf3b9cac2u, 0xa7179e84u, 0xbce6faadu,
+      0xffffffffu, 0xffffffffu, 0x00000000u, 0xffffffffu}},
+    0xee00bc4fu,
+    {{0xbe79eea2u, 0x83244c95u, 0x49bd6fa6u, 0x4699799cu,
+      0x2b6bec59u, 0x2845b239u, 0xf3d95620u, 0x66e12d94u}}
+};
+
+static int bn_cmp(const bn256 *a, const bn256 *b)
+{
+    for (int i = 7; i >= 0; i--) {
+        if (a->v[i] != b->v[i])
+            return a->v[i] > b->v[i] ? 1 : -1;
+    }
+    return 0;
+}
+
+static int bn_is_nul(const bn256 *a)
+{
+    u32 verschil = 0;
+    for (int i = 0; i < 8; i++)
+        verschil |= a->v[i];
+    return verschil == 0;
+}
+
+/* uit = a - b; alleen als a >= b */
+static void bn_sub_raw(bn256 *uit, const bn256 *a, const bn256 *b)
+{
+    long long leen = 0;
+    bn256 resultaat;
+    for (int i = 0; i < 8; i++) {
+        long long verschil =
+            (long long)a->v[i] - (long long)b->v[i] - leen;
+        if (verschil < 0) {
+            verschil += 4294967296LL;
+            leen = 1;
+        } else {
+            leen = 0;
+        }
+        resultaat.v[i] = (u32)verschil;
+    }
+    *uit = resultaat;
+}
+
+static void bn_addmod(bn256 *uit, const bn256 *a, const bn256 *b,
+                      const bn_modulus *mod)
+{
+    u32 t[9];
+    u64 overdracht = 0;
+    for (int i = 0; i < 8; i++) {
+        u64 som = (u64)a->v[i] + (u64)b->v[i] + overdracht;
+        t[i] = (u32)som;
+        overdracht = som >> 32;
+    }
+    t[8] = (u32)overdracht;
+    bn256 laag;
+    for (int i = 0; i < 8; i++)
+        laag.v[i] = t[i];
+    if (t[8] || bn_cmp(&laag, &mod->m) >= 0) {
+        long long leen = 0;
+        for (int i = 0; i < 9; i++) {
+            long long verschil = (long long)t[i] -
+                (i < 8 ? (long long)mod->m.v[i] : 0) - leen;
+            if (verschil < 0) {
+                verschil += 4294967296LL;
+                leen = 1;
+            } else {
+                leen = 0;
+            }
+            t[i] = (u32)verschil;
+        }
+    }
+    for (int i = 0; i < 8; i++)
+        uit->v[i] = t[i];
+}
+
+static void bn_submod(bn256 *uit, const bn256 *a, const bn256 *b,
+                      const bn_modulus *mod)
+{
+    if (bn_cmp(a, b) >= 0) {
+        bn_sub_raw(uit, a, b);
+    } else {
+        bn256 verschil;
+        bn_sub_raw(&verschil, b, a);      /* b - a, tussen 1 en m-1 */
+        bn_sub_raw(uit, &mod->m, &verschil);
+    }
+}
+
+/* Montgomery: uit = a*b/R modulo m. Staan a en b als
+ * a*R en b*R in het geheugen, dan is de uitkomst weer
+ * netjes (a*b)*R: dezelfde vorm dus. */
+static void bn_mont_mul(bn256 *uit, const bn256 *a, const bn256 *b,
+                        const bn_modulus *mod)
+{
+    u32 t[17];
+    for (int i = 0; i < 17; i++)
+        t[i] = 0;
+    for (int i = 0; i < 8; i++) {
+        u64 overdracht = 0;
+        for (int j = 0; j < 8; j++) {
+            u64 som = (u64)t[i + j] +
+                      (u64)a->v[i] * (u64)b->v[j] + overdracht;
+            t[i + j] = (u32)som;
+            overdracht = som >> 32;
+        }
+        int k = i + 8;
+        while (overdracht) {
+            u64 som = (u64)t[k] + overdracht;
+            t[k] = (u32)som;
+            overdracht = som >> 32;
+            k++;
+        }
+    }
+    /* Reductie: maak de onderste 8 stukjes nul door er
+     * telkens een veelvoud van de modulus bij te tellen. */
+    for (int i = 0; i < 8; i++) {
+        u32 coef = t[i] * mod->minv;
+        u64 overdracht = 0;
+        for (int j = 0; j < 8; j++) {
+            u64 som = (u64)t[i + j] +
+                      (u64)coef * (u64)mod->m.v[j] + overdracht;
+            t[i + j] = (u32)som;
+            overdracht = som >> 32;
+        }
+        int k = i + 8;
+        while (overdracht) {
+            u64 som = (u64)t[k] + overdracht;
+            t[k] = (u32)som;
+            overdracht = som >> 32;
+            k++;
+        }
+    }
+    /* Uitkomst staat in t[8..16] en is kleiner dan 2m;
+     * omdat m dicht bij 2^256 ligt kan t[16] 1 zijn. */
+    bn256 laag;
+    for (int i = 0; i < 8; i++)
+        laag.v[i] = t[8 + i];
+    if (t[16] || bn_cmp(&laag, &mod->m) >= 0) {
+        long long leen = 0;
+        for (int i = 0; i < 9; i++) {
+            long long verschil = (long long)t[8 + i] -
+                (i < 8 ? (long long)mod->m.v[i] : 0) - leen;
+            if (verschil < 0) {
+                verschil += 4294967296LL;
+                leen = 1;
+            } else {
+                leen = 0;
+            }
+            t[8 + i] = (u32)verschil;
+        }
+    }
+    for (int i = 0; i < 8; i++)
+        uit->v[i] = t[8 + i];
+}
+
+static void bn_naar_mont(bn256 *uit, const bn256 *a,
+                         const bn_modulus *mod)
+{
+    bn_mont_mul(uit, a, &mod->r2, mod);
+}
+
+static void bn_van_mont(bn256 *uit, const bn256 *a,
+                        const bn_modulus *mod)
+{
+    bn256 een = {{1, 0, 0, 0, 0, 0, 0, 0}};
+    bn_mont_mul(uit, a, &een, mod);
+}
+
+/* Omgekeerde in Montgomery-vorm: a^(m-2) modulo m.
+ * Werkt omdat p en n allebei priem zijn. */
+static void bn_inverse_mont(bn256 *uit, const bn256 *a,
+                            const bn_modulus *mod)
+{
+    bn256 invoer = *a;
+    bn256 exponent = mod->m;
+    exponent.v[0] -= 2;               /* m is oneven, geen leen */
+    bn256 een = {{1, 0, 0, 0, 0, 0, 0, 0}};
+    bn256 resultaat;
+    bn_naar_mont(&resultaat, &een, mod);
+    for (int bit = 255; bit >= 0; bit--) {
+        bn_mont_mul(&resultaat, &resultaat, &resultaat, mod);
+        if ((exponent.v[bit / 32] >> (bit % 32)) & 1u)
+            bn_mont_mul(&resultaat, &resultaat, &invoer, mod);
+    }
+    *uit = resultaat;
+}
+
+static void bn_van_bytes(bn256 *uit, const u8 bytes[32])
+{
+    for (int i = 0; i < 8; i++) {
+        const u8 *b = bytes + (7 - i) * 4;
+        uit->v[i] = ((u32)b[0] << 24) | ((u32)b[1] << 16) |
+                    ((u32)b[2] << 8) | (u32)b[3];
+    }
+}
+
+/* Klein veelvoud in Montgomery-vorm: gewoon optellen. */
+static void bn_keer2(bn256 *uit, const bn256 *a)
+{
+    bn_addmod(uit, a, a, &p256_veld);
+}
+static void bn_keer3(bn256 *uit, const bn256 *a)
+{
+    bn256 dubbel;
+    bn_keer2(&dubbel, a);
+    bn_addmod(uit, &dubbel, a, &p256_veld);
+}
+static void bn_keer4(bn256 *uit, const bn256 *a)
+{
+    bn256 dubbel;
+    bn_keer2(&dubbel, a);
+    bn_keer2(uit, &dubbel);
+}
+static void bn_keer8(bn256 *uit, const bn256 *a)
+{
+    bn256 vier;
+    bn_keer4(&vier, a);
+    bn_keer2(uit, &vier);
+}
+
+/* Punt op P-256 in Jacobiaanse coordinaten (x, y, z),
+ * alle drie in Montgomery-vorm modulo p. Zo hoeft er
+ * maar een keer gedeeld te worden, helemaal op het einde. */
+typedef struct {
+    bn256 x, y, z;
+    int oneindig;
+} p256_punt;
+
+static void p256_dubbel(p256_punt *uit, const p256_punt *punt)
+{
+    if (punt->oneindig || bn_is_nul(&punt->y)) {
+        uit->oneindig = 1;
+        return;
+    }
+    bn256 x = punt->x, y = punt->y, z = punt->z;
+    bn256 delta, gamma, beta, alpha, tmp, tmp2;
+    bn_mont_mul(&delta, &z, &z, &p256_veld);
+    bn_mont_mul(&gamma, &y, &y, &p256_veld);
+    bn_mont_mul(&beta, &x, &gamma, &p256_veld);
+    bn_submod(&tmp, &x, &delta, &p256_veld);
+    bn_addmod(&tmp2, &x, &delta, &p256_veld);
+    bn_mont_mul(&alpha, &tmp, &tmp2, &p256_veld);
+    bn_keer3(&alpha, &alpha);         /* a = -3 op P-256 */
+    bn_keer8(&tmp, &beta);
+    bn_mont_mul(&tmp2, &alpha, &alpha, &p256_veld);
+    bn_submod(&uit->x, &tmp2, &tmp, &p256_veld);
+    bn_addmod(&tmp, &y, &z, &p256_veld);
+    bn_mont_mul(&tmp, &tmp, &tmp, &p256_veld);
+    bn_submod(&tmp, &tmp, &gamma, &p256_veld);
+    bn_submod(&uit->z, &tmp, &delta, &p256_veld);
+    bn_keer4(&tmp, &beta);
+    bn_submod(&tmp, &tmp, &uit->x, &p256_veld);
+    bn_mont_mul(&tmp, &alpha, &tmp, &p256_veld);
+    bn_mont_mul(&tmp2, &gamma, &gamma, &p256_veld);
+    bn_keer8(&tmp2, &tmp2);
+    bn_submod(&uit->y, &tmp, &tmp2, &p256_veld);
+    uit->oneindig = 0;
+}
+
+static void p256_optellen(p256_punt *uit, const p256_punt *a,
+                          const p256_punt *b)
+{
+    if (a->oneindig) {
+        *uit = *b;
+        return;
+    }
+    if (b->oneindig) {
+        *uit = *a;
+        return;
+    }
+    bn256 x1 = a->x, y1 = a->y, z1 = a->z;
+    bn256 x2 = b->x, y2 = b->y, z2 = b->z;
+    bn256 z1z1, z2z2, u1, u2, s1, s2, h, s_verschil;
+    bn_mont_mul(&z1z1, &z1, &z1, &p256_veld);
+    bn_mont_mul(&z2z2, &z2, &z2, &p256_veld);
+    bn_mont_mul(&u1, &x1, &z2z2, &p256_veld);
+    bn_mont_mul(&u2, &x2, &z1z1, &p256_veld);
+    bn_mont_mul(&s1, &y1, &z2, &p256_veld);
+    bn_mont_mul(&s1, &s1, &z2z2, &p256_veld);
+    bn_mont_mul(&s2, &y2, &z1, &p256_veld);
+    bn_mont_mul(&s2, &s2, &z1z1, &p256_veld);
+    bn_submod(&h, &u2, &u1, &p256_veld);
+    bn_submod(&s_verschil, &s2, &s1, &p256_veld);
+    if (bn_is_nul(&h)) {
+        if (!bn_is_nul(&s_verschil)) {
+            uit->oneindig = 1;        /* P + (-P) */
+            return;
+        }
+        p256_dubbel(uit, a);          /* P + P */
+        return;
+    }
+    bn256 i, j, r, v, tmp, tmp2;
+    bn_keer2(&tmp, &h);
+    bn_mont_mul(&i, &tmp, &tmp, &p256_veld);
+    bn_mont_mul(&j, &h, &i, &p256_veld);
+    bn_keer2(&r, &s_verschil);
+    bn_mont_mul(&v, &u1, &i, &p256_veld);
+    bn_mont_mul(&tmp, &r, &r, &p256_veld);
+    bn_submod(&tmp, &tmp, &j, &p256_veld);
+    bn_keer2(&tmp2, &v);
+    bn_submod(&uit->x, &tmp, &tmp2, &p256_veld);
+    bn_submod(&tmp, &v, &uit->x, &p256_veld);
+    bn_mont_mul(&tmp, &r, &tmp, &p256_veld);
+    bn_mont_mul(&tmp2, &s1, &j, &p256_veld);
+    bn_keer2(&tmp2, &tmp2);
+    bn_submod(&uit->y, &tmp, &tmp2, &p256_veld);
+    bn_addmod(&tmp, &z1, &z2, &p256_veld);
+    bn_mont_mul(&tmp, &tmp, &tmp, &p256_veld);
+    bn_submod(&tmp, &tmp, &z1z1, &p256_veld);
+    bn_submod(&tmp, &tmp, &z2z2, &p256_veld);
+    bn_mont_mul(&uit->z, &tmp, &h, &p256_veld);
+    uit->oneindig = 0;
+}
+
+/* scalair (gewoon getal, geen Montgomery) keer een punt */
+static void p256_scalair_mul(p256_punt *uit, const bn256 *scalair,
+                             const p256_punt *punt)
+{
+    p256_punt resultaat;
+    resultaat.oneindig = 1;
+    for (int bit = 255; bit >= 0; bit--) {
+        p256_dubbel(&resultaat, &resultaat);
+        if ((scalair->v[bit / 32] >> (bit % 32)) & 1u)
+            p256_optellen(&resultaat, &resultaat, punt);
+    }
+    *uit = resultaat;
+}
+
+/* Openbare sleutel (04 || x || y) lezen en controleren
+ * dat het punt echt op de kromme ligt. */
+static int p256_punt_van_bytes(p256_punt *uit, const u8 sleutel[65])
+{
+    if (sleutel[0] != 0x04)
+        return 0;
+    bn256 x, y;
+    bn_van_bytes(&x, sleutel + 1);
+    bn_van_bytes(&y, sleutel + 33);
+    if (bn_cmp(&x, &p256_veld.m) >= 0 ||
+        bn_cmp(&y, &p256_veld.m) >= 0)
+        return 0;
+    bn_naar_mont(&uit->x, &x, &p256_veld);
+    bn_naar_mont(&uit->y, &y, &p256_veld);
+    bn256 een = {{1, 0, 0, 0, 0, 0, 0, 0}};
+    bn_naar_mont(&uit->z, &een, &p256_veld);
+    uit->oneindig = 0;
+    /* y^2 = x^3 - 3x + b ? */
+    static const bn256 b_plain = {
+        {0x27d2604bu, 0x3bce3c3eu, 0xcc53b0f6u, 0x651d06b0u,
+         0x769886bcu, 0xb3ebbd55u, 0xaa3a93e7u, 0x5ac635d8u}
+    };
+    bn256 links, rechts, tmp;
+    bn_mont_mul(&links, &uit->y, &uit->y, &p256_veld);
+    bn_mont_mul(&rechts, &uit->x, &uit->x, &p256_veld);
+    bn_mont_mul(&rechts, &rechts, &uit->x, &p256_veld);
+    bn_keer3(&tmp, &uit->x);
+    bn_submod(&rechts, &rechts, &tmp, &p256_veld);
+    bn_naar_mont(&tmp, &b_plain, &p256_veld);
+    bn_addmod(&rechts, &rechts, &tmp, &p256_veld);
+    return bn_cmp(&links, &rechts) == 0;
+}
+
+static void p256_generator(p256_punt *uit)
+{
+    static const u8 g_bytes[65] = {
+        0x04,
+        0x6b,0x17,0xd1,0xf2,0xe1,0x2c,0x42,0x47,
+        0xf8,0xbc,0xe6,0xe5,0x63,0xa4,0x40,0xf2,
+        0x77,0x03,0x7d,0x81,0x2d,0xeb,0x33,0xa0,
+        0xf4,0xa1,0x39,0x45,0xd8,0x98,0xc2,0x96,
+        0x4f,0xe3,0x42,0xe2,0xfe,0x1a,0x7f,0x9b,
+        0x8e,0xe7,0xeb,0x4a,0x7c,0x0f,0x9e,0x16,
+        0x2b,0xce,0x33,0x57,0x6b,0x31,0x5e,0xce,
+        0xcb,0xb6,0x40,0x68,0x37,0xbf,0x51,0xf5
+    };
+    p256_punt_van_bytes(uit, g_bytes);
+}
+
+/* ECDSA controleren: klopt handtekening (r, s) over de
+ * SHA-256-hash, met deze openbare sleutel? */
+static int ecdsa_p256_controleer(const u8 sleutel[65],
+                                 const u8 hash[32],
+                                 const u8 r_bytes[32],
+                                 const u8 s_bytes[32])
+{
+    p256_punt q, g, deel1, deel2, som;
+    if (!p256_punt_van_bytes(&q, sleutel))
+        return 0;
+    bn256 r, s, e;
+    bn_van_bytes(&r, r_bytes);
+    bn_van_bytes(&s, s_bytes);
+    bn_van_bytes(&e, hash);
+    if (bn_is_nul(&r) || bn_is_nul(&s) ||
+        bn_cmp(&r, &p256_orde.m) >= 0 ||
+        bn_cmp(&s, &p256_orde.m) >= 0)
+        return 0;
+    if (bn_cmp(&e, &p256_orde.m) >= 0)
+        bn_sub_raw(&e, &e, &p256_orde.m);
+    bn256 e_mont, r_mont, s_mont, w, u1_mont, u2_mont, u1, u2;
+    bn_naar_mont(&e_mont, &e, &p256_orde);
+    bn_naar_mont(&r_mont, &r, &p256_orde);
+    bn_naar_mont(&s_mont, &s, &p256_orde);
+    bn_inverse_mont(&w, &s_mont, &p256_orde);
+    bn_mont_mul(&u1_mont, &e_mont, &w, &p256_orde);
+    bn_mont_mul(&u2_mont, &r_mont, &w, &p256_orde);
+    bn_van_mont(&u1, &u1_mont, &p256_orde);
+    bn_van_mont(&u2, &u2_mont, &p256_orde);
+    p256_generator(&g);
+    p256_scalair_mul(&deel1, &u1, &g);
+    p256_scalair_mul(&deel2, &u2, &q);
+    p256_optellen(&som, &deel1, &deel2);
+    if (som.oneindig || bn_is_nul(&som.z))
+        return 0;
+    /* Naar gewone coordinaten: x / z^2 */
+    bn256 z_inv, z_inv2, x_mont, x;
+    bn_inverse_mont(&z_inv, &som.z, &p256_veld);
+    bn_mont_mul(&z_inv2, &z_inv, &z_inv, &p256_veld);
+    bn_mont_mul(&x_mont, &som.x, &z_inv2, &p256_veld);
+    bn_van_mont(&x, &x_mont, &p256_veld);
+    if (bn_cmp(&x, &p256_orde.m) >= 0)
+        bn_sub_raw(&x, &x, &p256_orde.m);
+    return bn_cmp(&x, &r) == 0;
+}
+
+/* Zelftest: testvector uit RFC 6979, bijlage A.2.5.
+ * Bericht "sample", SHA-256, bekende sleutel en (r, s).
+ * Een omgedraaid bit in s moet geweigerd worden. */
+static int ecdsa_p256_zelftest(void)
+{
+    static const u8 sleutel[65] = { 
+        0x04, 0x60, 0xfe, 0xd4, 0xba, 0x25, 0x5a, 0x9d,
+        0x31, 0xc9, 0x61, 0xeb, 0x74, 0xc6, 0x35, 0x6d,
+        0x68, 0xc0, 0x49, 0xb8, 0x92, 0x3b, 0x61, 0xfa,
+        0x6c, 0xe6, 0x69, 0x62, 0x2e, 0x60, 0xf2, 0x9f,
+        0xb6, 0x79, 0x03, 0xfe, 0x10, 0x08, 0xb8, 0xbc,
+        0x99, 0xa4, 0x1a, 0xe9, 0xe9, 0x56, 0x28, 0xbc,
+        0x64, 0xf2, 0xf1, 0xb2, 0x0c, 0x2d, 0x7e, 0x9f,
+        0x51, 0x77, 0xa3, 0xc2, 0x94, 0xd4, 0x46, 0x22,
+        0x99,
+     };
+    static const u8 r_bytes[32] = { 
+        0xef, 0xd4, 0x8b, 0x2a, 0xac, 0xb6, 0xa8, 0xfd,
+        0x11, 0x40, 0xdd, 0x9c, 0xd4, 0x5e, 0x81, 0xd6,
+        0x9d, 0x2c, 0x87, 0x7b, 0x56, 0xaa, 0xf9, 0x91,
+        0xc3, 0x4d, 0x0e, 0xa8, 0x4e, 0xaf, 0x37, 0x16,
+     };
+    static u8 s_bytes[32] = { 
+        0x08, 0x34, 0xe3, 0x6a, 0xd2, 0x9a, 0x83, 0xbf,
+        0x2b, 0xc9, 0x38, 0x5e, 0x49, 0x1d, 0x60, 0x99,
+        0xc8, 0xfd, 0xf9, 0xd1, 0xed, 0x67, 0xaa, 0x7e,
+        0xa5, 0xf5, 0x1f, 0x93, 0x78, 0x28, 0x57, 0xa9,
+     };
+    u8 hash[32];
+    sha256((const u8 *)"sample", 6, hash);
+    if (!ecdsa_p256_controleer(sleutel, hash, r_bytes, s_bytes))
+        return 0;
+    s_bytes[31] ^= 1;
+    int geweigerd =
+        !ecdsa_p256_controleer(sleutel, hash, r_bytes, s_bytes);
+    s_bytes[31] ^= 1;
+    return geweigerd;
+}
+
+/* Een DER-getal (INTEGER) naar 32 bytes, met controle
+ * op negatief, te groot of slordig geschreven nullen. */
+static int ecdsa_der_getal(const der_doos *doos, u8 uit[32])
+{
+    if (doos->tag != 0x02 || doos->inhoud_lengte < 1)
+        return 0;
+    const u8 *p = doos->inhoud;
+    int lengte = doos->inhoud_lengte;
+    if (p[0] & 0x80)
+        return 0;                     /* negatief */
+    if (lengte > 1 && p[0] == 0 && !(p[1] & 0x80))
+        return 0;                     /* overbodige nul */
+    while (lengte > 0 && p[0] == 0) {
+        p++;
+        lengte--;
+    }
+    if (lengte < 1 || lengte > 32)
+        return 0;
+    for (int i = 0; i < 32; i++)
+        uit[i] = 0;
+    for (int i = 0; i < lengte; i++)
+        uit[32 - lengte + i] = p[i];
+    return 1;
+}
+
+/* Openbare sleutel van de oefen-CA 'Alissa Oefen-CA'.
+ * Die staat ingebouwd, zoals een browser vertrouwde
+ * uitgevers ingebouwd heeft. Het is alleen een oefen-CA:
+ * geen echte site wordt hiermee vertrouwd. */
+static const u8 oefen_ca_sleutel[65] = { 
+        0x04, 0x40, 0x9b, 0x02, 0x6b, 0x79, 0x82, 0x19,
+        0x66, 0xc6, 0x52, 0x88, 0x12, 0x7c, 0xda, 0xf6,
+        0x08, 0x6d, 0x9a, 0x1b, 0x05, 0x3e, 0x4e, 0xc1,
+        0x0d, 0xb4, 0x26, 0x7b, 0x8b, 0x7d, 0x74, 0xcf,
+        0x0f, 0xa3, 0x62, 0x29, 0x44, 0x8c, 0xa2, 0xb9,
+        0xe6, 0xa5, 0xa7, 0xbf, 0x89, 0xa5, 0x43, 0x7a,
+        0x6c, 0x65, 0x9f, 0x6a, 0xa2, 0x62, 0xdb, 0xae,
+        0x40, 0x83, 0xe8, 0x12, 0xb0, 0x8e, 0xfb, 0x3d,
+        0x75,
+     };
+
+/* Handtekening op het oefencertificaat controleren.
+ * Met knoei=1 veranderen we eerst stiekem een letter in
+ * de getekende inhoud; dat moet geweigerd worden. */
+static int oefencertificaat_controleer(int knoei)
+{
+    int lengte = (int)sizeof(oefencertificaat_der);
+    der_doos certificaat, tbs, alg, handtekening;
+    const u8 *cursor = oefencertificaat_der;
+    const u8 *einde = cursor + lengte;
+    if (!der_volgende(&cursor, einde, &certificaat) ||
+        certificaat.tag != 0x30 || cursor != einde)
+        return 0;
+    const u8 *tbs_start = certificaat.inhoud;
+    cursor = certificaat.inhoud;
+    einde = cursor + certificaat.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &tbs) || tbs.tag != 0x30 ||
+        !der_volgende(&cursor, einde, &alg) ||
+        !der_volgende(&cursor, einde, &handtekening) ||
+        handtekening.tag != 0x03 ||
+        handtekening.inhoud_lengte < 2 ||
+        handtekening.inhoud[0] != 0 || cursor != einde)
+        return 0;
+    der_doos alg_oid, alg_parameter;
+    int heeft_parameter;
+    static const u8 oid_ecdsa_sha256[] =
+        {0x2a,0x86,0x48,0xce,0x3d,0x04,0x03,0x02};
+    if (!der_algoritme(&alg, &alg_oid, &alg_parameter,
+                       &heeft_parameter) ||
+        !der_is(&alg_oid, oid_ecdsa_sha256, 8))
+        return 0;
+    /* Handtekening zelf is weer DER: SEQUENCE(r, s) */
+    der_doos sig, r_doos, s_doos;
+    cursor = handtekening.inhoud + 1;
+    einde = handtekening.inhoud + handtekening.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &sig) || sig.tag != 0x30 ||
+        cursor != einde)
+        return 0;
+    cursor = sig.inhoud;
+    einde = cursor + sig.inhoud_lengte;
+    u8 r_bytes[32], s_bytes[32];
+    if (!der_volgende(&cursor, einde, &r_doos) ||
+        !der_volgende(&cursor, einde, &s_doos) ||
+        cursor != einde ||
+        !ecdsa_der_getal(&r_doos, r_bytes) ||
+        !ecdsa_der_getal(&s_doos, s_bytes))
+        return 0;
+    u8 hash[32];
+    if (!knoei) {
+        sha256(tbs_start, tbs.totaal_lengte, hash);
+    } else {
+        static u8 kopie[1024];
+        if (tbs.totaal_lengte > (int)sizeof(kopie))
+            return 0;
+        for (int i = 0; i < tbs.totaal_lengte; i++)
+            kopie[i] = tbs_start[i];
+        /* Eerste letter van coldmania.be stiekem veranderen */
+        const char *naam = "coldmania.be";
+        for (int i = 0; i + 12 <= tbs.totaal_lengte; i++) {
+            int zelfde = 1;
+            for (int j = 0; j < 12; j++)
+                if (kopie[i + j] != (u8)naam[j])
+                    zelfde = 0;
+            if (zelfde) {
+                kopie[i] ^= 1;
+                break;
+            }
+        }
+        sha256(kopie, tbs.totaal_lengte, hash);
+    }
+    return ecdsa_p256_controleer(oefen_ca_sleutel, hash,
+                                 r_bytes, s_bytes);
+}
+
+/* Commando 'ecdsa': handtekening op het oefencertificaat
+ * echt controleren, inclusief knoei-test. */
+static void ecdsa(void)
+{
+    print("Internet les 13: ECDSA P-256 controleren.\n");
+    print("Alissa: plezant, nu controleer ik de\n");
+    print("handtekening op het paspoort echt, met de\n");
+    print("openbare sleutel van de oefen-CA.\n");
+    print(ecdsa_p256_zelftest()
+          ? "Zelftest: RFC 6979-testvector klopt\n"
+            "(bericht 'sample'), omgedraaid bit\n"
+            "in s geweigerd.\n"
+          : "Zelftest: ECDSA klopt NIET.\n");
+    print("\nOefencertificaat coldmania.be, uitgever\n");
+    print("Alissa Oefen-CA (typ 'certificaat lees'):\n");
+    print(oefencertificaat_controleer(0)
+          ? "Handtekening (ECDSA met SHA-256) klopt:\n"
+            "echt getekend door de oefen-CA en de\n"
+            "inhoud is niet veranderd.\n"
+          : "Handtekening klopt NIET.\n");
+    print(oefencertificaat_controleer(1)
+          ? "Knoei-test MISLUKT: veranderde inhoud\n"
+            "werd aanvaard.\n"
+          : "Knoei-test: een letter stiekem veranderd\n"
+            "in de naam, en hop, geweigerd.\n");
+    print("\nEerlijk: de oefen-CA-sleutel staat ingebouwd,\n");
+    print("zoals een browser vertrouwde uitgevers heeft.\n");
+    print("Bij een echte site moet Geert nog de hele\n");
+    print("keten volgen tot een vertrouwde root, naam\n");
+    print("en datum controleren en CertificateVerify\n");
+    print("nakijken. Dat kan nog niet, dus 'veilig'\n");
+    print("stopt nog eerlijk bij een echt certificaat.\n");
 }
 
 /* --- Internet, les 9: X25519 + TLS-handshake-oefening ---
@@ -5402,8 +6058,9 @@ static void handshake(void)
     print_hex_kort(vingerafdruk, 8);
     print("\n  Eerlijk: dit paspoort is een oefening.\n");
     print("  Handtekeningen controleren kan ik sinds\n");
-    print("  les 10 wel (typ 'handtekening') en X.509\n");
-    print("  lezen sinds les 12 (typ 'certificaat lees').\n");
+    print("  les 10 wel (typ 'handtekening'), X.509\n");
+    print("  lezen sinds les 12 ('certificaat lees')\n");
+    print("  en ECDSA controleren sinds les 13 ('ecdsa').\n");
 
     /* Stap 3: sleutel afspreken met X25519 */
     x25519(client_geheim, site_openbaar, geheim_client);
@@ -5490,7 +6147,8 @@ static void handshake(void)
     print("Eerlijk: dit was een oefening in Geert zelf.\n");
     print("De handshake echt over TCP kan sinds les 11:\n");
     print("typ 'veilig coldmania.be'. Het X.509-\n");
-    print("certificaat lezen kan sinds les 12.\n");
+    print("certificaat lezen kan sinds les 12 en de\n");
+    print("ECDSA-handtekening controleren sinds les 13.\n");
 }
 
 /* --- Internet, les 10: handtekeningen controleren ---
@@ -6080,9 +6738,10 @@ static void handtekening(const char *arg)
           : "Zelftest: Ed25519 klopt NIET.\n");
     print("Eerlijk: dit algoritme is echt, maar site-\n");
     print("certificaten gebruiken meestal ECDSA of RSA\n");
-    print("in X.509-formaat. Dat lezen is een volgende\n");
-    print("les; de handshake echt over TCP kan sinds\n");
-    print("les 11, seffens zijn we er.\n");
+    print("in X.509-formaat. Dat lezen kan sinds les 12\n");
+    print("en ECDSA controleren sinds les 13 ('ecdsa');\n");
+    print("de handshake over TCP kan sinds les 11,\n");
+    print("seffens zijn we er.\n");
 }
 
 /* --- Internet, les 11: TLS-handshake echt over TCP ---
@@ -6829,9 +7488,9 @@ static void veilig(const char *arg)
     }
     if (certificaat_gezien) {
         print("4. De server stuurt een certificaat mee.\n");
-        print("Eerlijk: dat kan ik nog niet controleren\n");
-        print("(handtekening en keten controleren zijn\n");
-        print("volgende lessen), dus ik stop hier\n");
+        print("Eerlijk: dat kan ik nog niet helemaal\n");
+        print("controleren (ECDSA kan sinds les 13, maar\n");
+        print("de keten nog niet), dus ik stop hier\n");
         print("in plaats van te doen alsof het klopt.\n");
         tls_sluit();
         return;
@@ -6986,7 +7645,8 @@ static void veilig(const char *arg)
     print("\nVersleuteld gepraat met TLS 1.3-achtige\n");
     print("handshake over TCP. Eerlijk: het certificaat\n");
     print("van de site is nog niet gecontroleerd\n");
-    print("(ECDSA/keten zijn volgende lessen), dus dat\n");
+    print("(keten controleren is een volgende les),\n");
+    print("dus dat\n");
     print("de site echt is wie hij zegt, is nog niet\n");
     print("bewezen. Waarmee kan ik helpen?\n");
 }
@@ -7590,7 +8250,7 @@ static void voer_commando_uit(const char *cmd)
         print("  browser <adres> - http-site openen\n");
         print("  veilig <adres> - TLS over TCP, versleuteld (les 11)\n");
         print("  versleutel <tekst>, ontsleutel, hash <tekst>\n");
-        print("  https, certificaat [lees] - TLS/certificaat (les 12)\n");
+        print("  https, certificaat [lees], ecdsa - certificaat (les 13)\n");
         print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
         print("  geheim <tekst>, ongeheim - ChaCha20 echt (les 7)\n");
         print("  bewaak <tekst>, controleer, knoei - Poly1305\n");
@@ -7715,6 +8375,9 @@ static void voer_commando_uit(const char *cmd)
                str_equal_ci(woord, "certificaten")) {
         if (str_equal_ci(arg, "lees") || str_equal_ci(arg, "x509"))
             certificaat_lees();
+        else if (str_equal_ci(arg, "ecdsa") ||
+                 str_equal_ci(arg, "controleer"))
+            ecdsa();
         else
             certificaat_uitleg();
     } else if (str_equal_ci(woord, "handshake") ||
@@ -7723,6 +8386,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "handtekening") ||
                str_equal_ci(woord, "ed25519")) {
         handtekening(arg);
+    } else if (str_equal_ci(woord, "ecdsa") ||
+               str_equal_ci(woord, "p256")) {
+        ecdsa();
     } else if (str_equal_ci(woord, "veilig")) {
         veilig(arg);
     } else if (str_equal_ci(woord, "agenda")) {
