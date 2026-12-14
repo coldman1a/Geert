@@ -1100,6 +1100,23 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   die Alissa uitvoert, nog geen losse machinecode
   uit een echte App Store. Hiermee is de nieuwe
   reeks van 20 lessen voltooid
+- [x] Mijn programma's / bibliotheek (nieuwe
+  reeks les 1 van 10): klik MIJN APPS in de
+  menubalk van het grafische bureaublad (of typ
+  `bibliotheek` of `mijnapps`) en al je eigen en
+  geinstalleerde programma's staan als kleurrijke
+  kaarten bij elkaar in een frosted venster met
+  het echte Coldmania-logo en een regenboogstrip,
+  met erboven hoeveel er van jou zijn, hoeveel uit
+  de winkel en hoeveel er nu draaien. Per kaart
+  zie je of het programma zelf gemaakt is of uit
+  de Programmawinkel komt; DRAAI voert het uit in
+  tekst en WIS haalt het weg. Is er nog niks, dan
+  wijst Alissa je met een knop naar de winkel.
+  `bibliotheek lijst` toont de lijst in tekst en
+  `bewaar` zet alles op schijf. Eerlijk: nog
+  steeds reeksen commando's die Alissa uitvoert,
+  geen losse machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
