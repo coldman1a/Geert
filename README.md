@@ -1017,6 +1017,23 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   stap richting programma's draaien: eerst de
   ingebouwde programma's netjes starten, later
   losse programma's van schijf
+- [x] Mission Control / programma's draaien
+  (nieuwe reeks les 17 van 20): programma's
+  blijven draaien als je hun venster minimaliseert
+  met de gele stoplichtknop; de rode knop stopt
+  een programma echt. In het dock staat een helder
+  groen stipje onder draaiende programma's en in
+  het Launchpad een groene stip op hun icoon.
+  Klik MISSIE in de menubalk (of typ `missie`) en
+  alle draaiende programma's staan als kleine
+  vensters naast elkaar, zoals Mission Control op
+  een iMac; klikken wisselt ernaartoe, Esc of
+  buiten klikken gaat terug naar het bureaublad.
+  In tekst toont `draait` de lijst van draaiende
+  programma's en stopt `stop reken` er een
+  (`stop alles` stopt ze allemaal). Zo leert Geert
+  programma's draaien en beheren; losse
+  programma's van schijf komen later
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
