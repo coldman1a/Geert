@@ -23433,6 +23433,7 @@ static int code_getal(const char *tekst, int *uit)
     return 1;
 }
 static int lessen500_code_op(const char *woord, int *a);
+static int lessen1000_code_op(const char *woord, int *a);
 static int lessen500_code_op2(const char *woord, int *a,
     int *b, int *c, int *d, char *tekst, int *geheugen,
     int *stapel, int *sp);
@@ -23479,6 +23480,7 @@ static int code_instructie_ok(const char *regel)
         int dgeheugen[8] = {0,0,0,0,0,0,0,0};
         int dstapel[8] = {0,0,0,0,0,0,0,0};
         if (lessen500_code_op(woord, &dummy) > 0 ||
+            lessen1000_code_op(woord, &dummy) > 0 ||
             lessen500_code_op2(woord, &dummy, &d2, &d3,
                 &d4, dtekst, dgeheugen, dstapel, &dsp) > 0)
             return 1;
@@ -23704,6 +23706,8 @@ static void draaicode_met(const char *arg, int debug)
             print("\n");
         }
         int op500 = lessen500_code_op(woord, &reg_a);
+        if (!op500)
+            op500 = lessen1000_code_op(woord, &reg_a);
         if (!op500)
             op500 = lessen500_code_op2(woord, &reg_a,
                 &reg_b, &reg_c, &reg_d, code_tekst,
@@ -25978,11 +25982,179 @@ static void alissakent_commando(const char *arg)
     print(gebruikersnaam);
     print(".\nTyp 'alissakent lijst'.\n");
 }
+
+/* --- Lessen 551-600 (batch 2 van nieuwe 500):
+ * 50 bytecode-bewerkingen op register A, plus
+ * echte algoritmes uit openbare bronnen, zelf
+ * nagebouwd in Coldcore: CRC-32 (IEEE 802.3,
+ * polynoom 0xEDB88320), FNV-1a hash (publiek
+ * domein, Fowler/Noll/Vo), xorshift32 (Marsaglia,
+ * publiek domein) en LCG (klassieke constanten).
+ * Bronnen en licenties staan in README. */
+static u32 crc32_bytes(const unsigned char *data, int len)
+{
+    u32 crc = 0xffffffffu;
+    for (int i = 0; i < len; i++) {
+        crc ^= data[i];
+        for (int j = 0; j < 8; j++)
+            crc = (crc >> 1) ^ (0xedb88320u & (0u - (crc & 1u)));
+    }
+    return crc ^ 0xffffffffu;
+}
+static u32 fnv1a_bytes(const unsigned char *data, int len)
+{
+    u32 h = 2166136261u;
+    for (int i = 0; i < len; i++) {
+        h ^= data[i];
+        h *= 16777619u;
+    }
+    return h;
+}
+static const struct { const char *naam; int soort; int getal; }
+lessen1000_ops[50] = {
+    {"tel3",0,3},
+    {"tel7",0,7},
+    {"tel25",0,25},
+    {"tel250",0,250},
+    {"min3",1,3},
+    {"min7",1,7},
+    {"min25",1,25},
+    {"min250",1,250},
+    {"maal3",2,3},
+    {"maal6",2,6},
+    {"maal7",2,7},
+    {"maal25",2,25},
+    {"deel3",3,3},
+    {"deel6",3,6},
+    {"deel7",3,7},
+    {"deel25",3,25},
+    {"rest3",4,3},
+    {"rest7",4,7},
+    {"rest25",4,25},
+    {"rest250",4,250},
+    {"kwadraatplus2",5,2},
+    {"kwadraatmin2",5,-2},
+    {"verdubbelplus2",6,2},
+    {"verdubbelmin2",6,-2},
+    {"driedubbelplus2",7,2},
+    {"driedubbelmin2",7,-2},
+    {"helftmin1",8,-1},
+    {"derdemin1",9,-1},
+    {"afrondvijfentwintig",10,25},
+    {"vijftal",21,5},
+    {"tienduizendtallen",11,10000},
+    {"honderdduizendtallen",11,100000},
+    {"begrens10",12,10},
+    {"begrens500",12,500},
+    {"begrens10000",12,10000},
+    {"minstens100",13,100},
+    {"hoogstens1000",14,1000},
+    {"macht5",15,5},
+    {"macht6",15,6},
+    {"wortelmin1",16,-1},
+    {"omkeermin1",17,-1},
+    {"positiefmin1",18,-1},
+    {"productcijfers",22,0},
+    {"aantalcijfers",23,0},
+    {"omkeercijfers",24,0},
+    {"crc32byte",25,0},
+    {"fnv1abyte",26,0},
+    {"xorshift",27,0},
+    {"lcgvolgende",28,0},
+    {"checksumbyte",29,0}
+};
+static int lessen1000_code_op(const char *woord, int *a)
+{
+    for (int i = 0; i < 50; i++) {
+        if (!str_equal_ci(woord, lessen1000_ops[i].naam))
+            continue;
+        int v = *a, p = lessen1000_ops[i].getal, uit = v;
+        switch (lessen1000_ops[i].soort) {
+        case 0: uit = v + p; break;
+        case 1: uit = v - p; break;
+        case 2: uit = v * p; break;
+        case 3: uit = v / p; break;
+        case 4: uit = v % p; break;
+        case 5: uit = v * v + p; break;
+        case 6: uit = v * 2 + p; break;
+        case 7: uit = v * 3 + p; break;
+        case 8: uit = v / 2 + p; break;
+        case 9: uit = v / 3 + p; break;
+        case 10: {
+            int rest = v % p; if (rest < 0) rest = -rest;
+            uit = v - (v % p);
+            if (rest * 2 >= p) uit += v < 0 ? -p : p;
+            break; }
+        case 11: {
+            int w = v < 0 ? -v : v;
+            uit = (w / p) % 10; break; }
+        case 12: uit = v > p ? p : v < -p ? -p : v; break;
+        case 13: uit = v < p ? p : v; break;
+        case 14: uit = v > p ? p : v; break;
+        case 15: {
+            uit = 1;
+            for (int j = 0; j < p; j++) {
+                uit *= v;
+                if (uit > 1000000 || uit < -1000000)
+                    return -1;
+            }
+            break; }
+        case 16: {
+            if (v < 0) return -1;
+            int w = 0;
+            while ((w + 1) * (w + 1) <= v) w++;
+            uit = w + p; break; }
+        case 17: uit = -v + p; break;
+        case 18: uit = (v < 0 ? -v : v) + p; break;
+        case 21: uit = v / p * p; break;
+        case 22: {              /* productcijfers */
+            int w = v < 0 ? -v : v; uit = w ? 1 : 0;
+            while (w) { uit *= w % 10; w /= 10; }
+            break; }
+        case 23: {              /* aantalcijfers */
+            int w = v < 0 ? -v : v; uit = 1;
+            while (w >= 10) { uit++; w /= 10; }
+            break; }
+        case 24: {              /* omkeercijfers */
+            int w = v < 0 ? -v : v; uit = 0;
+            while (w) { uit = uit * 10 + w % 10; w /= 10; }
+            if (v < 0) uit = -uit;
+            break; }
+        case 25: {              /* crc32byte */
+            unsigned char b = (unsigned char)(v & 0xff);
+            uit = (int)(crc32_bytes(&b, 1) % 1000000u);
+            break; }
+        case 26: {              /* fnv1abyte */
+            unsigned char b = (unsigned char)(v & 0xff);
+            uit = (int)(fnv1a_bytes(&b, 1) % 1000000u);
+            break; }
+        case 27: {              /* xorshift32 */
+            u32 x = (u32)v;
+            if (!x) x = 2463534242u;
+            x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+            uit = (int)(x % 1000000u);
+            break; }
+        case 28:                 /* lcgvolgende */
+            uit = (int)(((u32)v * 1103515245u + 12345u)
+                        % 1000000u);
+            break;
+        default:                 /* checksumbyte */
+            uit = (v & 0xff) + ((v >> 8) & 0xff);
+            break;
+        }
+        if (uit > 1000000 || uit < -1000000)
+            return -1;
+        *a = uit;
+        return 1;
+    }
+    return 0;
+}
+
 /*LESSEN1000-BEGIN*/
 /* Overzicht van de tweede 500-lessenreeks
  * (lessen 501-1000): hoeveel er echt af zijn
  * groeit per batch van 50. */
-static int lessen1000_klaar(void) { return 550; }
+static int lessen1000_klaar(void) { return 600; }
 static void lessen1000_commando(const char *arg)
 {
     char woord[24];
@@ -26018,13 +26190,24 @@ static void lessen1000_commando(const char *arg)
             bewaar_tip();
             return;
         }
+        if (nr <= 600) {
+            print("Les "); print_number(nr);
+            print(" van 1000: bytecode '");
+            print(lessen1000_ops[nr - 551].naam);
+            print("' op register A.\n");
+            print("Voorbeeld: maakcode tel laad 7;");
+            print(lessen1000_ops[nr - 551].naam);
+            print(";zeg $A\nDan: draaicode tel\n");
+            return;
+        }
     }
     print("1000-lessenreeks: ");
     print_number(lessen1000_klaar());
     print(" van 1000 af.\n");
     print("Lessen 1-500 staan in 'lessen500'.\n");
     print("Batch 1 (501-550): preset bergvuur - 50 nieuwe presets.\n");
-    print("Nog 450 lessen te gaan, ");
+    print("Batch 2 (551-600): bytecode: tel3, maal3, productcijfers.\n");
+    print("Nog 400 lessen te gaan, ");
     print(gebruikersnaam);
     print(".\n");
     print("Een les bekijken/doen: les1000 507\n");
@@ -28815,6 +28998,8 @@ static void voer_commando_uit(const char *cmd)
         print("  preset roodmetal - kleur-presets\n");
         print("  veiligcheck phishing - veiligheid\n");
         print("  alissakent coldmania - Alissa kent je\n");
+        print("  bytecode: tel3, maal3, productcijfers\n");
+        print("  bytecode: crc32byte, fnv1abyte, xorshift\n");
         print("  preset bergvuur - 50 nieuwe presets erbij\n");
         print("  lessen1000, les1000 507 - lessen 501-1000\n");
         print("  groene knop in venster - groot of klein\n");

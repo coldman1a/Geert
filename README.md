@@ -2555,3 +2555,59 @@ algoritmes, met bronvermelding hier en in de code:
   licentie dat toelaat (publiek domein, BSD/MIT-achtig
   of een openbare specificatie), altijd aangepast aan
   Coldcore en hier gedocumenteerd.
+
+### Batch 2 (lessen 551-600): 50 bytecode-bewerkingen met CRC-32, FNV-1a en xorshift
+
+- [x] Les 551: Bytecode `tel3` op register A
+- [x] Les 552: Bytecode `tel7` op register A
+- [x] Les 553: Bytecode `tel25` op register A
+- [x] Les 554: Bytecode `tel250` op register A
+- [x] Les 555: Bytecode `min3` op register A
+- [x] Les 556: Bytecode `min7` op register A
+- [x] Les 557: Bytecode `min25` op register A
+- [x] Les 558: Bytecode `min250` op register A
+- [x] Les 559: Bytecode `maal3` op register A
+- [x] Les 560: Bytecode `maal6` op register A
+- [x] Les 561: Bytecode `maal7` op register A
+- [x] Les 562: Bytecode `maal25` op register A
+- [x] Les 563: Bytecode `deel3` op register A
+- [x] Les 564: Bytecode `deel6` op register A
+- [x] Les 565: Bytecode `deel7` op register A
+- [x] Les 566: Bytecode `deel25` op register A
+- [x] Les 567: Bytecode `rest3` op register A
+- [x] Les 568: Bytecode `rest7` op register A
+- [x] Les 569: Bytecode `rest25` op register A
+- [x] Les 570: Bytecode `rest250` op register A
+- [x] Les 571: Bytecode `kwadraatplus2` op register A
+- [x] Les 572: Bytecode `kwadraatmin2` op register A
+- [x] Les 573: Bytecode `verdubbelplus2` op register A
+- [x] Les 574: Bytecode `verdubbelmin2` op register A
+- [x] Les 575: Bytecode `driedubbelplus2` op register A
+- [x] Les 576: Bytecode `driedubbelmin2` op register A
+- [x] Les 577: Bytecode `helftmin1` op register A
+- [x] Les 578: Bytecode `derdemin1` op register A
+- [x] Les 579: Bytecode `afrondvijfentwintig` op register A
+- [x] Les 580: Bytecode `vijftal` op register A
+- [x] Les 581: Bytecode `tienduizendtallen` op register A
+- [x] Les 582: Bytecode `honderdduizendtallen` op register A
+- [x] Les 583: Bytecode `begrens10` op register A
+- [x] Les 584: Bytecode `begrens500` op register A
+- [x] Les 585: Bytecode `begrens10000` op register A
+- [x] Les 586: Bytecode `minstens100` op register A
+- [x] Les 587: Bytecode `hoogstens1000` op register A
+- [x] Les 588: Bytecode `macht5` op register A
+- [x] Les 589: Bytecode `macht6` op register A
+- [x] Les 590: Bytecode `wortelmin1` op register A
+- [x] Les 591: Bytecode `omkeermin1` op register A
+- [x] Les 592: Bytecode `positiefmin1` op register A
+- [x] Les 593: Bytecode `productcijfers` op register A
+- [x] Les 594: Bytecode `aantalcijfers` op register A
+- [x] Les 595: Bytecode `omkeercijfers` op register A
+- [x] Les 596: Bytecode `crc32byte` op register A
+- [x] Les 597: Bytecode `fnv1abyte` op register A
+- [x] Les 598: Bytecode `xorshift` op register A
+- [x] Les 599: Bytecode `lcgvolgende` op register A
+- [x] Les 600: Bytecode `checksumbyte` op register A
+
+Bronnen batch 2: CRC-32 (IEEE 802.3), FNV-1a (publiek domein),
+xorshift32 (Marsaglia, publiek domein); eigen implementatie.
