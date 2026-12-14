@@ -1034,6 +1034,32 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   (`stop alles` stopt ze allemaal). Zo leert Geert
   programma's draaien en beheren; losse
   programma's van schijf komen later
+- [x] Spotlight + eigen programma's draaien
+  (nieuwe reeks les 18 van 20): klik ZOEK in de
+  menubalk van het grafische bureaublad (of typ
+  `spotlight`) en er komt een zoekvenster zoals op
+  een iMac over het bureaublad, met donkere
+  achtergrond, frosted venster, zoekpil en
+  resultaten met iconen. Typ een stukje van een
+  naam (AZERTY), pijltje omhoog/omlaag kiest,
+  Enter of klikken start, Esc of buiten klikken
+  sluit. Spotlight vindt de ingebouwde programma's
+  (met DRAAIT-badge als ze al draaien) en je eigen
+  programma's. Eigen programma maken kan in tekst:
+  `maak programma ochtend zeg Goeiemorgen; vandaag`
+  bewaart de commando's (puntkomma ertussen) als
+  bestand `ochtend.programma` in de huidige map;
+  `draai ochtend` (of `start ochtend`, of kiezen
+  in Spotlight) voert ze regel voor regel uit en
+  toont elke regel, `eigenprogrammas` toont de
+  lijst en `bewaar` zet ze mee op schijf, zodat ze
+  na herstart terugkomen. Veiligheid: geen slot,
+  herstart, grafisch, netwerk of interactief
+  commando in een eigen programma, en maximaal
+  2 diep opnieuw draaien. Eerlijk: eigen
+  programma's zijn reeksen commando's die Alissa
+  uitvoert, nog geen losse machinecode zoals echte
+  programma's op een iMac
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

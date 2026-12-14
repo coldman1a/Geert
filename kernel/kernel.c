@@ -29,7 +29,9 @@
  *             vind, zoeken, geschiedenis, historiek,
  *             snel, alias, aandeel, aandelen,
  *             dividend, dividenden, kost, kosten,
- *             abonnement, abonnementen, wis, hallo, grap
+ *             abonnement, abonnementen, wis, hallo, grap,
+ *             spotlight, zoekprogramma, maak, draai,
+ *             eigenprogrammas, mijnprogrammas, zeg
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -534,7 +536,10 @@ static const char *const commando_namen[] = {
     "bestand", "bestanden", "lees", "bewaar", "opslag",
     "schijf", "herstart", "wis", "hallo", "grap",
     "programmas", "programma", "launchpad", "apps",
-    "start", "missie", "draait", "stop", "opnieuw", 0
+    "start", "missie", "draait", "stop", "opnieuw",
+    "spotlight", "zoekprogramma", "maak",
+    "maakprogramma", "draai", "eigenprogrammas",
+    "mijnprogrammas", "zeg", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6703,6 +6708,13 @@ static int gfx_bestand_index(int nth);
 static const char *gfx_bestand_naam(int idx);
 static const char *gfx_bestand_inhoud(int idx);
 static int gfx_bestand_gekozen = -1;
+/* Eigen programma's (les 18): bestanden met .programma
+ * erachter, in de huidige map. De functies staan bij
+ * de bestanden verderop. */
+static int gfx_eigen_aantal(void);
+static const char *gfx_eigen_naam(int nth);
+static void eigen_programma_draai(const char *arg);
+static void voer_commando_uit(const char *cmd);
 
 /* Welke app/kaart ligt er op (x, y)? 0 = niks */
 static const char *gfx_klik_naam(int x, int y)
@@ -6720,6 +6732,8 @@ static const char *gfx_klik_naam(int x, int y)
         return "PROGRAMMAS";    /* programma's in menubalk */
     if (y < 26 && x >= 404 && x < 462)
         return "MISSIE";        /* Mission Control */
+    if (y < 26 && x >= 462 && x < 512)
+        return "ZOEK";          /* Spotlight (les 18) */
     if (y < 26)
         return "MENUBALK";
     if (y < 78)
@@ -7234,6 +7248,14 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, ". Typ routine in tekst "
                                "om af te vinken.");
         }
+    } else if (gfx_bevat_ci(vraag, "spotlight") ||
+               gfx_bevat_ci(vraag, "eigen programma")) {
+        n = voeg_toe(a, n, "Klik ZOEK in de menubalk: "
+                           "Spotlight zoekt programma's. "
+                           "Eigen programma maken kan in "
+                           "tekst: maak programma ochtend "
+                           "zeg Hallo; vandaag. Daarna: "
+                           "draai ochtend.");
     } else if (gfx_bevat_ci(vraag, "kosten") ||
                gfx_bevat_ci(vraag, "abonnement")) {
         if (!aantal_kosten) {
@@ -7432,6 +7454,63 @@ static int gfx_aantal_draait(void)
             n++;
     return n;
 }
+/* Spotlight + eigen programma's (nieuwe reeks les 18
+ * van 20): klik ZOEK in de menubalk (of typ
+ * 'spotlight') en er komt een zoekvenster zoals op
+ * een iMac over het bureaublad. Typ een stukje van
+ * een naam, pijltje omhoog/omlaag kiest, Enter of
+ * klikken start. Spotlight vindt de ingebouwde
+ * programma's en je eigen programma's: bestanden met
+ * .programma erachter, gemaakt met bijvoorbeeld
+ * 'maak programma ochtend zeg Hallo; vandaag' en te
+ * draaien met 'draai ochtend'. Zo leert Geert losse
+ * programma's van schijf draaien: eerst reeksen
+ * commando's, later echte machinecode. */
+static int gfx_spotlight = 0;
+static char gfx_spotlight_zoek[24];
+static int gfx_spotlight_keuze = 0;
+static char gfx_eigen_te_draaien[24];
+static int gfx_spotlight_totaal(void)
+{
+    return AANTAL_PROGRAMMAS + gfx_eigen_aantal();
+}
+static const char *gfx_spotlight_naam(int slot, char *buf, int max)
+{
+    if (slot < AANTAL_PROGRAMMAS)
+        return gfx_programmas[slot];
+    const char *naam = gfx_eigen_naam(slot - AANTAL_PROGRAMMAS);
+    int lengte = str_len(naam);
+    if (lengte > 10)
+        lengte -= 10;                   /* .programma eraf */
+    int i = 0;
+    while (i < lengte && i < max - 1) {
+        buf[i] = naam[i];
+        i++;
+    }
+    buf[i] = '\0';
+    return buf;
+}
+static int gfx_spotlight_past(int slot)
+{
+    char buf[24];
+    const char *naam = gfx_spotlight_naam(slot, buf, sizeof(buf));
+    return gfx_bevat_ci(naam, gfx_spotlight_zoek);
+}
+static int gfx_spotlight_aantal(void)
+{
+    int aantal = 0;
+    for (int i = 0; i < gfx_spotlight_totaal(); i++)
+        if (gfx_spotlight_past(i))
+            aantal++;
+    return aantal;
+}
+static int gfx_spotlight_slot(int nth)
+{
+    for (int i = 0; i < gfx_spotlight_totaal(); i++)
+        if (gfx_spotlight_past(i) && nth-- == 0)
+            return i;
+    return -1;
+}
 static const int gfx_sin60[60] = {
     0, 105, 208, 309, 407, 500, 588, 669, 743, 809,
     866, 914, 951, 978, 995, 1000, 995, 978, 951, 914,
@@ -7538,7 +7617,10 @@ static void gfx_onderbalk(const char *open_app)
     }
     gfx_rond_vlak(42, 443, 556, 34, 12, 0x00081018);
     gfx_rond_vlak(40, 441, 560, 34, 12, 0x00182844);
-    if (gfx_missie) {
+    if (gfx_spotlight) {
+        gfx_tekst(320, 448, "SPOTLIGHT: TYP EEN NAAM - ENTER START", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "PIJLTJES KIEZEN - ESC OF KLIK BUITEN = TERUG", 1, 0x0090a8c8);
+    } else if (gfx_missie) {
         gfx_tekst(320, 448, "MISSION CONTROL: KLIK EEN VENSTER OM TE WISSELEN", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
     } else if (gfx_launchpad) {
@@ -7637,7 +7719,9 @@ static void gfx_muis_lus(void)
 
     u8 pakket[3];
     int idx = 0;
-    const char *open_app = gfx_launchpad ? 0 : gfx_start_app;
+    const char *open_app = (gfx_launchpad || gfx_missie ||
+                            gfx_spotlight)
+                               ? 0 : gfx_start_app;
     if (open_app) {
         gfx_app_venster(open_app);
         gfx_onderbalk(open_app);
@@ -7675,6 +7759,22 @@ static void gfx_muis_lus(void)
             }
             if (uitgebreid) {
                 uitgebreid = 0;
+                if (gfx_spotlight &&
+                    (data == 0x48 || data == 0x50)) {
+                    int aantal = gfx_spotlight_aantal();
+                    if (aantal > 6)
+                        aantal = 6;
+                    if (data == 0x48 && gfx_spotlight_keuze > 0)
+                        gfx_spotlight_keuze--;
+                    if (data == 0x50 &&
+                        gfx_spotlight_keuze < aantal - 1)
+                        gfx_spotlight_keuze++;
+                    muis_cursor_wis();
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                    if (heeft_muis)
+                        muis_cursor_teken();
+                }
                 continue;
             }
             if (data == 0x2a || data == 0x36) {
@@ -7688,9 +7788,11 @@ static void gfx_muis_lus(void)
             if (data & 0x80)                /* losgelaten */
                 continue;
             if (data == 0x01) {             /* Esc = terug */
-                if (gfx_launchpad || gfx_missie) {
+                if (gfx_launchpad || gfx_missie ||
+                    gfx_spotlight) {
                     gfx_launchpad = 0;
                     gfx_missie = 0;
+                    gfx_spotlight = 0;
                     muis_cursor_wis();
                     gfx_bureaublad_teken();
                     gfx_onderbalk(0);
@@ -7699,6 +7801,60 @@ static void gfx_muis_lus(void)
                     continue;
                 }
                 break;
+            }
+            if (gfx_spotlight) {
+                /* Typen in Spotlight (AZERTY): letters
+                 * filteren de programma's, Enter start
+                 * de gekozen, Esc sluit (hierboven). */
+                char c = 0;
+                if (shift && data < 128 && azerty_be_shift[data])
+                    c = azerty_be_shift[data];
+                else if (data < 58)
+                    c = azerty_be[data];
+                int lengte = str_len(gfx_spotlight_zoek);
+                if (c == '\b') {
+                    if (lengte > 0)
+                        gfx_spotlight_zoek[--lengte] = '\0';
+                    gfx_spotlight_keuze = 0;
+                } else if (c == '\n') {
+                    int slot = gfx_spotlight_slot(
+                        gfx_spotlight_keuze);
+                    if (slot >= 0) {
+                        gfx_spotlight = 0;
+                        if (slot < AANTAL_PROGRAMMAS) {
+                            open_app = gfx_programmas[slot];
+                            muis_cursor_wis();
+                            gfx_bureaublad_teken();
+                            gfx_app_venster(open_app);
+                            gfx_onderbalk(open_app);
+                            if (heeft_muis)
+                                muis_cursor_teken();
+                            continue;
+                        }
+                        char buf[24];
+                        kopieer_tekst(
+                            gfx_eigen_te_draaien,
+                            gfx_spotlight_naam(slot, buf,
+                                               sizeof(buf)),
+                            sizeof(gfx_eigen_te_draaien));
+                        break;  /* draait in tekst, zie grafisch() */
+                    }
+                    continue;
+                } else if (c >= ' ' && c < 127 &&
+                           lengte <
+                               (int)sizeof(gfx_spotlight_zoek) - 1) {
+                    gfx_spotlight_zoek[lengte] = c;
+                    gfx_spotlight_zoek[lengte + 1] = '\0';
+                    gfx_spotlight_keuze = 0;
+                } else {
+                    continue;
+                }
+                muis_cursor_wis();
+                gfx_bureaublad_teken();
+                gfx_onderbalk(0);
+                if (heeft_muis)
+                    muis_cursor_teken();
+                continue;
             }
             if (open_app && (str_equal_ci(open_app, "NOTITIES") ||
                              str_equal_ci(open_app, "TAKEN") ||
@@ -7955,7 +8111,35 @@ static void gfx_muis_lus(void)
         if (klik) {
             const char *naam = gfx_klik_naam(muis_x, muis_y);
             muis_cursor_wis();
-            if (gfx_missie) {
+            if (gfx_spotlight) {
+                /* Klik in Spotlight: een resultaat start
+                 * het programma, buiten het venster
+                 * klikken sluit Spotlight weer. */
+                int rij = -1;
+                if (muis_x >= 116 && muis_x < 524 &&
+                    muis_y >= 150 && muis_y < 150 + 6 * 38)
+                    rij = (muis_y - 150) / 38;
+                int slot = rij >= 0 ? gfx_spotlight_slot(rij) : -1;
+                if (slot >= AANTAL_PROGRAMMAS) {
+                    char buf[24];
+                    kopieer_tekst(
+                        gfx_eigen_te_draaien,
+                        gfx_spotlight_naam(slot, buf, sizeof(buf)),
+                        sizeof(gfx_eigen_te_draaien));
+                    gfx_spotlight = 0;
+                    break;      /* draait in tekst, zie grafisch() */
+                }
+                gfx_spotlight = 0;
+                gfx_bureaublad_teken();
+                if (slot >= 0) {
+                    open_app = gfx_programmas[slot];
+                    gfx_app_venster(open_app);
+                    gfx_onderbalk(open_app);
+                } else {
+                    open_app = 0;
+                    gfx_onderbalk(0);
+                }
+            } else if (gfx_missie) {
                 /* Klik in Mission Control: wissel naar dat
                  * draaiende programma, of terug naar het
                  * bureaublad als je buiten de vensters klikt. */
@@ -8331,6 +8515,15 @@ static void gfx_muis_lus(void)
                 sleept = 1;
                 sleep_dx = muis_x - venster_x;
                 sleep_dy = muis_y - venster_y;
+            } else if (naam && str_equal_ci(naam, "ZOEK")) {
+                /* ZOEK in de menubalk: Spotlight met
+                 * zoekvenster over het bureaublad. */
+                gfx_spotlight = 1;
+                gfx_spotlight_zoek[0] = '\0';
+                gfx_spotlight_keuze = 0;
+                open_app = 0;
+                gfx_bureaublad_teken();
+                gfx_onderbalk(0);
             } else if (naam && str_equal_ci(naam, "MISSIE")) {
                 /* MISSIE in de menubalk: Mission Control met
                  * alle draaiende programma's als vensters. */
@@ -8435,6 +8628,10 @@ static void gfx_bureaublad_teken(void)
                     1, GFX_TEKST);
     gfx_tekst_links(316, 10, "PROGRAMMA'S", 1, GFX_ACCENT);
     gfx_tekst_links(412, 10, "MISSIE", 1, GFX_ACCENT);
+    gfx_schijf(468, 11, 5, GFX_ACCENT);
+    gfx_schijf(468, 11, 3, 0x00eef0f4);
+    gfx_lijn(472, 15, 476, 19, 1, GFX_ACCENT);
+    gfx_tekst_links(480, 10, "ZOEK", 1, GFX_ACCENT);
     if (t.month >= 1 && t.month <= 12) {
         n = voeg_toe(regel, 0, dagen_kort[weekdag(t.year, t.month, t.day)]);
         n = voeg_toe(regel, n, " ");
@@ -8452,6 +8649,112 @@ static void gfx_bureaublad_teken(void)
                       0x00e8ecf4);
         gfx_tekst_links(GFX_BREED - gfx_tekst_breedte(regel, 1) - 17,
                         10, regel, 1, GFX_TEKST);
+    }
+
+    if (gfx_spotlight) {
+        /* Spotlight (les 18): zoekvenster over het
+         * bureaublad, zoals op een iMac. De achtergrond
+         * wordt donkerder, het venster is frosted met
+         * ronde hoeken, een zoekpil en resultaten met
+         * iconen. Eigen programma's staan er ook in. */
+        for (int y = 27; y < 440; y++)
+            for (int x = 0; x < GFX_BREED; x++) {
+                u32 kleur = gfx_fb[y * GFX_BREED + x];
+                int r = (int)((kleur >> 16) & 0xff) / 3;
+                int g = (int)((kleur >> 8) & 0xff) / 3 + 6;
+                int b = (int)(kleur & 0xff) / 3 + 14;
+                gfx_fb[y * GFX_BREED + x] =
+                    (u32)((r << 16) | (g << 8) | b);
+            }
+        gfx_rond_vlak(104, 60, 440, 348, 16, 0x00040810);
+        gfx_rond_vlak(99, 53, 442, 350, 17, GFX_RAND);
+        for (int rij = 0; rij < 348; rij++) {
+            int licht = 248 - rij / 6;
+            gfx_rond_vlak(100, 54 + rij, 440, 348 - rij, 16,
+                          (u32)((licht << 16) | (licht << 8) |
+                                (licht + 4)));
+            if (rij > 24)
+                break;
+        }
+        gfx_rond_vlak(100, 78, 440, 324, 16, 0x00eef1f6);
+        gfx_tekst(322, 64, "SPOTLIGHT", 2, 0x00ffffff);
+        gfx_tekst(320, 63, "SPOTLIGHT", 2, GFX_TEKST);
+        /* Zoekpil met vergrootglas */
+        gfx_rond_vlak(124, 94, 392, 42, 12, 0x00c9d2e0);
+        gfx_rond_vlak(124, 92, 392, 42, 12, 0x00ffffff);
+        gfx_schijf(148, 111, 9, GFX_ACCENT);
+        gfx_schijf(148, 111, 6, 0x00ffffff);
+        gfx_lijn(154, 118, 162, 126, 2, GFX_ACCENT);
+        if (gfx_spotlight_zoek[0]) {
+            gfx_tekst_max(172, 104, gfx_spotlight_zoek, 24, 2,
+                          GFX_TEKST);
+            int lengte = str_len(gfx_spotlight_zoek);
+            if (lengte < 24)
+                gfx_vlak(172 + lengte * 12, 104, 10, 14,
+                         GFX_ACCENT);
+        } else {
+            gfx_tekst_links(172, 104, "ZOEK EEN PROGRAMMA", 2,
+                            GFX_ZACHT);
+            gfx_vlak(172, 124, 10, 3, GFX_ACCENT);
+        }
+        int aantal = gfx_spotlight_aantal();
+        if (!aantal) {
+            gfx_tekst(320, 190, "NIKS GEVONDEN", 3, GFX_TEKST);
+            gfx_tekst(320, 226, "PROBEER EEN KORTER WOORD", 1,
+                      GFX_ZACHT);
+            gfx_tekst(320, 244,
+                      "EIGEN PROGRAMMA: MAAK PROGRAMMA OCHTEND",
+                      1, GFX_ZACHT);
+            gfx_tekst(320, 258, "ZEG HALLO; VANDAAG (IN TEKST)",
+                      1, GFX_ZACHT);
+        }
+        for (int rij = 0; rij < aantal && rij < 6; rij++) {
+            int slot = gfx_spotlight_slot(rij);
+            int y = 150 + rij * 38;
+            int gekozen = rij == gfx_spotlight_keuze;
+            if (gekozen) {
+                gfx_rond_vlak(116, y, 408, 34, 9,
+                              gfx_lichter(GFX_ACCENT, -40));
+                gfx_rond_vlak(116, y - 1, 408, 34, 9,
+                              GFX_ACCENT);
+            }
+            u32 kleur = slot < AANTAL_PROGRAMMAS
+                            ? gfx_programma_kleuren[slot]
+                            : 0x007040c0;
+            gfx_rond_vlak(126, y + 3, 28, 28, 8,
+                          gfx_lichter(kleur, -60));
+            gfx_rond_vlak(126, y + 2, 28, 28, 8, kleur);
+            gfx_rond_vlak(128, y + 4, 24, 11, 5,
+                          gfx_lichter(kleur, 55));
+            char buf[24];
+            const char *naam =
+                gfx_spotlight_naam(slot, buf, sizeof(buf));
+            if (slot < AANTAL_PROGRAMMAS &&
+                str_equal_ci(naam, "COLDMANIA")) {
+                gfx_logo_teken(140, y + 16, 11, 1, 0x00111111,
+                               0x00f2f2f5);
+            } else {
+                char letter[2] = { naam[0], '\0' };
+                if (letter[0] >= 'a' && letter[0] <= 'z')
+                    letter[0] = (char)(letter[0] - 'a' + 'A');
+                gfx_tekst(140, y + 9, letter, 2, 0x00ffffff);
+            }
+            gfx_tekst_max(166, y + 4, naam, 24, 2,
+                          gekozen ? 0x00ffffff : GFX_TEKST);
+            gfx_tekst_links(166, y + 22,
+                            slot < AANTAL_PROGRAMMAS
+                                ? "INGEBOUWD PROGRAMMA"
+                                : "EIGEN PROGRAMMA - DRAAIT IN TEKST",
+                            1, gekozen ? 0x00cfe4ff : GFX_ZACHT);
+            if (slot < AANTAL_PROGRAMMAS && gfx_draait[slot]) {
+                gfx_rond_vlak(452, y + 9, 58, 15, 7, 0x0040c060);
+                gfx_tekst(481, y + 13, "DRAAIT", 1, 0x00ffffff);
+            }
+        }
+        gfx_tekst(320, 386,
+                  "ENTER OF KLIK START - PIJLTJES KIEZEN - ESC SLUIT",
+                  1, GFX_ZACHT);
+        return;
     }
 
     if (gfx_missie) {
@@ -9427,8 +9730,8 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "VIND <WOORD>: ZOEK IN ALLES (TEKST)",
-            "PIJLTJE OMHOOG: VORIG COMMANDO (TEKST)",
+            "ZOEK IN MENUBALK: SPOTLIGHT",
+            "MAAK PROGRAMMA + DRAAI NAAM (TEKST)",
             "TAB AANVULLEN - SNEL = EIGEN COMMANDO",
             "AANDEEL/KOST: DIVIDEND EN MAANDKOSTEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
@@ -9592,6 +9895,21 @@ static int gfx_bureaublad(void)
 static void grafisch(void)
 {
     if (gfx_bureaublad()) {
+        if (gfx_eigen_te_draaien[0]) {
+            /* Eigen programma gekozen in Spotlight:
+             * het draait in tekst, zodat je ziet wat
+             * elke regel doet. */
+            char naam[24];
+            kopieer_tekst(naam, gfx_eigen_te_draaien,
+                          sizeof(naam));
+            gfx_eigen_te_draaien[0] = '\0';
+            clear_screen();
+            teken_menubalk();
+            cursor_x = 0;
+            cursor_y = 2;
+            eigen_programma_draai(naam);
+            return;
+        }
         clear_screen();
         teken_menubalk();
         cursor_x = 0;
@@ -9654,6 +9972,10 @@ static void programma_lijst(void)
     print("Gele knop minimaliseert (blijft draaien),\n");
     print("rode knop stopt. 'missie' toont alles wat\n");
     print("draait, 'draait' de lijst, 'stop reken' stopt.\n");
+    print("Zoeken kan met 'spotlight' of ZOEK in de\n");
+    print("menubalk. Eigen programma: 'maak programma\n");
+    print("ochtend zeg Hallo; vandaag', dan 'draai\n");
+    print("ochtend'. 'eigenprogrammas' toont ze.\n");
 }
 
 static void programma_start(const char *arg)
@@ -9664,6 +9986,23 @@ static void programma_start(const char *arg)
     }
     const char *app = gfx_programma_zoek(arg);
     if (!app) {
+        for (int i = 0; i < gfx_eigen_aantal(); i++) {
+            char buf[24];
+            const char *vol = gfx_eigen_naam(i);
+            int lengte = str_len(vol);
+            if (lengte > 10)
+                lengte -= 10;
+            int j = 0;
+            while (j < lengte && j < 23) {
+                buf[j] = vol[j];
+                j++;
+            }
+            buf[j] = '\0';
+            if (str_equal_ci(arg, buf)) {
+                eigen_programma_draai(arg);
+                return;
+            }
+        }
         print("Sorry ");
         print(gebruikersnaam);
         print(", programma '");
@@ -17105,6 +17444,303 @@ static void wis_bestand(const char *arg)
     put_char('\n');
 }
 
+
+/* --- Eigen programma's (nieuwe reeks les 18 van 20) ---
+ * Een eigen programma is een bestand met .programma
+ * erachter in de huidige map, met commando's gescheiden
+ * door puntkomma's. Maken:
+ *   maak programma ochtend zeg Goeiemorgen; vandaag
+ * Draaien: draai ochtend (of start ochtend, of kies
+ * het in Spotlight via ZOEK in de menubalk).
+ * 'eigenprogrammas' toont de lijst. Met 'bewaar'
+ * gaan ze mee op schijf, want het zijn gewone
+ * bestanden. Veiligheid: een eigen programma mag
+ * geen slotcode zetten, niet herstarten, geen
+ * grafisch/netwerk/interactief commando starten en
+ * zichzelf niet eindeloos opnieuw draaien (maximaal
+ * 2 diep). Eerlijk: dit zijn reeksen commando's die
+ * Alissa regel voor regel uitvoert, nog geen losse
+ * machinecode zoals echte programma's op een iMac. */
+static int eigen_is_programma_naam(const char *naam)
+{
+    int lengte = str_len(naam);
+    const char *staart = ".programma";
+    if (lengte <= 10)
+        return 0;
+    for (int i = 0; i < 10; i++)
+        if (klein(naam[lengte - 10 + i]) != staart[i])
+            return 0;
+    return 1;
+}
+static int gfx_eigen_aantal(void)
+{
+    int aantal = 0;
+    for (int i = 0; i < MAX_BESTANDEN; i++)
+        if (bestanden_lijst[i].actief &&
+            bestanden_lijst[i].map == huidige_map &&
+            eigen_is_programma_naam(bestanden_lijst[i].naam))
+            aantal++;
+    return aantal;
+}
+static const char *gfx_eigen_naam(int nth)
+{
+    for (int i = 0; i < MAX_BESTANDEN; i++)
+        if (bestanden_lijst[i].actief &&
+            bestanden_lijst[i].map == huidige_map &&
+            eigen_is_programma_naam(bestanden_lijst[i].naam) &&
+            nth-- == 0)
+            return bestanden_lijst[i].naam;
+    return "";
+}
+static int eigen_naam_ok(const char *naam)
+{
+    int lengte = str_len(naam);
+    if (lengte < 2 || lengte > 12)
+        return 0;
+    if (!((naam[0] >= 'a' && naam[0] <= 'z') ||
+          (naam[0] >= 'A' && naam[0] <= 'Z')))
+        return 0;
+    for (int i = 1; naam[i]; i++) {
+        char c = naam[i];
+        if (!((c >= 'a' && c <= 'z') ||
+              (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '-'))
+            return 0;
+    }
+    return 1;
+}
+static void eigen_bestandsnaam(const char *naam, char *uit, int max)
+{
+    int n = 0;
+    while (naam[n] && n < max - 11) {
+        uit[n] = naam[n];
+        n++;
+    }
+    const char *staart = ".programma";
+    for (int i = 0; staart[i] && n < max - 1; i++)
+        uit[n++] = staart[i];
+    uit[n] = '\0';
+}
+static int eigen_commando_ok(const char *cmd)
+{
+    char woord[24];
+    eerste_woord(cmd, woord, sizeof(woord));
+    static const char *const verboden[] = {
+        "slot", "wachtwoord", "herstart", "instellingen",
+        "grafisch", "muis", "programma's", "programmas",
+        "launchpad", "apps", "missie", "spotlight",
+        "zoekprogramma", "browser", "open", "veilig",
+        "internet", "netwerk", "dns", "zoek", "spel",
+        "stopwatch", "timer", "maak", "maakprogramma",
+        "geschiedenis", "historiek", "opnieuw", "start",
+        "wis", "logo", "coldmania", "bureaublad", 0
+    };
+    if (!*woord)
+        return 1;               /* lege regel overslaan */
+    for (int i = 0; verboden[i]; i++)
+        if (str_equal_ci(woord, verboden[i]))
+            return 0;
+    return 1;
+}
+static int eigen_regels_ok(const char *regels)
+{
+    char kopie[64];
+    kopieer_tekst(kopie, regels, sizeof(kopie));
+    int begin = 0;
+    for (int i = 0; ; i++) {
+        if (kopie[i] == ';' || kopie[i] == '\0') {
+            char einde = kopie[i];
+            kopie[i] = '\0';
+            const char *regel = kopie + begin;
+            while (*regel == ' ')
+                regel++;
+            if (*regel && !eigen_commando_ok(regel))
+                return 0;
+            if (!einde)
+                break;
+            begin = i + 1;
+        }
+    }
+    return 1;
+}
+static void eigen_programma_maak(const char *arg)
+{
+    char naam[24];
+    const char *regels = arg ? eerste_woord(arg, naam, sizeof(naam))
+                             : "";
+    if (!eigen_naam_ok(naam) || !*regels) {
+        print("Zo maak je een eigen programma:\n");
+        print("maak programma ochtend zeg Hallo; vandaag\n");
+        print("Naam: 2 tot 12 letters/cijfers, daarna de\n");
+        print("commando's met puntkomma's ertussen.\n");
+        return;
+    }
+    if (str_len(regels) >= 64) {
+        print("Dat programma is te lang, ");
+        print(gebruikersnaam);
+        print(" (maximaal 63 tekens).\n");
+        print("Maak het korter, bijvoorbeeld:\n");
+        print("maak programma ochtend zeg Hallo; vandaag\n");
+        return;
+    }
+    for (int i = 0; regels[i]; i++) {
+        if (regels[i] == '|') {
+            print("Een | mag niet in een programma, ");
+            print(gebruikersnaam);
+            print(" (past niet in de opslag).\n");
+            return;
+        }
+    }
+    if (!eigen_regels_ok(regels)) {
+        print("Dat mag niet in een eigen programma, ");
+        print(gebruikersnaam);
+        print(".\nGeen slot, herstart, grafisch, netwerk\n");
+        print("of interactief commando. Probeer:\n");
+        print("maak programma ochtend zeg Hallo; vandaag\n");
+        return;
+    }
+    char bestandsnaam[24];
+    eigen_bestandsnaam(naam, bestandsnaam, sizeof(bestandsnaam));
+    int plek = zoek_bestand(bestandsnaam);
+    int nieuw = plek < 0;
+    if (nieuw) {
+        for (int i = 0; i < MAX_BESTANDEN; i++)
+            if (!bestanden_lijst[i].actief) {
+                plek = i;
+                break;
+            }
+        if (plek < 0) {
+            print("Je hebt al ");
+            print_number(MAX_BESTANDEN);
+            print(" bestanden, dat is het maximum.\n");
+            print("Wis er eerst een met: wis bestand <naam>\n");
+            return;
+        }
+    }
+    bestanden_lijst[plek].map = huidige_map;
+    bestanden_lijst[plek].actief = 1;
+    kopieer_tekst(bestanden_lijst[plek].naam, bestandsnaam,
+                  sizeof(bestanden_lijst[plek].naam));
+    kopieer_tekst(bestanden_lijst[plek].inhoud, regels,
+                  sizeof(bestanden_lijst[plek].inhoud));
+    print(nieuw ? "Eigen programma gemaakt: "
+                : "Eigen programma bijgewerkt: ");
+    print(naam);
+    print("\nDraaien kan met: draai ");
+    print(naam);
+    print("\nOf kies het in Spotlight (ZOEK in de\n");
+    print("menubalk). 'bewaar' zet het op schijf.\n");
+}
+static void eigen_programma_lijst(void)
+{
+    int aantal = gfx_eigen_aantal();
+    if (!aantal) {
+        print("Nog geen eigen programma in ");
+        toon_pad();
+        print(", ");
+        print(gebruikersnaam);
+        print(".\nMaak er een met:\n");
+        print("maak programma ochtend zeg Hallo; vandaag\n");
+        return;
+    }
+    print("Je eigen programma's in ");
+    toon_pad();
+    print(":\n");
+    for (int i = 0; i < aantal; i++) {
+        const char *vol = gfx_eigen_naam(i);
+        char naam[24];
+        int lengte = str_len(vol) - 10;
+        int j = 0;
+        while (j < lengte && j < 23) {
+            naam[j] = vol[j];
+            j++;
+        }
+        naam[j] = '\0';
+        print("  ");
+        print(naam);
+        print(" - draai ");
+        print(naam);
+        print("\n");
+    }
+    print("Maken kan met: maak programma <naam> <regels>\n");
+}
+static int eigen_diepte = 0;
+static void eigen_programma_draai(const char *arg)
+{
+    char naam[24];
+    if (!arg || !*arg) {
+        eigen_programma_lijst();
+        return;
+    }
+    eerste_woord(arg, naam, sizeof(naam));
+    char bestandsnaam[24];
+    if (eigen_is_programma_naam(naam))
+        kopieer_tekst(bestandsnaam, naam, sizeof(bestandsnaam));
+    else
+        eigen_bestandsnaam(naam, bestandsnaam,
+                           sizeof(bestandsnaam));
+    int plek = zoek_bestand(bestandsnaam);
+    if (plek < 0) {
+        print("Eigen programma '");
+        print(naam);
+        print("' staat niet in ");
+        toon_pad();
+        print(", ");
+        print(gebruikersnaam);
+        print(".\nTyp 'eigenprogrammas' voor de lijst, of\n");
+        print("maak het met: maak programma ");
+        print(naam);
+        print(" zeg Hallo; vandaag\n");
+        return;
+    }
+    if (eigen_diepte >= 2) {
+        print("Stop: een eigen programma mag zichzelf\n");
+        print("niet eindeloos opnieuw draaien.\n");
+        return;
+    }
+    char regels[64];
+    kopieer_tekst(regels, bestanden_lijst[plek].inhoud,
+                  sizeof(regels));
+    print("Alissa draait je programma '");
+    print(naam);
+    print("':\n");
+    eigen_diepte++;
+    int begin = 0, gedaan = 0;
+    for (int i = 0; ; i++) {
+        if (regels[i] == ';' || regels[i] == '\0') {
+            char einde = regels[i];
+            regels[i] = '\0';
+            char *regel = regels + begin;
+            while (*regel == ' ')
+                regel++;
+            int lengte = str_len(regel);
+            while (lengte > 0 && regel[lengte - 1] == ' ')
+                regel[--lengte] = '\0';
+            if (*regel) {
+                print("> ");
+                print(regel);
+                print("\n");
+                if (eigen_commando_ok(regel)) {
+                    voer_commando_uit(regel);
+                    gedaan++;
+                } else {
+                    print("Overgeslagen: dat mag niet in een\n");
+                    print("eigen programma.\n");
+                }
+            }
+            if (!einde)
+                break;
+            begin = i + 1;
+        }
+    }
+    eigen_diepte--;
+    print("Programma '");
+    print(naam);
+    print("' klaar (");
+    print_number(gedaan);
+    print(gedaan == 1 ? " commando).\n" : " commando's).\n");
+}
+
 /* --- Zoeken in alles (nieuwe reeks, les 10 van 20) ---
  * 'vind melk' (of 'zoeken melk') zoekt zonder hoofdletter-
  * gevoeligheid in alles wat Geert genoteerd heeft: notitie,
@@ -18404,6 +19040,9 @@ static void voer_commando_uit(const char *cmd)
         print("  grafisch/muis - klik apps, GEERT=instellingen\n");
         print("  programma's - alle programma's, start reken\n");
         print("  missie - draaiende programma's, draait, stop reken\n");
+        print("  spotlight - zoek programma, ZOEK in menubalk\n");
+        print("  maak programma ochtend zeg Hallo; vandaag\n");
+        print("  draai ochtend - eigen programma, eigenprogrammas\n");
         print("  kalender in grafisch: < > maand, klik een dag\n");
         print("  teken - Teken-app in grafisch bureaublad\n");
         print("  alissa - chat met Alissa in grafisch\n");
@@ -18608,6 +19247,14 @@ static void voer_commando_uit(const char *cmd)
         gfx_missie = 1;
         grafisch();
         gfx_missie = 0;
+    } else if (str_equal_ci(woord, "spotlight") ||
+               str_equal_ci(woord, "zoekprogramma")) {
+        kopieer_tekst(gfx_spotlight_zoek, arg,
+                      sizeof(gfx_spotlight_zoek));
+        gfx_spotlight_keuze = 0;
+        gfx_spotlight = 1;
+        grafisch();
+        gfx_spotlight = 0;
     } else if (str_equal_ci(woord, "draait")) {
         programma_draait();
     } else if (str_equal_ci(woord, "stop")) {
@@ -18700,6 +19347,37 @@ static void voer_commando_uit(const char *cmd)
         ga(arg);
     } else if (str_equal_ci(woord, "waar")) {
         waar();
+    } else if (str_equal_ci(woord, "maak") ||
+               str_equal_ci(woord, "maakprogramma")) {
+        if (str_equal_ci(woord, "maakprogramma")) {
+            eigen_programma_maak(arg);
+        } else {
+            char tweede[24];
+            const char *rest = eerste_woord(arg, tweede,
+                                            sizeof(tweede));
+            if (str_equal_ci(tweede, "programma"))
+                eigen_programma_maak(rest);
+            else {
+                print("Bedoel je een eigen programma, ");
+                print(gebruikersnaam);
+                print("?\nTyp: maak programma ochtend ");
+                print("zeg Hallo; vandaag\n");
+            }
+        }
+    } else if (str_equal_ci(woord, "draai")) {
+        eigen_programma_draai(arg);
+    } else if (str_equal_ci(woord, "eigenprogrammas") ||
+               str_equal_ci(woord, "mijnprogrammas")) {
+        eigen_programma_lijst();
+    } else if (str_equal_ci(woord, "zeg")) {
+        if (*arg) {
+            print(arg);
+            print("\n");
+        } else {
+            print("Wat moet ik zeggen, ");
+            print(gebruikersnaam);
+            print("? Bijvoorbeeld: zeg Hallo!\n");
+        }
     } else if (str_equal_ci(woord, "bestand")) {
         bestand(arg);
     } else if (str_equal_ci(woord, "bestanden")) {
