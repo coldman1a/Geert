@@ -163,8 +163,14 @@ Na de setup begroet Alissa je:
   met het echte logo, Browser, Klok, Muziek, Spel en
   Help). De rode stoplichtknop sluit het venster
   weer; klikken op een andere app in het dock
-  wisselt. Druk op een toets om terug te gaan naar
-  tekstmodus. Lukt
+  wisselt. Slepen aan de titelbalk verplaatst het
+  venster over het bureaublad. In de Notities-app
+  kan je rechtstreeks typen met het AZERTY-
+  toetsenbord (Backspace wist, cursorblokje achter
+  de tekst); dat is dezelfde notitie als bij
+  `notitie <tekst>`, dus `bewaar` neemt hem mee
+  op schijf. Esc (of een toets buiten Notities)
+  gaat terug naar tekstmodus. Lukt
   grafisch niet (andere videokaart), dan zegt Alissa
   dat eerlijk en verwijst ze naar `bureaublad`.
 - `coldmania` — Coldmania-app: Geerts site als app in het
@@ -542,6 +548,8 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   bureaublad (`grafisch` of `muis`)
 - [x] Apps openen met muisklik: klik op dock/kaart
   opent app-venster, rode knop sluit, dock wisselt
+- [x] Vensters slepen aan de titelbalk en typen in
+  de grafische Notities-app (AZERTY, Backspace wist)
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

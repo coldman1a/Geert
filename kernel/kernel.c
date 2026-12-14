@@ -2229,8 +2229,10 @@ static int gfx_logo(void)
  * een dock onderaan. De kaarten tonen echte gegevens
  * van deze sessie. De PS/2-muis beweegt een cursor;
  * klikken op dock of kaart opent de app in een
- * venster; de rode stoplichtknop sluit het weer.
- * Druk op een toets om terug te gaan naar tekst. */
+ * venster; de rode stoplichtknop sluit het weer,
+ * slepen aan de titelbalk verplaatst het venster
+ * en in Notities kan je rechtstreeks typen.
+ * Esc (of een toets) gaat terug naar tekst. */
 #define GFX_DONKER  0x00141828
 #define GFX_KAART   0x00f2f2f5
 #define GFX_BALK    0x00e2e2e8
@@ -2274,9 +2276,11 @@ static void gfx_kaart(int x, int y, int breedte, int hoogte,
  * in het grafische bureaublad. Klikken op het dock
  * of een kaart opent de app in een venster met de
  * echte gegevens van deze sessie; de rode
- * stoplichtknop sluit het venster weer en klikken
- * op een andere app in het dock wisselt. Terug
- * naar tekst doe je met een toets, zoals voorheen. */
+ * stoplichtknop sluit het venster weer, klikken
+ * op een andere app in het dock wisselt, slepen
+ * aan de titelbalk verplaatst het venster en in
+ * Notities typ je rechtstreeks met AZERTY.
+ * Terug naar tekst doe je met Esc of een toets. */
 static int muis_x = 320, muis_y = 240;
 static int muis_knoppen = 0, muis_aan = 0, muis_getekend = 0;
 #define MUIS_BREED 12
@@ -2439,6 +2443,27 @@ static const char *gfx_klik_naam(int x, int y)
     return 0;
 }
 
+/* Plek van het open app-venster; slepen aan de
+ * titelbalk verplaatst het (les: vensters slepen). */
+static int venster_x = 90, venster_y = 52;
+#define VENSTER_W 460
+#define VENSTER_H 300
+
+static void gfx_onderbalk(const char *open_app)
+{
+    gfx_vlak(0, 440, GFX_BREED, 40, GFX_DONKER);
+    if (open_app && str_equal_ci(open_app, "NOTITIES")) {
+        gfx_tekst(320, 448, "TYP IN NOTITIES - BACKSPACE WIST", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app) {
+        gfx_tekst(320, 448, "RODE KNOP SLUIT - SLEEP TITELBALK = VERPLAATS", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "KLIK DOCK OM TE WISSELEN - TOETS = TEKST", 1, 0x0090a8c8);
+    } else {
+        gfx_tekst(320, 448, "KLIK OP DOCK OF KAART OM APP TE OPENEN", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "TOETS = TERUG NAAR TEKST", 1, 0x0090a8c8);
+    }
+}
+
 static void gfx_melding(const char *tekst)
 {
     gfx_vlak(60, 440, 520, 32, 0x00f2f2f5);
@@ -2449,35 +2474,87 @@ static void gfx_melding(const char *tekst)
     gfx_tekst(320, 452, tekst, 1, GFX_TEKST);
 }
 
-/* Wacht in het grafische bureaublad: muis bewegen en
- * klikken, of een toets om terug te gaan. */
+/* Wacht in het grafische bureaublad: muis bewegen,
+ * klikken om apps te openen, venster slepen aan de
+ * titelbalk, typen in de Notities-app (AZERTY), of
+ * Esc/een toets om terug te gaan naar tekst. */
 static void gfx_muis_lus(void)
 {
     muis_x = 320;
     muis_y = 240;
     int heeft_muis = muis_start();
-    gfx_tekst(320, 448,
-              heeft_muis
-                  ? "KLIK OP DOCK OF KAART OM APP TE OPENEN"
-                  : "GEEN MUIS GEVONDEN",
-              1, 0x0090a8c8);
-    gfx_tekst(320, 460, "RODE KNOP SLUIT - TOETS = TERUG NAAR TEKST",
-              1, 0x0090a8c8);
+    if (!heeft_muis)
+        gfx_tekst(320, 448, "GEEN MUIS GEVONDEN", 1, 0x0090a8c8);
+    else
+        gfx_onderbalk(0);
     if (heeft_muis)
         muis_cursor_teken();
 
     u8 pakket[3];
     int idx = 0;
     const char *open_app = 0;
+    int sleept = 0, sleep_dx = 0, sleep_dy = 0;
+    int shift = 0, uitgebreid = 0;
     for (;;) {
         u8 status = inb(0x64);
         if (!(status & 1))
             continue;
         u8 data = inb(0x60);
         if (!(status & 0x20)) {             /* toetsenbord */
-            if (!(data & 0x80))             /* indrukken = terug */
+            if (data == 0xe0) {             /* uitgebreide toets */
+                uitgebreid = 1;
+                continue;
+            }
+            if (uitgebreid) {
+                uitgebreid = 0;
+                continue;
+            }
+            if (data == 0x2a || data == 0x36) {
+                shift = 1;
+                continue;
+            }
+            if (data == 0xaa || data == 0xb6) {
+                shift = 0;
+                continue;
+            }
+            if (data & 0x80)                /* losgelaten */
+                continue;
+            if (data == 0x01)               /* Esc = terug */
                 break;
-            continue;
+            if (open_app && str_equal_ci(open_app, "NOTITIES")) {
+                /* Typen in de grafische Notities-app.
+                 * De tekst komt in dezelfde notitie als
+                 * het commando 'notitie <tekst>', dus
+                 * 'bewaar' neemt hem ook mee op schijf. */
+                char c = 0;
+                if (shift && azerty_be_shift[data])
+                    c = azerty_be_shift[data];
+                else if (data < 58)
+                    c = azerty_be[data];
+                int lengte = heeft_notitie ? str_len(notitie_tekst) : 0;
+                if (c == '\b') {
+                    if (lengte > 0)
+                        notitie_tekst[--lengte] = '\0';
+                    heeft_notitie = lengte > 0;
+                } else if (c == '\n') {
+                    c = ' ';                /* nieuwe regel = spatie */
+                }
+                if (c >= ' ' && c < 127 &&
+                    lengte < (int)sizeof(notitie_tekst) - 1) {
+                    notitie_tekst[lengte] = c;
+                    notitie_tekst[lengte + 1] = '\0';
+                    heeft_notitie = 1;
+                }
+                if (c) {
+                    muis_cursor_wis();
+                    gfx_app_venster(open_app);
+                    gfx_onderbalk(open_app);
+                    if (heeft_muis)
+                        muis_cursor_teken();
+                }
+                continue;
+            }
+            break;                          /* andere toets = terug */
         }
         if (idx == 0 && !(data & 0x08))
             continue;                       /* pakket opnieuw syncen */
@@ -2499,27 +2576,52 @@ static void gfx_muis_lus(void)
         if (nieuw_y > GFX_HOOG - 1) nieuw_y = GFX_HOOG - 1;
         int knoppen = pakket[0] & 0x07;
         int klik = (knoppen & 1) && !(muis_knoppen & 1);
+        int los = !(knoppen & 1) && (muis_knoppen & 1);
         if (nieuw_x != muis_x || nieuw_y != muis_y) {
             muis_cursor_wis();
             muis_x = nieuw_x;
             muis_y = nieuw_y;
+            if (sleept && open_app) {
+                /* Venster volgt de muis, binnen het scherm
+                 * en boven het dock. */
+                int vx = muis_x - sleep_dx;
+                int vy = muis_y - sleep_dy;
+                if (vx < 0) vx = 0;
+                if (vx > GFX_BREED - VENSTER_W)
+                    vx = GFX_BREED - VENSTER_W;
+                if (vy < 26) vy = 26;
+                if (vy > 368 - VENSTER_H) vy = 368 - VENSTER_H;
+                if (vx != venster_x || vy != venster_y) {
+                    venster_x = vx;
+                    venster_y = vy;
+                    gfx_bureaublad_teken();
+                    gfx_app_venster(open_app);
+                    gfx_onderbalk(open_app);
+                }
+            }
             muis_cursor_teken();
         }
+        if (los)
+            sleept = 0;
         if (klik) {
             const char *naam = gfx_klik_naam(muis_x, muis_y);
             muis_cursor_wis();
-            if (open_app && muis_x >= 96 && muis_x < 116 &&
-                muis_y >= 58 && muis_y < 78) {
+            if (open_app &&
+                muis_x >= venster_x + 6 && muis_x < venster_x + 26 &&
+                muis_y >= venster_y + 6 && muis_y < venster_y + 26) {
                 /* Rode stoplichtknop van het app-venster */
                 open_app = 0;
                 gfx_bureaublad_teken();
-                gfx_vlak(0, 440, GFX_BREED, 40, GFX_DONKER);
-                gfx_tekst(320, 448,
-                          "KLIK OP DOCK OF KAART OM APP TE OPENEN",
-                          1, 0x0090a8c8);
-                gfx_tekst(320, 460,
-                          "RODE KNOP SLUIT - TOETS = TERUG NAAR TEKST",
-                          1, 0x0090a8c8);
+                gfx_onderbalk(0);
+            } else if (open_app &&
+                       muis_x >= venster_x &&
+                       muis_x < venster_x + VENSTER_W &&
+                       muis_y >= venster_y &&
+                       muis_y < venster_y + 22) {
+                /* Titelbalk vastpakken: venster slepen */
+                sleept = 1;
+                sleep_dx = muis_x - venster_x;
+                sleep_dy = muis_y - venster_y;
             } else if (naam && !str_equal_ci(naam, "MENUBALK") &&
                        (!open_app || muis_y >= 368 ||
                         !str_equal_ci(naam, open_app))) {
@@ -2530,13 +2632,7 @@ static void gfx_muis_lus(void)
                     gfx_bureaublad_teken();
                 open_app = naam;
                 gfx_app_venster(naam);
-                gfx_vlak(0, 440, GFX_BREED, 40, GFX_DONKER);
-                gfx_tekst(320, 448,
-                          "RODE KNOP SLUIT DIT VENSTER",
-                          1, 0x0090a8c8);
-                gfx_tekst(320, 460,
-                          "KLIK DOCK OM TE WISSELEN - TOETS = TEKST",
-                          1, 0x0090a8c8);
+                gfx_onderbalk(open_app);
             } else if (!open_app) {
                 gfx_melding("GEKLIKT OP BUREAUBLAD - NIKS GEKOZEN");
             }
@@ -2768,7 +2864,8 @@ static void gfx_bureaublad_teken(void)
  * sessie. De rode knop (links bovenaan) sluit weer. */
 static void gfx_app_venster(const char *naam)
 {
-    const int x = 90, y = 52, w = 460, h = 300;
+    const int x = venster_x, y = venster_y;
+    const int w = VENSTER_W, h = VENSTER_H;
     char regel[64];
     int n;
     struct rtc t;
@@ -2777,16 +2874,26 @@ static void gfx_app_venster(const char *naam)
     int tx = x + 24, ty = y + 44;
 
     if (str_equal_ci(naam, "NOTITIES")) {
+        /* Typen kan hier rechtstreeks (AZERTY); de tekst
+         * is dezelfde notitie als bij 'notitie <tekst>'.
+         * 34 tekens per regel past in het venster. */
         if (heeft_notitie) {
-            gfx_tekst_max(tx, ty, notitie_tekst, 52, 2, GFX_TEKST);
-            if (str_len(notitie_tekst) > 26)
-                gfx_tekst_max(tx, ty + 24, notitie_tekst + 26,
-                              52, 2, GFX_TEKST);
+            gfx_tekst_max(tx, ty, notitie_tekst, 34, 2, GFX_TEKST);
+            if (str_len(notitie_tekst) > 34)
+                gfx_tekst_max(tx, ty + 24, notitie_tekst + 34,
+                              34, 2, GFX_TEKST);
+            /* Cursorblokje achter de tekst */
+            int lengte = str_len(notitie_tekst);
+            int regel_nr = lengte / 34;
+            if (regel_nr < 2)
+                gfx_vlak(tx + (lengte % 34) * 12, ty + regel_nr * 24,
+                         10, 14, GFX_ACCENT);
         } else {
-            gfx_tekst_links(tx, ty, "NOG GEEN NOTITIE.", 2, GFX_ZACHT);
+            gfx_tekst_links(tx, ty, "TYP HIER JE NOTITIE...", 2, GFX_ZACHT);
+            gfx_vlak(tx, ty + 24, 10, 14, GFX_ACCENT);
         }
         gfx_tekst_links(tx, y + h - 40,
-                        "NIEUWE NOTITIE: TYP NOTITIE TEKST",
+                        "TYPEN KAN HIER - BACKSPACE WIST - ESC TERUG",
                         1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "TAKEN")) {
         if (aantal_taken == 0)
@@ -2857,14 +2964,15 @@ static void gfx_app_venster(const char *naam)
     } else if (str_equal_ci(naam, "HELP")) {
         static const char *regels[] = {
             "KLIK OP DOCK OF KAART: APP OPENT",
-            "RODE KNOP: VENSTER SLUITEN",
-            "TOETS: TERUG NAAR TEKST BIJ ALISSA",
+            "SLEEP TITELBALK: VENSTER VERPLAATSEN",
+            "NOTITIES: TYPEN KAN IN HET VENSTER",
+            "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "ZOALS NOTITIE, TAAK, AGENDA,",
             "BROWSER, VEILIG EN BEWAAR."
         };
-        for (int i = 0; i < 7; i++)
+        for (int i = 0; i < 8; i++)
             gfx_tekst_links(tx, ty + i * 24, regels[i], 2, GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         gfx_tekst(x + w / 2, ty + 40, "MUZIEK", 4, GFX_ACCENT);
@@ -2915,8 +3023,9 @@ static void grafisch(void)
         print(":\n640x480, menubalk, vensters met\n");
         print("stoplichtknoppen en dock, zoals een iMac.\n");
         print("De muis werkt: klikken op dock of kaart\n");
-        print("opent de app in een venster; de rode\n");
-        print("stoplichtknop sluit het weer.\n");
+        print("opent de app; sleep de titelbalk om het\n");
+        print("venster te verplaatsen, typ in Notities,\n");
+        print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
     print("Grafisch lukt hier niet (geen framebuffer),\n");
@@ -10611,7 +10720,7 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  grafisch/muis - klik dock: app opent, rood sluit\n");
+        print("  grafisch/muis - klik opent, sleep venster, typ notitie\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
