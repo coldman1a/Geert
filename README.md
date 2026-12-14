@@ -71,6 +71,13 @@ Na het Hallo-scherm druk je op Enter. De assistent begroet je:
 - `klaar` — taak afvinken, bijvoorbeeld `klaar 1`
 - `weer` — het weer vragen (hij heeft nog geen internet)
 - `muziek` — de assistent speelt een liedje via de PC-speaker
+- `kalender` — maandkalender tonen, met vandaag tussen `[ ]`
+- `timer` — afteltimer in seconden, bijvoorbeeld `timer 10`,
+  met piepjes aan het einde
+- `tekening` — ASCII-tekening van een kat;
+  `tekening hart` tekent een hart
+- `dobbelsteen` — gooi een dobbelsteen van 1 tot 6
+- `munt` — kop of munt
 - `herstart` — computer opnieuw opstarten
 - `wis` — scherm leegmaken
 - `hallo` — zeg hallo tegen de assistent

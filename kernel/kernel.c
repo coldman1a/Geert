@@ -4,6 +4,7 @@
  * daaronder "Geert". Daarna praat je met je assistent (AZERTY België).
  * Commando's: help, over, tijd, datum, reken, kleur, naam, spel,
  *             notitie, taak, taken, klaar, weer, muziek, herstart,
+ *             kalender, timer, tekening, dobbelsteen, munt,
  *             wis, hallo, grap
  */
 
@@ -767,6 +768,179 @@ static void herstart(void)
         __asm__ volatile ("hlt");
 }
 
+/* --- Les 4: kalender, timer, tekening, dobbelsteen, munt --- */
+
+static int schrikkeljaar(int jaar)
+{
+    return (jaar % 4 == 0 && jaar % 100 != 0) || jaar % 400 == 0;
+}
+
+static void kalender(void)
+{
+    static const int dagen_per_maand[] = {
+        31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+    };
+    struct rtc t;
+    rtc_lees(&t);
+    if (t.month < 1 || t.month > 12) {
+        print("De klok geeft geen geldige maand, dus geen kalender.\n");
+        return;
+    }
+    int dagen = dagen_per_maand[t.month - 1];
+    if (t.month == 2 && schrikkeljaar(t.year))
+        dagen = 29;
+
+    print("Kalender: ");
+    print(maanden[t.month - 1]);
+    put_char(' ');
+    print_number(t.year);
+    print("   [vandaag]\n");
+    print("   ma   di   wo   do   vr   za   zo\n");
+
+    /* weekdag(): 0=zondag; omzetten naar 0=maandag */
+    int eerste = (weekdag(t.year, t.month, 1) + 6) % 7;
+    int kolom = eerste;
+    for (int i = 0; i < eerste; i++)
+        print("     ");
+    for (int dag = 1; dag <= dagen; dag++) {
+        if (dag == t.day) {
+            print(" [");
+            if (dag < 10)
+                put_char(' ');
+            print_number(dag);
+            put_char(']');
+        } else {
+            print("   ");
+            if (dag < 10)
+                put_char(' ');
+            print_number(dag);
+        }
+        kolom++;
+        if (kolom == 7) {
+            kolom = 0;
+            put_char('\n');
+        }
+    }
+    if (kolom != 0)
+        put_char('\n');
+    print("Vandaag is ");
+    print_number(t.day);
+    put_char(' ');
+    print(maanden[t.month - 1]);
+    print(".\n");
+}
+
+static void timer(const char *arg)
+{
+    char buf[16];
+    const char *p = arg;
+    int seconden;
+    if (!arg || !*arg) {
+        print("Hoeveel seconden? ");
+        lees_regel(buf, sizeof(buf));
+        p = buf;
+    }
+    if (!lees_getal(&p, &seconden) || seconden < 1 || seconden > 3600) {
+        print("Typ een getal van 1 tot 3600, bijv. timer 10\n");
+        return;
+    }
+    print("Timer gestart: ");
+    print_number(seconden);
+    print(" seconden...\n");
+    for (int rest = seconden; rest > 0; rest--) {
+        print("Nog ");
+        print_number(rest);
+        print(rest == 1 ? " seconde\n" : " seconden\n");
+        wacht_ms(1000);
+    }
+    print("Klaar, ");
+    print(gebruikersnaam);
+    print("! Piep piep!\n");
+    speaker_noot(880, 250);
+    speaker_noot(880, 250);
+    speaker_noot(1320, 400);
+}
+
+static void tekening(const char *arg)
+{
+    if (arg && str_equal_ci(arg, "hart")) {
+        print("Een hart voor jou, ");
+        print(gebruikersnaam);
+        print(":\n");
+        print("  **   **  \n");
+        print(" **** **** \n");
+        print("***********\n");
+        print(" ********* \n");
+        print("  *******  \n");
+        print("   *****   \n");
+        print("    ***    \n");
+        print("     *     \n");
+        return;
+    }
+    print("Een kat voor jou, ");
+    print(gebruikersnaam);
+    print(":\n");
+    print(" /\\_/\\  \n");
+    print("( o.o ) \n");
+    print(" > ^ <  \n");
+    print("  / \\   \n");
+    print("Tip: typ 'tekening hart' voor een hart.\n");
+}
+
+/* Simpele toevalsgenerator uit klok + PIT-teller */
+static unsigned toeval_stand = 0;
+
+static int toeval(int max)  /* 0 tot max-1 */
+{
+    struct rtc t;
+    rtc_lees(&t);
+    toeval_stand = toeval_stand * 1103515245u + 12345u
+                 + (unsigned)(t.sec * 1000 + t.min * 60 + pit_teller());
+    return (int)((toeval_stand >> 16) % (unsigned)max);
+}
+
+static void dobbelsteen(void)
+{
+    int worp = toeval(6) + 1;
+    /* Ogen op de steen: posities in een 3x3-raster */
+    static const char *ogen[7][3] = {
+        {"", "", ""},
+        {"     ", "  *  ", "     "},
+        {"*    ", "     ", "    *"},
+        {"*    ", "  *  ", "    *"},
+        {"*   *", "     ", "*   *"},
+        {"*   *", "  *  ", "*   *"},
+        {"*   *", "*   *", "*   *"},
+    };
+    print("Je gooide een ");
+    print_number(worp);
+    print(", ");
+    print(gebruikersnaam);
+    print("!\n");
+    print(" +-------+\n");
+    for (int rij = 0; rij < 3; rij++) {
+        print(" | ");
+        print(ogen[worp][rij]);
+        print(" |\n");
+    }
+    print(" +-------+\n");
+}
+
+static void munt(void)
+{
+    int kop = toeval(2);
+    print("De munt draait... ");
+    print(kop ? "KOP" : "MUNT");
+    print(", ");
+    print(gebruikersnaam);
+    print("!\n");
+    print("   *****\n");
+    print(" *       *\n");
+    print(kop ? " *  KOP  *\n" : " * MUNT  *\n");
+    print(" *       *\n");
+    print("   *****\n");
+}
+
 static int grap_index = 0;
 static const char *grappen[] = {
     "Waarom kunnen computers niet zwemmen? Ze zinken als een baksteen... euh, als een harde schijf.\n",
@@ -807,6 +981,11 @@ static void voer_commando_uit(const char *cmd)
         print("  klaar  - taak afvinken, bijv. klaar 1\n");
         print("  weer   - het weer vragen\n");
         print("  muziek - ik speel een liedje\n");
+        print("  kalender - maandkalender met vandaag\n");
+        print("  timer  - aftellen, bijv. timer 10\n");
+        print("  tekening - ik teken iets, bijv. tekening hart\n");
+        print("  dobbelsteen - gooi een dobbelsteen\n");
+        print("  munt   - kop of munt\n");
         print("  herstart - computer opnieuw opstarten\n");
         print("  wis    - scherm leegmaken\n");
         print("  hallo  - zeg hallo tegen mij\n");
@@ -839,6 +1018,16 @@ static void voer_commando_uit(const char *cmd)
         weer();
     } else if (str_equal_ci(woord, "muziek")) {
         muziek();
+    } else if (str_equal_ci(woord, "kalender")) {
+        kalender();
+    } else if (str_equal_ci(woord, "timer")) {
+        timer(arg);
+    } else if (str_equal_ci(woord, "tekening")) {
+        tekening(arg);
+    } else if (str_equal_ci(woord, "dobbelsteen")) {
+        dobbelsteen();
+    } else if (str_equal_ci(woord, "munt")) {
+        munt();
     } else if (str_equal_ci(woord, "herstart")) {
         herstart();
     } else if (str_equal_ci(woord, "wis")) {
@@ -861,6 +1050,9 @@ static void voer_commando_uit(const char *cmd)
 
 void kernel_main(void)
 {
+    /* Hardware-cursor verbergen (anders knippert er een streepje) */
+    outb(0x3d4, 0x0a);
+    outb(0x3d5, 0x20);
     clear_screen();
 
     /* Opstartscherm: groot Hallo, daaronder Geert */
