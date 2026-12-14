@@ -2611,3 +2611,59 @@ algoritmes, met bronvermelding hier en in de code:
 
 Bronnen batch 2: CRC-32 (IEEE 802.3), FNV-1a (publiek domein),
 xorshift32 (Marsaglia, publiek domein); eigen implementatie.
+
+### Batch 3 (lessen 601-650): 50 bytecode tekst/register met Base64 en UTF-8
+
+- [x] Les 601: Bytecode `telpunten`
+- [x] Les 602: Bytecode `telletters`
+- [x] Les 603: Bytecode `telhoofdletters`
+- [x] Les 604: Bytecode `telkleineletters`
+- [x] Les 605: Bytecode `teluitroep`
+- [x] Les 606: Bytecode `telvraagtekens`
+- [x] Les 607: Bytecode `telkommas`
+- [x] Les 608: Bytecode `telstreepjes`
+- [x] Les 609: Bytecode `kortstewoord`
+- [x] Les 610: Bytecode `gemiddeldewoordlengte`
+- [x] Les 611: Bytecode `eerstewoordlengte`
+- [x] Les 612: Bytecode `laatstewoordlengte`
+- [x] Les 613: Bytecode `bevatcijfer`
+- [x] Les 614: Bytecode `bevatspatie`
+- [x] Les 615: Bytecode `begintcijfer`
+- [x] Les 616: Bytecode `eindigtcijfer`
+- [x] Les 617: Bytecode `sorteerletters`
+- [x] Les 618: Bytecode `uniekecijfers`
+- [x] Les 619: Bytecode `dubbeleletters`
+- [x] Les 620: Bytecode `spatiesweg`
+- [x] Les 621: Bytecode `cijfersweg`
+- [x] Les 622: Bytecode `lettersweg`
+- [x] Les 623: Bytecode `puntenweg`
+- [x] Les 624: Bytecode `driedubbeltekst`
+- [x] Les 625: Bytecode `somac`
+- [x] Les 626: Bytecode `somad`
+- [x] Les 627: Bytecode `sombc`
+- [x] Les 628: Bytecode `sombd`
+- [x] Les 629: Bytecode `verschilac`
+- [x] Les 630: Bytecode `verschilad`
+- [x] Les 631: Bytecode `productac`
+- [x] Les 632: Bytecode `productad`
+- [x] Les 633: Bytecode `maxac`
+- [x] Les 634: Bytecode `minac`
+- [x] Les 635: Bytecode `gemiddeldeab`
+- [x] Les 636: Bytecode `verhoogalle`
+- [x] Les 637: Bytecode `verlaagalle`
+- [x] Les 638: Bytecode `nulalle`
+- [x] Les 639: Bytecode `verdubbelalle`
+- [x] Les 640: Bytecode `geheugengemiddelde`
+- [x] Les 641: Bytecode `geheugenmin`
+- [x] Les 642: Bytecode `geheugennullen`
+- [x] Les 643: Bytecode `hextekst`
+- [x] Les 644: Bytecode `base64tekst`
+- [x] Les 645: Bytecode `utf8geldig`
+- [x] Les 646: Bytecode `crc32tekst`
+- [x] Les 647: Bytecode `fnvtekst`
+- [x] Les 648: Bytecode `sombytes`
+- [x] Les 649: Bytecode `xorbytes`
+- [x] Les 650: Bytecode `gemiddeldebyte`
+
+Bronnen batch 3: Base64 (RFC 4648), UTF-8 (RFC 3629),
+CRC-32/FNV-1a als batch 2; eigen implementatie.

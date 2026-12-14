@@ -23434,6 +23434,9 @@ static int code_getal(const char *tekst, int *uit)
 }
 static int lessen500_code_op(const char *woord, int *a);
 static int lessen1000_code_op(const char *woord, int *a);
+static int lessen1000_code_op2(const char *woord, int *a,
+    int *b, int *c, int *d, char *tekst, int *geheugen,
+    int *stapel, int *sp);
 static int lessen500_code_op2(const char *woord, int *a,
     int *b, int *c, int *d, char *tekst, int *geheugen,
     int *stapel, int *sp);
@@ -23481,6 +23484,8 @@ static int code_instructie_ok(const char *regel)
         int dstapel[8] = {0,0,0,0,0,0,0,0};
         if (lessen500_code_op(woord, &dummy) > 0 ||
             lessen1000_code_op(woord, &dummy) > 0 ||
+            lessen1000_code_op2(woord, &dummy, &d2, &d3,
+                &d4, dtekst, dgeheugen, dstapel, &dsp) > 0 ||
             lessen500_code_op2(woord, &dummy, &d2, &d3,
                 &d4, dtekst, dgeheugen, dstapel, &dsp) > 0)
             return 1;
@@ -23708,6 +23713,10 @@ static void draaicode_met(const char *arg, int debug)
         int op500 = lessen500_code_op(woord, &reg_a);
         if (!op500)
             op500 = lessen1000_code_op(woord, &reg_a);
+        if (!op500)
+            op500 = lessen1000_code_op2(woord, &reg_a,
+                &reg_b, &reg_c, &reg_d, code_tekst,
+                geheugen, stapel, &sp);
         if (!op500)
             op500 = lessen500_code_op2(woord, &reg_a,
                 &reg_b, &reg_c, &reg_d, code_tekst,
@@ -26150,11 +26159,258 @@ static int lessen1000_code_op(const char *woord, int *a)
     return 0;
 }
 
+
+/* --- Lessen 601-650 (batch 3 van nieuwe 500):
+ * bytecode met tekst, registers en geheugen,
+ * plus echte coderingen uit openbare bronnen,
+ * zelf nagebouwd: Base64 (RFC 4648), UTF-8
+ * controle (RFC 3629), hex, CRC-32 en FNV-1a
+ * over tekst. Bronnen staan in README. */
+static const char *const lessen1000_ops2[50] = {
+    "telpunten",
+    "telletters",
+    "telhoofdletters",
+    "telkleineletters",
+    "teluitroep",
+    "telvraagtekens",
+    "telkommas",
+    "telstreepjes",
+    "kortstewoord",
+    "gemiddeldewoordlengte",
+    "eerstewoordlengte",
+    "laatstewoordlengte",
+    "bevatcijfer",
+    "bevatspatie",
+    "begintcijfer",
+    "eindigtcijfer",
+    "sorteerletters",
+    "uniekecijfers",
+    "dubbeleletters",
+    "spatiesweg",
+    "cijfersweg",
+    "lettersweg",
+    "puntenweg",
+    "driedubbeltekst",
+    "somac",
+    "somad",
+    "sombc",
+    "sombd",
+    "verschilac",
+    "verschilad",
+    "productac",
+    "productad",
+    "maxac",
+    "minac",
+    "gemiddeldeab",
+    "verhoogalle",
+    "verlaagalle",
+    "nulalle",
+    "verdubbelalle",
+    "geheugengemiddelde",
+    "geheugenmin",
+    "geheugennullen",
+    "hextekst",
+    "base64tekst",
+    "utf8geldig",
+    "crc32tekst",
+    "fnvtekst",
+    "sombytes",
+    "xorbytes",
+    "gemiddeldebyte"
+};
+static int lessen1000_code_op2(const char *woord, int *a,
+    int *b, int *c, int *d, char *tekst, int *geheugen,
+    int *stapel, int *sp)
+{
+    (void)stapel; (void)sp;
+    int idx = -1;
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen1000_ops2[i]))
+            idx = i;
+    if (idx < 0)
+        return 0;
+    int len = str_len(tekst);
+    if (idx < 8) {
+        int n = 0;
+        for (int i = 0; tekst[i]; i++) {
+            char ch = tekst[i];
+            if (idx == 0 && ch == '.') n++;
+            if (idx == 1 && is_letter(ch)) n++;
+            if (idx == 2 && ch >= 'A' && ch <= 'Z') n++;
+            if (idx == 3 && ch >= 'a' && ch <= 'z') n++;
+            if (idx == 4 && ch == '!') n++;
+            if (idx == 5 && ch == '?') n++;
+            if (idx == 6 && ch == ',') n++;
+            if (idx == 7 && ch == '-') n++;
+        }
+        *a = n;
+    } else if (idx < 12) {
+        int woorden = 0, kortste = 0, eerste = 0,
+            laatste = 0, huidig = 0, som = 0;
+        for (int i = 0; ; i++) {
+            if (tekst[i] && tekst[i] != ' ') huidig++;
+            else {
+                if (huidig) {
+                    woorden++; som += huidig;
+                    if (!eerste) eerste = huidig;
+                    laatste = huidig;
+                    if (!kortste || huidig < kortste)
+                        kortste = huidig;
+                }
+                huidig = 0;
+                if (!tekst[i]) break;
+            }
+        }
+        *a = idx == 8 ? kortste :
+             idx == 9 ? (woorden ? som / woorden : 0) :
+             idx == 10 ? eerste : laatste;
+    } else if (idx < 16) {
+        int heeft_cijfer = 0, heeft_spatie = 0;
+        for (int i = 0; tekst[i]; i++) {
+            if (tekst[i] >= '0' && tekst[i] <= '9')
+                heeft_cijfer = 1;
+            if (tekst[i] == ' ') heeft_spatie = 1;
+        }
+        *a = idx == 12 ? heeft_cijfer :
+             idx == 13 ? heeft_spatie :
+             idx == 14 ? (len && tekst[0] >= '0' &&
+                          tekst[0] <= '9') :
+                         (len && tekst[len-1] >= '0' &&
+                          tekst[len-1] <= '9');
+    } else if (idx == 16) {     /* sorteerletters */
+        for (int i = 0; i < len; i++)
+            for (int j = i + 1; j < len; j++)
+                if (tekst[j] < tekst[i]) {
+                    char t = tekst[i];
+                    tekst[i] = tekst[j]; tekst[j] = t;
+                }
+    } else if (idx == 17 || idx == 18) {
+        int n = 0;
+        for (int i = 0; tekst[i]; i++) {
+            if (idx == 17 &&
+                !(tekst[i] >= '0' && tekst[i] <= '9'))
+                continue;
+            int eerder = 0;
+            for (int j = 0; j < i; j++)
+                if (tekst[j] == tekst[i]) eerder = 1;
+            if (idx == 17 ? !eerder : eerder) n++;
+        }
+        *a = n;
+    } else if (idx < 23) {      /* tekens weghalen */
+        int j = 0;
+        for (int i = 0; tekst[i]; i++) {
+            char ch = tekst[i];
+            int weg = idx == 19 ? ch == ' ' :
+                      idx == 20 ? (ch >= '0' && ch <= '9') :
+                      idx == 21 ? is_letter(ch) : ch == '.';
+            if (!weg) tekst[j++] = ch;
+        }
+        tekst[j] = '\0';
+    } else if (idx == 23) {     /* driedubbeltekst */
+        if (len * 3 >= 48) return -1;
+        for (int k = 1; k < 3; k++)
+            for (int i = 0; i < len; i++)
+                tekst[k * len + i] = tekst[i];
+        tekst[len * 3] = '\0';
+    } else if (idx < 28) {
+        *a = idx == 24 ? *a + *c : idx == 25 ? *a + *d :
+             idx == 26 ? *b + *c : *b + *d;
+    } else if (idx < 30) {
+        int x = idx == 28 ? *c : *d;
+        *a = *a > x ? *a - x : x - *a;
+    } else if (idx < 32) {
+        *a = *a * (idx == 30 ? *c : *d);
+    } else if (idx < 34) {
+        *a = idx == 32 ? (*a > *c ? *a : *c)
+                       : (*a < *c ? *a : *c);
+    } else if (idx == 34) {
+        *a = (*a + *b) / 2;
+    } else if (idx < 39) {
+        if (idx == 35) { (*a)++; (*b)++; (*c)++; (*d)++; }
+        if (idx == 36) { (*a)--; (*b)--; (*c)--; (*d)--; }
+        if (idx == 37) *a = *b = *c = *d = 0;
+        if (idx == 38) { *a *= 2; *b *= 2; *c *= 2; *d *= 2; }
+    } else if (idx < 42) {
+        int som = 0, min = geheugen[0], n = 0;
+        for (int i = 0; i < 8; i++) {
+            som += geheugen[i];
+            if (geheugen[i] < min) min = geheugen[i];
+            if (geheugen[i]) n++;
+            if (idx == 41 && geheugen[i] < 0)
+                geheugen[i] = 0;
+        }
+        *a = idx == 39 ? (n ? som / n : 0) :
+             idx == 40 ? min : n;
+    } else if (idx == 42) {     /* hextekst */
+        static const char hexd[] = "0123456789abcdef";
+        if (len > 23) return -1;
+        char uit[48];
+        for (int i = 0; i < len; i++) {
+            uit[i*2] = hexd[(tekst[i] >> 4) & 15];
+            uit[i*2+1] = hexd[tekst[i] & 15];
+        }
+        uit[len*2] = '\0';
+        kopieer_tekst(tekst, uit, 48);
+    } else if (idx == 43) {     /* base64tekst RFC 4648 */
+        static const char b64[] =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+            "abcdefghijklmnopqrstuvwxyz0123456789+/";
+        if (len > 33) return -1;
+        char uit[48]; int j = 0;
+        for (int i = 0; i < len; i += 3) {
+            int rest = len - i;
+            u32 v = (u32)(unsigned char)tekst[i] << 16;
+            if (rest > 1)
+                v |= (u32)(unsigned char)tekst[i+1] << 8;
+            if (rest > 2)
+                v |= (unsigned char)tekst[i+2];
+            uit[j++] = b64[(v >> 18) & 63];
+            uit[j++] = b64[(v >> 12) & 63];
+            uit[j++] = rest > 1 ? b64[(v >> 6) & 63] : '=';
+            uit[j++] = rest > 2 ? b64[v & 63] : '=';
+        }
+        uit[j] = '\0';
+        kopieer_tekst(tekst, uit, 48);
+    } else if (idx == 44) {     /* utf8geldig RFC 3629 */
+        int ok = 1;
+        for (int i = 0; i < len && ok; ) {
+            unsigned char ch = (unsigned char)tekst[i];
+            int extra = ch < 0x80 ? 0 :
+                        (ch & 0xe0) == 0xc0 ? 1 :
+                        (ch & 0xf0) == 0xe0 ? 2 :
+                        (ch & 0xf8) == 0xf0 ? 3 : -1;
+            if (extra < 0 || i + extra >= len + (extra ? 0 : 1))
+                ok = 0;
+            for (int j = 1; j <= extra && ok; j++)
+                if ((tekst[i+j] & 0xc0) != 0x80) ok = 0;
+            i += extra + 1;
+        }
+        *a = ok;
+    } else if (idx == 45) {
+        *a = (int)(crc32_bytes(
+            (const unsigned char *)tekst, len) % 1000000u);
+    } else if (idx == 46) {
+        *a = (int)(fnv1a_bytes(
+            (const unsigned char *)tekst, len) % 1000000u);
+    } else {
+        int som = 0, xr = 0;
+        for (int i = 0; tekst[i]; i++) {
+            som += (unsigned char)tekst[i];
+            xr ^= (unsigned char)tekst[i];
+        }
+        *a = idx == 47 ? som : idx == 48 ? xr :
+             (len ? som / len : 0);
+    }
+    if (*a > 1000000 || *a < -1000000)
+        return -1;
+    return 1;
+}
+
 /*LESSEN1000-BEGIN*/
 /* Overzicht van de tweede 500-lessenreeks
  * (lessen 501-1000): hoeveel er echt af zijn
  * groeit per batch van 50. */
-static int lessen1000_klaar(void) { return 600; }
+static int lessen1000_klaar(void) { return 650; }
 static void lessen1000_commando(const char *arg)
 {
     char woord[24];
@@ -26200,6 +26456,16 @@ static void lessen1000_commando(const char *arg)
             print(";zeg $A\nDan: draaicode tel\n");
             return;
         }
+        if (nr <= 650) {
+            print("Les "); print_number(nr);
+            print(" van 1000: bytecode '");
+            print(lessen1000_ops2[nr - 601]);
+            print("'.\nVoorbeeld: maakcode tel ");
+            print("vraagtekst;");
+            print(lessen1000_ops2[nr - 601]);
+            print(";zeg $A $tekst\nDan: draaicode tel\n");
+            return;
+        }
     }
     print("1000-lessenreeks: ");
     print_number(lessen1000_klaar());
@@ -26207,7 +26473,8 @@ static void lessen1000_commando(const char *arg)
     print("Lessen 1-500 staan in 'lessen500'.\n");
     print("Batch 1 (501-550): preset bergvuur - 50 nieuwe presets.\n");
     print("Batch 2 (551-600): bytecode: tel3, maal3, productcijfers.\n");
-    print("Nog 400 lessen te gaan, ");
+    print("Batch 3 (601-650): bytecode: telpunten, sorteerletters, somac.\n");
+    print("Nog 350 lessen te gaan, ");
     print(gebruikersnaam);
     print(".\n");
     print("Een les bekijken/doen: les1000 507\n");
@@ -28998,6 +29265,8 @@ static void voer_commando_uit(const char *cmd)
         print("  preset roodmetal - kleur-presets\n");
         print("  veiligcheck phishing - veiligheid\n");
         print("  alissakent coldmania - Alissa kent je\n");
+        print("  bytecode: telpunten, sorteerletters, somac\n");
+        print("  bytecode: hextekst, base64tekst, utf8geldig\n");
         print("  bytecode: tel3, maal3, productcijfers\n");
         print("  bytecode: crc32byte, fnv1abyte, xorshift\n");
         print("  preset bergvuur - 50 nieuwe presets erbij\n");
