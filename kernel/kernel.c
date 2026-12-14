@@ -13079,7 +13079,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "PRESET + LEER + BESTANDENRAPPORT",
+            "100 PRESETS: PRESET ROODMETAL",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -24405,7 +24405,7 @@ static void uiterlijk_commando(int idx, const char *arg)
  * (de losse keuzes en de presetnaam). Het echte
  * Coldmania-logo blijft altijd dik zwart met
  * gevuld klavertjevier. */
-#define AANTAL_PRESETS 50
+#define AANTAL_PRESETS 100
 static const char *const preset_namen[AANTAL_PRESETS] = {
     "oceaanrust","oceaanvuur","oceaanlicht","oceaandroom","oceaankracht",
     "metalrust","metalvuur","metallicht","metaldroom","metalkracht",
@@ -24416,7 +24416,17 @@ static const char *const preset_namen[AANTAL_PRESETS] = {
     "winterrust","wintervuur","winterlicht","winterdroom","winterkracht",
     "lenterust","lentevuur","lentelicht","lentedroom","lentekracht",
     "zomerrust","zomervuur","zomerlicht","zomerdroom","zomerkracht",
-    "herfstrust","herfstvuur","herfstlicht","herfstdroom","herfstkracht"
+    "herfstrust","herfstvuur","herfstlicht","herfstdroom","herfstkracht",
+    "roodmetal","roodlicht","rooddonker","roodzacht","roodfel",
+    "blauwmetal","blauwlicht","blauwdonker","blauwzacht","blauwfel",
+    "groenmetal","groenlicht","groendonker","groenzacht","groenfel",
+    "paarsmetal","paarslicht","paarsdonker","paarszacht","paarsfel",
+    "oranjemetal","oranjelicht","oranjedonker","oranjezacht","oranjefel",
+    "rozemetal","rozelicht","rozedonker","rozezacht","rozefel",
+    "turkooismetal","turkooislicht","turkooisdonker","turkooiszacht","turkooisfel",
+    "goudmetal","goudlicht","gouddonker","goudzacht","goudfel",
+    "zilvermetal","zilverlicht","zilverdonker","zilverzacht","zilverfel",
+    "zwartmetal","zwartlicht","zwartdonker","zwartzacht","zwartfel"
 };
 static int preset_huidig = -1;
 static void preset_zet(int idx)
@@ -24458,6 +24468,36 @@ static void preset_zet(int idx)
     uiterlijk[54] = soort % 4;              /* dockachtergrond */
     uiterlijk[65] = (groep + soort) % 4;    /* cursorkleur */
     uiterlijk[69] = soort % 4;              /* onderbalkstijl */
+    if (idx >= 50) {
+        /* Batch 8 (lessen 351-400): 50 kleur-presets,
+         * roodmetal tot zwartfel. Zichtbaar anders:
+         * thema, accent, achtergrond en widget
+         * wisselen mee met kleur en stijl. */
+        int kleur = (idx - 50) / 5;
+        int stijl = (idx - 50) % 5;
+        thema_zet(stijl == 0 ? 2 : stijl == 2 || stijl == 4
+                  ? 1 : 0);
+        accent_zet(kleur % 6);
+        achtergrond_thema = (kleur + stijl) % 6;
+        widget_mode = 1 + (idx % 4);
+        uiterlijk[0] = stijl % 3;
+        uiterlijk[4] = (kleur + stijl) % 4;
+        uiterlijk[8] = (kleur + stijl) % 3;
+        uiterlijk[13] = kleur % 3;
+        uiterlijk[14] = stijl == 3 ? 0 : 1 + (stijl % 3);
+        uiterlijk[15] = kleur % 4;
+        uiterlijk[18] = (stijl + 1) % 3;
+        uiterlijk[19] = stijl == 0 ? 2 : stijl == 3 ? 1 : 0;
+        uiterlijk[26] = (kleur + stijl) % 4;
+        uiterlijk[39] = kleur % 4;
+        uiterlijk[40] = (kleur + 1) % 4;
+        uiterlijk[41] = (kleur + stijl) % 4;
+        uiterlijk[48] = stijl % 3;
+        uiterlijk[49] = kleur % 4;
+        uiterlijk[54] = stijl % 4;
+        uiterlijk[65] = kleur % 4;
+        uiterlijk[69] = (kleur + stijl) % 4;
+    }
     preset_huidig = idx;
 }
 static void preset_commando(const char *arg)
@@ -24465,7 +24505,7 @@ static void preset_commando(const char *arg)
     char woord[24];
     eerste_woord(arg ? arg : "", woord, sizeof(woord));
     if (!*woord || str_equal_ci(woord, "lijst")) {
-        print("50 uiterlijk-presets (lessen 1-50):\n");
+        print("100 uiterlijk-presets (lessen 1-50 en 351-400):\n");
         for (int i = 0; i < AANTAL_PRESETS; i++) {
             print_number(i + 1);
             print(" ");
@@ -24493,13 +24533,13 @@ static void preset_commando(const char *arg)
     if (idx < 0) {
         print("Die preset ken ik niet, ");
         print(gebruikersnaam);
-        print(".\nTyp 'preset lijst' voor alle 50.\n");
+        print(".\nTyp 'preset lijst' voor alle 100.\n");
         return;
     }
     preset_zet(idx);
     print("Preset ");
     print_number(idx + 1);
-    print(" van 50 staat aan: ");
+    print(" van 100 staat aan: ");
     print(preset_namen[idx]);
     print("\nThema ");
     print(thema_namen[thema_mode]);
@@ -25678,7 +25718,7 @@ static int lessen500_bestand(const char *woord,
 }
 /* Overzicht van de 500-lessenreeks: hoeveel er
  * echt af zijn groeit per batch van 50. */
-static int lessen500_klaar(void) { return 350; }
+static int lessen500_klaar(void) { return 400; }
 static void lessen500_commando(const char *arg)
 {
     char woord[24];
@@ -25779,6 +25819,18 @@ static void lessen500_commando(const char *arg)
                 lessen500_bestanden[i].voorbeeld);
             return;
         }
+        if (nr <= 400) {
+            int i = 50 + (nr - 351);
+            print("Les ");
+            print_number(nr);
+            print(" van 500: kleur-preset ");
+            print(preset_namen[i]);
+            print("\nIk zet hem meteen voor je aan.\n");
+            preset_zet(i);
+            print("Zie het in 'grafisch'. ");
+            bewaar_tip();
+            return;
+        }
     }
     print("500-lessenreeks: ");
     print_number(lessen500_klaar());
@@ -25797,6 +25849,8 @@ static void lessen500_commando(const char *arg)
     print("bmi 91 180 en dividendnetto.\n");
     print("Batch 7 (301-350): bestanden-rapporten ");
     print("zoals aantalmappen.\n");
+    print("Batch 8 (351-400): 50 kleur-presets, ");
+    print("typ 'preset roodmetal'.\n");
     print("Een les bekijken/doen: les500 7\n");
 }
 
@@ -28429,6 +28483,7 @@ static void voer_commando_uit(const char *cmd)
         print("  leer kernel - Alissa leert computers\n");
         print("  bmi 91 180 - rekenhulpen\n");
         print("  aantalmappen - bestanden-rapport\n");
+        print("  preset roodmetal - kleur-presets\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");

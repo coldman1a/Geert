@@ -2300,3 +2300,60 @@ Over alle mappen heen, alleen lezen.
 - [x] Les 348: `naamlijstalle`
 - [x] Les 349: `maplijst`
 - [x] Les 350: `zoekbestandalle`
+
+### Batch 8: lessen 351-400, kleur-presets
+
+Nu 100 presets in totaal. `preset lijst` toont ze,
+`preset roodmetal` zet er een aan, `grafisch` toont het.
+Het echte logo blijft dik zwart met gevuld klavertjevier.
+
+- [x] Les 351: kleur-preset `roodmetal`
+- [x] Les 352: kleur-preset `roodlicht`
+- [x] Les 353: kleur-preset `rooddonker`
+- [x] Les 354: kleur-preset `roodzacht`
+- [x] Les 355: kleur-preset `roodfel`
+- [x] Les 356: kleur-preset `blauwmetal`
+- [x] Les 357: kleur-preset `blauwlicht`
+- [x] Les 358: kleur-preset `blauwdonker`
+- [x] Les 359: kleur-preset `blauwzacht`
+- [x] Les 360: kleur-preset `blauwfel`
+- [x] Les 361: kleur-preset `groenmetal`
+- [x] Les 362: kleur-preset `groenlicht`
+- [x] Les 363: kleur-preset `groendonker`
+- [x] Les 364: kleur-preset `groenzacht`
+- [x] Les 365: kleur-preset `groenfel`
+- [x] Les 366: kleur-preset `paarsmetal`
+- [x] Les 367: kleur-preset `paarslicht`
+- [x] Les 368: kleur-preset `paarsdonker`
+- [x] Les 369: kleur-preset `paarszacht`
+- [x] Les 370: kleur-preset `paarsfel`
+- [x] Les 371: kleur-preset `oranjemetal`
+- [x] Les 372: kleur-preset `oranjelicht`
+- [x] Les 373: kleur-preset `oranjedonker`
+- [x] Les 374: kleur-preset `oranjezacht`
+- [x] Les 375: kleur-preset `oranjefel`
+- [x] Les 376: kleur-preset `rozemetal`
+- [x] Les 377: kleur-preset `rozelicht`
+- [x] Les 378: kleur-preset `rozedonker`
+- [x] Les 379: kleur-preset `rozezacht`
+- [x] Les 380: kleur-preset `rozefel`
+- [x] Les 381: kleur-preset `turkooismetal`
+- [x] Les 382: kleur-preset `turkooislicht`
+- [x] Les 383: kleur-preset `turkooisdonker`
+- [x] Les 384: kleur-preset `turkooiszacht`
+- [x] Les 385: kleur-preset `turkooisfel`
+- [x] Les 386: kleur-preset `goudmetal`
+- [x] Les 387: kleur-preset `goudlicht`
+- [x] Les 388: kleur-preset `gouddonker`
+- [x] Les 389: kleur-preset `goudzacht`
+- [x] Les 390: kleur-preset `goudfel`
+- [x] Les 391: kleur-preset `zilvermetal`
+- [x] Les 392: kleur-preset `zilverlicht`
+- [x] Les 393: kleur-preset `zilverdonker`
+- [x] Les 394: kleur-preset `zilverzacht`
+- [x] Les 395: kleur-preset `zilverfel`
+- [x] Les 396: kleur-preset `zwartmetal`
+- [x] Les 397: kleur-preset `zwartlicht`
+- [x] Les 398: kleur-preset `zwartdonker`
+- [x] Les 399: kleur-preset `zwartzacht`
+- [x] Les 400: kleur-preset `zwartfel`
