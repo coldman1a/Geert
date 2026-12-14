@@ -30,7 +30,7 @@ kernel.bin: kernel.elf
 
 # Schijfimage: sector 0 = bootloader, daarna de kernel
 geert.img: boot.bin kernel.bin
-	@test $$(wc -c < kernel.bin) -le 262144 || { echo "Coldcore is groter dan 256 KiB"; exit 1; }
+	@test $$(wc -c < kernel.bin) -le 393216 || { echo "Coldcore is groter dan 384 KiB"; exit 1; }
 	cat boot.bin kernel.bin > $@
 	truncate -s 1M $@
 

@@ -18,7 +18,7 @@ met een AZERTY-toetsenbord (België).
 ## Wat zit erin?
 
 - `boot/boot.asm` — bootloader: laadt Coldcore van schijf
-  (max. 256 KiB), schakelt naar 32-bit protected mode en
+  (max. 384 KiB), schakelt naar 32-bit protected mode en
   springt naar Coldcore.
 - `kernel/kernel.c` — Coldcore, de kernel in C:
   VGA-tekstscherm, het grote Hallo-opstartscherm, toetsenbord-invoer (AZERTY België) en de
@@ -242,7 +242,8 @@ Na de setup begroet Alissa je:
   op een woord (TIJD, DATUM, TAKEN, GRAP) en
   Alissa antwoordt meteen in het venster. Ze kent
   tijd, datum, taken, agenda, boodschappen, je
-  notitie, gewicht, calorieen, water, slaap en grapjes; wat ze
+  notitie, gewicht, calorieen, water, slaap,
+  bloeddruk en grapjes; wat ze
   nog niet kent, zegt
   ze eerlijk.
   Typ `grafiek` voor de Gewicht-app: een staaf
@@ -292,13 +293,27 @@ Na de setup begroet Alissa je:
   `slaap wis` wist alles. In de Alissa-chat kent ze
   ook "slaap", en het dag- en weekoverzicht tonen
   je slaap mee.
+- `bloeddruk 131 79 76` — je bloeddruk noteren
+  (boven, onder, pols; pols mag weg en `131/79` kan
+  ook) met de datum van vandaag. Een oude meting kan
+  met datum erbij, bijvoorbeeld
+  `bloeddruk 131 79 76 09-12-2026`; meerdere
+  metingen op een dag blijven allemaal staan en de
+  lijst blijft op datum gesorteerd, tot 60 metingen.
+  Alissa noteert alleen en geeft geen medisch oordeel.
+- `bloeddruk` (of `druk`) — je laatste 7 metingen met
+  het gemiddelde en de laatste meting.
+  `bloeddruk wis` wist alles. In de Alissa-chat kent
+  ze ook "bloeddruk", en het dag- en weekoverzicht
+  tonen je bloeddruk mee.
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
-  slaap, taken, agenda, boodschappen en je notitie.
+  slaap, bloeddruk, taken, agenda, boodschappen en
+  je notitie.
 - `week` (of `weekoverzicht`) — de laatste 7 dagen
   naast elkaar: calorieen per dag met balkje, gewicht
-  en slaap als er die dag iets genoteerd was,
-  gemiddelden en gewichtsverschil over de week.
+  slaap en bloeddruk als er die dag iets genoteerd
+  was, gemiddelden en gewichtsverschil over de week.
   In de Alissa-chat kent ze ook "week".
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
@@ -626,8 +641,8 @@ Na de setup begroet Alissa je:
   schijf bewaard en is na herstart weg.
 - `bewaar` — instellingen, notitie, taken, agenda,
   boodschappen, mappen, bestanden, je gewichten,
-  je calorieen, je waterdagen, je slaapdagen en je
-  tekening uit de
+  je calorieen, je waterdagen, je slaapdagen, je
+  bloeddrukmetingen en je tekening uit de
   Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
@@ -738,6 +753,12 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   toont de laatste 7 nachten met gemiddelde en
   doel 8 uur, dag- en weekoverzicht tonen het mee
   en `bewaar` zet het op schijf
+- [x] Bloeddruk bijhouden (nieuwe reeks les 3 van 20):
+  `bloeddruk 131 79 76` noteert boven/onder en pols
+  met datum (`131/79` kan ook, oude metingen met
+  datum erbij), `bloeddruk` toont de laatste 7
+  metingen met gemiddelde, dag- en weekoverzicht
+  tonen het mee en `bewaar` zet het op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

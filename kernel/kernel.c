@@ -22,7 +22,8 @@
  *             slot, wachtwoord, instellingen, over mij,
  *             alissa, chat, gewicht, gewichten, grafiek,
  *             calorie, calorieen, kcal, vandaag, dagoverzicht,
- *             week, weekoverzicht, water, drink, slaap, wis, hallo, grap
+ *             week, weekoverzicht, water, drink, slaap,
+ *             bloeddruk, druk, wis, hallo, grap
  */
 
 typedef unsigned char  u8;
@@ -1495,6 +1496,216 @@ static void slaap(const char *arg)
     print("op schijf.\n");
 }
 
+/* --- Bloeddruk bijhouden (nieuwe reeks, les 3 van 20) ---
+ * 'bloeddruk 131 79 76' noteert boven-/onderdruk en
+ * pols met de datum van vandaag; '131/79' kan ook en
+ * een oude meting kan met datum erbij, bijvoorbeeld
+ * 'bloeddruk 131 79 76 09-12-2026'. Meerdere metingen
+ * op een dag blijven allemaal staan, gesorteerd op
+ * datum. Alissa noteert alleen en geeft geen medisch
+ * oordeel. 'bewaar' zet de metingen mee op schijf. */
+#define MAX_BLOEDDRUK 60
+static int bd_boven[MAX_BLOEDDRUK];
+static int bd_onder[MAX_BLOEDDRUK];
+static int bd_pols[MAX_BLOEDDRUK];
+static char bd_datums[MAX_BLOEDDRUK][12];
+static int aantal_bloeddruk = 0;
+
+static void print_bloeddruk(int i)
+{
+    print_number(bd_boven[i]);
+    put_char('/');
+    print_number(bd_onder[i]);
+    if (bd_pols[i]) {
+        print(", pols ");
+        print_number(bd_pols[i]);
+    }
+}
+
+static void bloeddruk_gemiddelde(int begin, int *boven,
+                                 int *onder, int *pols)
+{
+    int tb = 0, to = 0, tp = 0, np = 0;
+    for (int i = begin; i < aantal_bloeddruk; i++) {
+        tb += bd_boven[i];
+        to += bd_onder[i];
+        if (bd_pols[i]) {
+            tp += bd_pols[i];
+            np++;
+        }
+    }
+    int n = aantal_bloeddruk - begin;
+    *boven = n ? tb / n : 0;
+    *onder = n ? to / n : 0;
+    *pols = np ? tp / np : 0;
+}
+
+static void bloeddruk_lijst(void)
+{
+    if (!aantal_bloeddruk) {
+        print("Nog geen bloeddruk genoteerd, ");
+        print(gebruikersnaam);
+        print(".\nNoteer met: bloeddruk 131 79 76\n");
+        print("(boven, onder, pols; pols mag weg).");
+        print("\nOude meting: bloeddruk 131 79 76 "
+              "09-12-2026\n");
+        return;
+    }
+    int begin = aantal_bloeddruk > 7 ?
+                aantal_bloeddruk - 7 : 0;
+    print("Je bloeddruk (boven/onder, pols):\n");
+    for (int i = begin; i < aantal_bloeddruk; i++) {
+        print("  ");
+        print(bd_datums[i]);
+        print("  ");
+        print_bloeddruk(i);
+        put_char('\n');
+    }
+    int boven, onder, pols;
+    bloeddruk_gemiddelde(begin, &boven, &onder, &pols);
+    print("Gemiddeld ");
+    print_number(boven);
+    put_char('/');
+    print_number(onder);
+    if (pols) {
+        print(", pols ");
+        print_number(pols);
+    }
+    print(" (laatste ");
+    print_number(aantal_bloeddruk - begin);
+    print(aantal_bloeddruk - begin == 1 ?
+          " meting).\n" : " metingen).\n");
+    print("Laatste meting: ");
+    print_bloeddruk(aantal_bloeddruk - 1);
+    print(" op ");
+    print(bd_datums[aantal_bloeddruk - 1]);
+    print(".\nNoteer met: bloeddruk 131 79 76\n");
+}
+
+static int bd_getal(const char *t, int *uit)
+{
+    int v = 0, cijfers = 0;
+    while (*t >= '0' && *t <= '9') {
+        v = v * 10 + (*t - '0');
+        t++;
+        cijfers++;
+    }
+    if (!cijfers || *t)
+        return 0;
+    *uit = v;
+    return 1;
+}
+
+static void bloeddruk(const char *arg)
+{
+    if (!arg || !*arg) {
+        bloeddruk_lijst();
+        return;
+    }
+    if (str_equal_ci(arg, "wis")) {
+        aantal_bloeddruk = 0;
+        print("Alle bloeddrukmetingen gewist.\n");
+        return;
+    }
+    /* Splits in woorden: 131 79 76 [datum] of 131/79 */
+    char woorden[5][16];
+    int aantal_woorden = 0;
+    const char *p = arg;
+    while (*p && aantal_woorden < 5) {
+        while (*p == ' ')
+            p++;
+        if (!*p)
+            break;
+        int j = 0;
+        while (*p && *p != ' ' && j < 15)
+            woorden[aantal_woorden][j++] = *p++;
+        woorden[aantal_woorden][j] = '\0';
+        if (*p && *p != ' ') {   /* woord te lang */
+            aantal_woorden = 0;
+            break;
+        }
+        aantal_woorden++;
+    }
+    int waarden[3] = { 0, 0, 0 };
+    int aantal_waarden = 0;
+    char datum[12];
+    vandaag_datum(datum);
+    int ok = aantal_woorden >= 1;
+    for (int i = 0; ok && i < aantal_woorden; i++) {
+        char *w = woorden[i];
+        int streep = 0, schuin = -1;
+        for (int j = 0; w[j]; j++) {
+            if (w[j] == '-')
+                streep++;
+            if (w[j] == '/')
+                schuin = j;
+        }
+        if (streep == 2) {          /* datum dd-mm-jjjj */
+            kopieer_tekst(datum, w, sizeof(datum));
+            ok = datum_sleutel(datum) != 0;
+        } else if (schuin > 0) {    /* 131/79 in een woord */
+            w[schuin] = '\0';
+            ok = aantal_waarden == 0 &&
+                 bd_getal(w, &waarden[0]) &&
+                 bd_getal(w + schuin + 1, &waarden[1]);
+            aantal_waarden = 2;
+        } else {
+            ok = aantal_waarden < 3 &&
+                 bd_getal(w, &waarden[aantal_waarden]);
+            aantal_waarden++;
+        }
+    }
+    int boven = waarden[0], onder = waarden[1];
+    int pols = aantal_waarden > 2 ? waarden[2] : 0;
+    if (!ok || aantal_waarden < 2 ||
+        boven < 60 || boven > 260 ||
+        onder < 30 || onder > 180 || boven <= onder ||
+        (pols && (pols < 30 || pols > 220))) {
+        print("Zo noteer je bloeddruk: "
+              "bloeddruk 131 79 76\n");
+        print("(boven, onder, pols; pols mag weg, "
+              "131/79 kan ook).\n");
+        print("Oude meting kan ook: bloeddruk 131 79 76 "
+              "09-12-2026\n");
+        return;
+    }
+    if (aantal_bloeddruk >= MAX_BLOEDDRUK) {
+        for (int i = 1; i < aantal_bloeddruk; i++) {
+            bd_boven[i - 1] = bd_boven[i];
+            bd_onder[i - 1] = bd_onder[i];
+            bd_pols[i - 1] = bd_pols[i];
+            kopieer_tekst(bd_datums[i - 1], bd_datums[i],
+                          sizeof(bd_datums[0]));
+        }
+        aantal_bloeddruk--;
+    }
+    int sleutel = datum_sleutel(datum);
+    int plek = aantal_bloeddruk;
+    while (plek > 0 &&
+           datum_sleutel(bd_datums[plek - 1]) > sleutel) {
+        bd_boven[plek] = bd_boven[plek - 1];
+        bd_onder[plek] = bd_onder[plek - 1];
+        bd_pols[plek] = bd_pols[plek - 1];
+        kopieer_tekst(bd_datums[plek], bd_datums[plek - 1],
+                      sizeof(bd_datums[0]));
+        plek--;
+    }
+    bd_boven[plek] = boven;
+    bd_onder[plek] = onder;
+    bd_pols[plek] = pols;
+    kopieer_tekst(bd_datums[plek], datum,
+                  sizeof(bd_datums[0]));
+    aantal_bloeddruk++;
+    print("Genoteerd, ");
+    print(gebruikersnaam);
+    print(": bloeddruk ");
+    print_bloeddruk(plek);
+    print(" op ");
+    print(datum);
+    print(".\nTyp 'bloeddruk' voor de lijst met "
+          "gemiddelde,\n'bewaar' zet het op schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -2160,6 +2371,16 @@ static void dagoverzicht(void)
         print("nog niet genoteerd (slaap 23u30 7u00)");
     }
     put_char('\n');
+    print("  Bloeddruk: ");
+    if (aantal_bloeddruk > 0) {
+        print_bloeddruk(aantal_bloeddruk - 1);
+        print(" (");
+        print(bd_datums[aantal_bloeddruk - 1]);
+        print(")");
+    } else {
+        print("nog geen meting (bloeddruk 131 79 76)");
+    }
+    put_char('\n');
     int open_taken = 0, eerste_taak = -1;
     for (int i = 0; i < aantal_taken; i++)
         if (!taken_klaar[i]) {
@@ -2248,6 +2469,7 @@ static void weekoverzicht(void)
     int totaal_kcal = 0, dagen_genoteerd = 0, onder_budget = 0;
     int eerste_gewicht = -1, laatste_gewicht = -1;
     int totaal_slaap = 0, slaap_dagen = 0;
+    int bd_tb = 0, bd_to = 0, bd_tp = 0, bd_n = 0, bd_np = 0;
     for (int i = 0; i < 7; i++) {
         char datum[12];
         datum[0] = (char)('0' + dag[i] / 10);
@@ -2298,6 +2520,16 @@ static void weekoverzicht(void)
                 eerste_gewicht = gewicht_vandaag;
             laatste_gewicht = gewicht_vandaag;
         }
+        for (int k = 0; k < aantal_bloeddruk; k++)
+            if (str_equal_ci(bd_datums[k], datum)) {
+                bd_tb += bd_boven[k];
+                bd_to += bd_onder[k];
+                bd_n++;
+                if (bd_pols[k]) {
+                    bd_tp += bd_pols[k];
+                    bd_np++;
+                }
+            }
         for (int k = 0; k < aantal_slaapdagen; k++)
             if (str_equal_ci(slaap_datums[k], datum)) {
                 print("  slaap ");
@@ -2347,6 +2579,19 @@ static void weekoverzicht(void)
         print("Gemiddeld ");
         print_slaapduur(totaal_slaap / slaap_dagen);
         print(" slaap per genoteerde nacht (doel 8 uur).\n");
+    }
+    if (bd_n > 0) {
+        print("Gemiddelde bloeddruk deze week: ");
+        print_number(bd_tb / bd_n);
+        put_char('/');
+        print_number(bd_to / bd_n);
+        if (bd_np) {
+            print(", pols ");
+            print_number(bd_tp / bd_np);
+        }
+        print(" (");
+        print_number(bd_n);
+        print(bd_n == 1 ? " meting).\n" : " metingen).\n");
     }
     print("Typ 'vandaag' voor het dagoverzicht.\n");
 }
@@ -3758,6 +4003,37 @@ static void gfx_chat_vraag_stel(const char *vraag)
             } else {
                 n = voeg_toe(a, n, "Doel bereikt, knap!");
             }
+        }
+    } else if (gfx_bevat_ci(vraag, "bloeddruk") ||
+               gfx_bevat_ci(vraag, "druk")) {
+        if (!aantal_bloeddruk) {
+            n = voeg_toe(a, n, "Nog geen bloeddruk "
+                               "genoteerd. Typ in tekst: "
+                               "bloeddruk 131 79 76.");
+        } else {
+            int begin = aantal_bloeddruk > 7 ?
+                        aantal_bloeddruk - 7 : 0;
+            int boven, onder, pols;
+            bloeddruk_gemiddelde(begin, &boven, &onder,
+                                 &pols);
+            int laatste = aantal_bloeddruk - 1;
+            n = voeg_toe(a, n, "Laatste bloeddruk: ");
+            n = voeg_getal_toe(a, n, bd_boven[laatste]);
+            n = voeg_toe(a, n, "/");
+            n = voeg_getal_toe(a, n, bd_onder[laatste]);
+            if (bd_pols[laatste]) {
+                n = voeg_toe(a, n, ", pols ");
+                n = voeg_getal_toe(a, n, bd_pols[laatste]);
+            }
+            n = voeg_toe(a, n, ". Gemiddeld ");
+            n = voeg_getal_toe(a, n, boven);
+            n = voeg_toe(a, n, "/");
+            n = voeg_getal_toe(a, n, onder);
+            if (pols) {
+                n = voeg_toe(a, n, ", pols ");
+                n = voeg_getal_toe(a, n, pols);
+            }
+            n = voeg_toe(a, n, ".");
         }
     } else if (gfx_bevat_ci(vraag, "slaap") ||
                gfx_bevat_ci(vraag, "geslapen") ||
@@ -5612,7 +5888,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "GEWICHT: GRAFIEK - SLAAP: TYP SLAAP IN TEKST",
+            "SLAAP/BLOEDDRUK: TYP IN TEKST, ZIE HELP",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -13403,6 +13679,35 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("slaap", waarde);
     }
+    /* Nieuwe reeks les 3: ook de bloeddruk mee op
+     * schijf, als boven|onder|pols|datum, bijvoorbeeld
+     * 131|79|76|14-12-2026. */
+    for (int i = 0; i < aantal_bloeddruk; i++) {
+        char waarde[32];
+        int n = 0;
+        int getallen[3];
+        getallen[0] = bd_boven[i];
+        getallen[1] = bd_onder[i];
+        getallen[2] = bd_pols[i];
+        for (int g = 0; g < 3; g++) {
+            int v = getallen[g];
+            char omgekeerd[8];
+            int m = 0;
+            if (!v)
+                waarde[n++] = '0';
+            while (v > 0) {
+                omgekeerd[m++] = (char)('0' + v % 10);
+                v /= 10;
+            }
+            while (m > 0)
+                waarde[n++] = omgekeerd[--m];
+            waarde[n++] = '|';
+        }
+        for (int j = 0; bd_datums[i][j] && n < 30; j++)
+            waarde[n++] = bd_datums[i][j];
+        waarde[n] = '\0';
+        opslag_regel("bloeddruk", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -13634,6 +13939,37 @@ static int opslag_laden(void)
                               sizeof(slaap_datums[0]));
                 aantal_slaapdagen++;
             }
+        } else if (opslag_begint(regel, "bloeddruk") &&
+                   aantal_bloeddruk < MAX_BLOEDDRUK) {
+            int getallen[3] = { 0, 0, 0 };
+            const char *p = waarde;
+            int ok = 1;
+            for (int g = 0; ok && g < 3; g++) {
+                int v = 0, cijfers = 0;
+                while (*p >= '0' && *p <= '9') {
+                    v = v * 10 + (*p - '0');
+                    p++;
+                    cijfers++;
+                }
+                ok = cijfers && *p == '|';
+                if (ok)
+                    p++;
+                getallen[g] = v;
+            }
+            if (ok && getallen[0] >= 60 &&
+                getallen[0] <= 260 && getallen[1] >= 30 &&
+                getallen[1] <= 180 &&
+                getallen[0] > getallen[1] &&
+                (!getallen[2] || (getallen[2] >= 30 &&
+                                  getallen[2] <= 220)) &&
+                datum_sleutel(p)) {
+                bd_boven[aantal_bloeddruk] = getallen[0];
+                bd_onder[aantal_bloeddruk] = getallen[1];
+                bd_pols[aantal_bloeddruk] = getallen[2];
+                kopieer_tekst(bd_datums[aantal_bloeddruk], p,
+                              sizeof(bd_datums[0]));
+                aantal_bloeddruk++;
+            }
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -13736,6 +14072,12 @@ static void bewaar(void)
         print(aantal_slaapdagen == 1 ? " slaapdag"
                                      : " slaapdagen");
     }
+    if (aantal_bloeddruk > 0) {
+        print(", ");
+        print_number(aantal_bloeddruk);
+        print(aantal_bloeddruk == 1 ?
+              " bloeddrukmeting" : " bloeddrukmetingen");
+    }
     print(gfx_teken_heeft() ? " en je tekening" : "");
     print(".\n");
     print("Na herstart lees ik alles vanzelf terug.\n");
@@ -13768,7 +14110,7 @@ static void voer_commando_uit(const char *cmd)
         print("  gewicht 94,3 03-09-2026 - oude meting erbij\n");
         print("  grafiek - Gewicht-app, calorie 350 ontbijt\n");
         print("  calorieen - totaal, drink/water - doel 8, slaap\n");
-        print("  slaap 23u30 7u00 - slaap noteren, doel 8 uur\n");
+        print("  slaap 23u30 7u00, bloeddruk 131 79 76 - meten\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -13839,6 +14181,9 @@ static void voer_commando_uit(const char *cmd)
         water(*arg ? arg : "glas");
     } else if (str_equal_ci(woord, "slaap")) {
         slaap(arg);
+    } else if (str_equal_ci(woord, "bloeddruk") ||
+               str_equal_ci(woord, "druk")) {
+        bloeddruk(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();
