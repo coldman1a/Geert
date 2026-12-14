@@ -402,6 +402,18 @@ Na de setup begroet Alissa je:
   getypt had komt terug als je weer helemaal omlaag
   bladert. Enter voert het getoonde commando uit
   (aanpassen kan eerst ook, met Backspace).
+- Tab aan de prompt — een commando aanvullen: typ een
+  paar letters en druk op Tab, bijvoorbeeld
+  `ges` + Tab wordt `geschiedenis ` (met spatie
+  erachter). Passen er meer commando's bij, dan vult
+  Alissa aan tot het stuk dat ze gemeen hebben
+  (`ge` + Tab toont gewicht, gewichten,
+  geschiedenis, geheim en gekocht; `gew` + Tab
+  wordt `gewicht`) en
+  staat je regel daarna weer klaar aan de prompt.
+  Hoofdletters maken niet uit; alleen het eerste
+  woord wordt aangevuld. Tab op een lege regel
+  geeft een korte uitleg.
 - `geschiedenis` (of `historiek`) — je laatste
   commando's als genummerde lijst. `!!` (of `opnieuw`) doet het
   laatste commando opnieuw, `!3` (of `opnieuw 3`)
@@ -927,6 +939,15 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   commando en `geschiedenis wis` maakt leeg;
   alleen in het geheugen, slotcode nooit erin en
   `bewaar` zet het niet op schijf
+- [x] Tab-aanvulling (nieuwe reeks les 12 van 20):
+  typ een paar letters van een commando en druk op
+  Tab; een enkel passend commando wordt helemaal
+  aangevuld met een spatie erachter, bij meer
+  mogelijkheden vult Alissa aan tot het gemeen-
+  schappelijke stuk en toont nog eens Tab de
+  mogelijkheden, waarna je regel weer aan de
+  prompt staat; hoofdletters maken niet uit en
+  alleen het eerste woord wordt aangevuld
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

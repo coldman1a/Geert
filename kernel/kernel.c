@@ -28,6 +28,8 @@
  *             herinnering, herinneringen, stappen, stap,
  *             vind, zoeken, geschiedenis, historiek,
  *             wis, hallo, grap
+ * Aan de prompt: pijltje omhoog/omlaag bladert door
+ * de geschiedenis en Tab vult een commando aan.
  */
 
 typedef unsigned char  u8;
@@ -489,6 +491,58 @@ static int geschiedenis_herhaling(const char *cmd,
     return -1;
 }
 
+/* --- Tab-aanvulling (nieuwe reeks, les 12) ---
+ * Typ een paar letters van een commando en druk op
+ * Tab: Alissa vult het commando zelf aan. Past er
+ * maar een commando bij, dan komt het er helemaal
+ * te staan met een spatie erachter. Passen er meer
+ * bij, dan vult ze aan tot het stuk dat ze allemaal
+ * gemeen hebben; nog eens Tab toont de mogelijkheden
+ * en daarna staat je regel weer klaar aan de prompt.
+ * Hoofdletters maken niet uit. Alleen het eerste
+ * woord (het commando zelf) wordt aangevuld. */
+static const char *const commando_namen[] = {
+    "help", "instellingen", "over", "kernel", "coldcore",
+    "tijd", "datum", "reken", "kleur", "naam", "spel",
+    "notitie", "taak", "taken", "klaar", "gewicht",
+    "gewichten", "calorie", "kcal", "calorieen", "water",
+    "drink", "slaap", "bloeddruk", "druk", "routine",
+    "plant", "planten", "sport", "roei", "roeien",
+    "aquarium", "aqua", "herinnering", "herinneringen",
+    "stappen", "stap", "vind", "zoeken", "geschiedenis",
+    "historiek", "vandaag", "dagoverzicht", "week",
+    "weekoverzicht", "weer", "muziek", "kalender",
+    "timer", "tekening", "dobbelsteen", "munt", "klok",
+    "stopwatch", "steen-papier-schaar", "sps",
+    "compliment", "bureaublad", "alissa", "chat",
+    "teken", "grafiek", "grafisch", "muis", "logo",
+    "coldmania", "site", "internet", "netwerk", "dns",
+    "zoek", "browser", "open", "versleutel", "ontsleutel",
+    "hash", "https", "tls", "versleuteling",
+    "toevalsgetal", "willekeurig", "toeval", "sleutel",
+    "geheim", "ongeheim", "bewaak", "controleer",
+    "knoei", "certificaat", "certificaten", "handshake",
+    "x25519", "handtekening", "ed25519", "ecdsa", "p256",
+    "keten", "vertrouwensketen", "veilig", "agenda",
+    "koop", "boodschappen", "gekocht", "slot",
+    "wachtwoord", "map", "mappen", "ga", "waar",
+    "bestand", "bestanden", "lees", "bewaar", "opslag",
+    "schijf", "herstart", "wis", "hallo", "grap",
+    "opnieuw", 0
+};
+
+/* Begint naam met begin (zonder hoofdletters)? */
+static int commando_begint_met(const char *naam, const char *begin)
+{
+    int i = 0;
+    while (begin[i]) {
+        if (klein(naam[i]) != klein(begin[i]))
+            return 0;
+        i++;
+    }
+    return 1;
+}
+
 /* Regel lezen aan de hoofd-prompt, met pijltje
  * omhoog/omlaag door de geschiedenis. Wat je al
  * getypt had komt terug als je weer omlaag bladert
@@ -504,7 +558,94 @@ static void lees_regel_met_geschiedenis(char *buf, int max)
     buf[0] = '\0';
     for (;;) {
         char c = keyboard_read();
-        if (c == TOETS_OMHOOG || c == TOETS_OMLAAG) {
+        if (c == '\t') {
+            /* Tab: commando aanvullen (les 12). Alleen
+             * het eerste woord; staat er al een spatie,
+             * dan doet Tab niets. */
+            int heeft_spatie = 0;
+            for (int i = 0; i < lengte; i++)
+                if (buf[i] == ' ')
+                    heeft_spatie = 1;
+            if (heeft_spatie)
+                continue;
+            if (!lengte) {
+                print("\nTyp eerst een paar letters van een ");
+                print("commando, dan Tab.\n");
+                print("Bijvoorbeeld: ges + Tab = geschiedenis\n");
+                print("> ");
+                start_x = 2;
+                start_y = cursor_y;
+                continue;
+            }
+            int treffers = 0;
+            const char *eerste = 0;
+            int gemeen = 0;
+            for (int i = 0; commando_namen[i]; i++) {
+                if (!commando_begint_met(commando_namen[i], buf))
+                    continue;
+                if (!eerste) {
+                    eerste = commando_namen[i];
+                    gemeen = str_len(eerste);
+                } else {
+                    int j = 0;
+                    while (j < gemeen &&
+                           eerste[j] == commando_namen[i][j])
+                        j++;
+                    gemeen = j;
+                }
+                treffers++;
+            }
+            if (!treffers) {
+                print("\n(geen commando dat met '");
+                print(buf);
+                print("' begint)\n> ");
+                start_x = 2;
+                start_y = cursor_y;
+                print(buf);
+                continue;
+            }
+            if (treffers == 1 || gemeen > lengte) {
+                /* Aanvullen: oude letters wissen en de
+                 * aangevulde tekst tekenen. Een enkel
+                 * commando krijgt een spatie erachter. */
+                char nieuw[32];
+                int n = treffers == 1
+                            ? str_len(eerste) : gemeen;
+                if (n > 30)
+                    n = 30;
+                for (int i = 0; i < n; i++)
+                    nieuw[i] = eerste[i];
+                if (treffers == 1 && n < 31)
+                    nieuw[n++] = ' ';
+                nieuw[n] = '\0';
+                for (int i = 0; i < lengte; i++)
+                    put_char('\b');
+                kopieer_tekst(buf, nieuw, max);
+                lengte = str_len(buf);
+                print(buf);
+                continue;
+            }
+            /* Meer mogelijkheden en niets meer aan te
+             * vullen: toon ze en zet de regel terug. */
+            put_char('\n');
+            int kolom = 0;
+            for (int i = 0; commando_namen[i]; i++) {
+                if (!commando_begint_met(commando_namen[i], buf))
+                    continue;
+                int w = str_len(commando_namen[i]) + 2;
+                if (kolom + w > VGA_WIDTH) {
+                    put_char('\n');
+                    kolom = 0;
+                }
+                print(commando_namen[i]);
+                print("  ");
+                kolom += w;
+            }
+            print("\n> ");
+            start_x = 2;
+            start_y = cursor_y;
+            print(buf);
+        } else if (c == TOETS_OMHOOG || c == TOETS_OMLAAG) {
             int nieuwe = positie;
             if (c == TOETS_OMHOOG && positie > 0)
                 nieuwe = positie - 1;
@@ -7878,11 +8019,12 @@ static void gfx_app_venster(const char *naam)
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "VIND <WOORD>: ZOEK IN ALLES (TEKST)",
             "PIJLTJE OMHOOG: VORIG COMMANDO (TEKST)",
+            "TAB: COMMANDO AANVULLEN (TEKST)",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
-        for (int i = 0; i < 18; i++)
-            gfx_tekst_links(tx, ty - 6 + i * 14, regels[i], 2,
+        for (int i = 0; i < 19; i++)
+            gfx_tekst_links(tx, ty - 6 + i * 13, regels[i], 2,
                             GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         static const char *liedjes[] = {
@@ -16549,6 +16691,7 @@ static void voer_commando_uit(const char *cmd)
         print("  stappen 6500 - noteer, stappen - lijst+doel\n");
         print("  vind melk - zoek in alles wat je noteerde\n");
         print("  pijltje omhoog/omlaag - vorig commando\n");
+        print("  Tab - commando aanvullen (ges + Tab)\n");
         print("  geschiedenis - lijst, opnieuw/!! - herhaal\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
