@@ -37,7 +37,8 @@
  *             installeer, verwijder, bibliotheek, mijnapps,
  *             studio, zet, variabelen, herhaal,
  *             groot, venster, centrum,
- *             bedieningspaneel, achtergrond
+ *             bedieningspaneel, achtergrond,
+ *             als, anders
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -551,7 +552,8 @@ static const char *const commando_namen[] = {
     "verwijderprogramma", "bibliotheek", "mijnapps",
     "studio", "zet", "variabelen", "herhaal",
     "groot", "venster", "centrum",
-    "bedieningspaneel", "achtergrond", 0
+    "bedieningspaneel", "achtergrond", "als",
+    "anders", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -7370,13 +7372,17 @@ static void gfx_chat_vraag_stel(const char *vraag)
                            "groot.");
     } else if (gfx_bevat_ci(vraag, "studio") ||
                gfx_bevat_ci(vraag, "variabele") ||
-               gfx_bevat_ci(vraag, "herhaal")) {
+               gfx_bevat_ci(vraag, "herhaal") ||
+               gfx_bevat_ci(vraag, "als") ||
+               gfx_bevat_ci(vraag, "keuze")) {
         n = voeg_toe(a, n, "Klik STUDIO in de "
                            "menubalk: daar zie je je "
                            "programma regel voor regel. "
                            "Nieuw: zet naam = Geert, "
                            "dan zeg Hallo $naam, en "
-                           "herhaal 3 zeg Hoera. In "
+                           "herhaal 3 zeg Hoera en "
+                           "als $1 = ja zeg Goed; "
+                           "anders zeg Jammer. In "
                            "tekst kan het ook: studio.");
     } else if (gfx_bevat_ci(vraag, "bibliotheek") ||
                gfx_bevat_ci(vraag, "mijn apps") ||
@@ -9417,7 +9423,7 @@ static void gfx_bureaublad_teken(void)
                           56, 1, 0x001c5c2e);
         } else {
             gfx_tekst(320, 104,
-                      "VARIABELEN EN HERHAAL - REGEL VOOR REGEL",
+                      "VARIABELEN, HERHAAL EN ALS - REGEL VOOR REGEL",
                       1, GFX_ZACHT);
         }
         /* Links: je programma's als pillen */
@@ -9505,7 +9511,7 @@ static void gfx_bureaublad_teken(void)
         gfx_rond_vlak(398, 330, 162, 36, 12, GFX_ACCENT);
         gfx_tekst(479, 344, "VOORBEELD", 1, 0x00ffffff);
         gfx_tekst(320, 396,
-                  "ZET NAAM = GEERT - ZEG HALLO $NAAM - HERHAAL 3 ...",
+                  "ALS $1 = JA ZEG GOED - ANDERS ZEG JAMMER",
                   1, GFX_ZACHT);
         return;
     }
@@ -11254,7 +11260,7 @@ static void grafisch(void)
         print("muziek, grapjes, stem, achtergrond en\n");
         print("snel starten.\n");
         print("Klik STUDIO om een programma regel voor\n");
-        print("regel te zien, met zet/$naam/herhaal.\n");
+        print("regel te zien, met zet/$naam/herhaal/als.\n");
         print("Klik MIJN APPS voor je eigen programma's\n");
         print("als kaarten, of WINKEL in de menubalk om\n");
         print("te installeren, te draaien en te verwijderen.\n");
@@ -11316,7 +11322,8 @@ static void programma_lijst(void)
     print("In Alissa Studio ('studio' of STUDIO) zie je\n");
     print("een programma regel voor regel; nieuw zijn\n");
     print("variabelen (zet naam = Geert, zeg Hallo\n");
-    print("$naam) en herhaal 3 zeg Hoera.\n");
+    print("$naam), herhaal 3 zeg Hoera en kiezen:\n");
+    print("als $1 = ja zeg Goed; anders zeg Jammer.\n");
 }
 
 static void programma_start(const char *arg)
@@ -19117,6 +19124,80 @@ static void herhaal_commando(const char *arg)
         voer_commando_uit(uitgebreid);
     }
 }
+/* --- Kiezen met als/anders (les 6 van 10) ---
+ * Een programma kan nu zelf kiezen, zoals echte
+ * programma's:
+ *   maak programma keuze als $1 = ja zeg Goed zo;
+ *                        anders zeg Jammer
+ *   draai keuze ja      -> Goed zo
+ *   draai keuze nee     -> Jammer
+ * 'als <woord> = <woord> <commando>' voert het
+ * commando alleen uit als de woorden gelijk zijn
+ * (hoofdletters tellen niet). De volgende regel
+ * 'anders <commando>' doet het omgekeerde. Los in
+ * tekst kan het ook. Geen verboden commando en
+ * geen opnieuw als/anders/herhaal erin. */
+static int als_laatste = -1;  /* -1 nog geen, 0 nee, 1 ja */
+static int als_commando_ok(const char *cmd)
+{
+    char woord[24];
+    eerste_woord(cmd, woord, sizeof(woord));
+    return *woord && eigen_commando_ok(cmd) &&
+           !str_equal_ci(woord, "als") &&
+           !str_equal_ci(woord, "anders") &&
+           !str_equal_ci(woord, "herhaal");
+}
+static void als_uitleg(void)
+{
+    print("Zo kiest een programma zelf:\n");
+    print("als $1 = ja zeg Goed zo; anders zeg Jammer\n");
+    print("In een programma: maak programma keuze\n");
+    print("als $1 = ja zeg Goed zo; anders zeg Jammer\n");
+    print("Daarna: draai keuze ja  of  draai keuze nee\n");
+}
+static void als_commando(const char *arg)
+{
+    char uitgebreid[96];
+    variabele_uitbreiden(arg ? arg : "", uitgebreid,
+                         sizeof(uitgebreid));
+    char links[24], rechts[24];
+    const char *rest = eerste_woord(uitgebreid, links,
+                                    sizeof(links));
+    while (*rest == ' ' || *rest == '=')
+        rest++;
+    rest = eerste_woord(rest, rechts, sizeof(rechts));
+    while (*rest == ' ')
+        rest++;
+    if (!*links || !*rechts || !als_commando_ok(rest)) {
+        als_laatste = -1;
+        als_uitleg();
+        return;
+    }
+    als_laatste = str_equal_ci(links, rechts) ? 1 : 0;
+    if (als_laatste)
+        voer_commando_uit(rest);
+}
+static void anders_commando(const char *arg)
+{
+    char uitgebreid[96];
+    variabele_uitbreiden(arg ? arg : "", uitgebreid,
+                         sizeof(uitgebreid));
+    if (als_laatste < 0) {
+        print("Anders kan alleen na een als-regel, ");
+        print(gebruikersnaam);
+        print(".\n");
+        als_uitleg();
+        return;
+    }
+    int doen = als_laatste == 0;
+    als_laatste = -1;
+    if (!als_commando_ok(uitgebreid)) {
+        als_uitleg();
+        return;
+    }
+    if (doen)
+        voer_commando_uit(uitgebreid);
+}
 static void eigen_programma_maak(const char *arg)
 {
     char naam[24];
@@ -19302,6 +19383,7 @@ static void eigen_programma_draai(const char *arg)
         print("':\n");
     }
     eigen_diepte++;
+    als_laatste = -1;
     int begin = 0, gedaan = 0;
     for (int i = 0; ; i++) {
         if (regels[i] == ';' || regels[i] == '\0') {
@@ -20836,6 +20918,7 @@ static void voer_commando_uit(const char *cmd)
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
+        print("  als $1 = ja zeg Goed; anders zeg Jammer\n");
         print("  installeer ochtend, verwijder ochtend\n");
         print("  maak programma ochtend zeg Hallo; vandaag\n");
         print("  draai ochtend - eigen programma, eigenprogrammas\n");
@@ -21108,6 +21191,10 @@ static void voer_commando_uit(const char *cmd)
         variabelen_lijst();
     } else if (str_equal_ci(woord, "herhaal")) {
         herhaal_commando(arg);
+    } else if (str_equal_ci(woord, "als")) {
+        als_commando(arg);
+    } else if (str_equal_ci(woord, "anders")) {
+        anders_commando(arg);
     } else if (str_equal_ci(woord, "groot") ||
                str_equal_ci(woord, "venster")) {
         const char *app = *arg ? gfx_programma_zoek(arg) : 0;

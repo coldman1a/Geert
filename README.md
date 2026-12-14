@@ -1194,6 +1194,25 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   de programma's zelf zijn nog steeds ingebouwd of
   reeksen commando's die Alissa uitvoert, geen
   losse machinecode
+- [x] Programma's leren kiezen met als/anders
+  (nieuwe reeks les 6 van 10): een eigen programma
+  kan nu zelf kiezen, zoals echte programma's.
+  `maak programma keuze als $1 = ja zeg Goed zo;
+  anders zeg Jammer` en daarna `draai keuze ja`
+  zegt Goed zo, `draai keuze nee` zegt Jammer.
+  Hoofdletters tellen niet, los in tekst kan
+  `als ja = ja zeg Goed` ook, en `anders` zonder
+  als-regel ervoor legt Alissa netjes uit. Geen
+  verboden commando en geen opnieuw als/anders/
+  herhaal erin. Alissa Studio toont het groter:
+  VARIABELEN, HERHAAL EN ALS in de kop en
+  ALS $1 = JA ZEG GOED - ANDERS ZEG JAMMER
+  onderaan, met het echte Coldmania-logo.
+  `help`, Tab-aanvulling en Alissa-chat kennen
+  als/anders en `bewaar` zet het programma op
+  schijf. Eerlijk: de programma's zelf zijn nog
+  steeds ingebouwd of reeksen commando's die
+  Alissa uitvoert, geen losse machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
