@@ -760,25 +760,41 @@ static void speaker_noot(int frequentie, int ms)
     wacht_ms(30);                   /* korte pauze tussen noten */
 }
 
-static void muziek(void)
+/* Liedjes voor 'muziek' en de grafische Muziek-app.
+ * 0 = Vader Jacob, 1 = Ode aan de vreugde,
+ * 2 = Alissa's eigen liedje. */
+static void speel_liedje(int liedje)
 {
-    /* Vader Jacob: C D E C | C D E C | E F G | E F G */
-    static const int noten[] = {
+    static const int vader_jacob[] = {
         262, 294, 330, 262, 262, 294, 330, 262,
         330, 349, 392, 330, 349, 392
     };
-    static const int duur[] = {
-        300, 300, 300, 300, 300, 300, 300, 300,
-        300, 300, 600, 300, 300, 600
+    static const int ode[] = {
+        330, 330, 349, 392, 392, 349, 330, 294,
+        262, 262, 294, 330, 330, 294, 294
     };
+    static const int alissa[] = {
+        262, 330, 392, 523, 392, 440, 392, 330,
+        349, 330, 294, 262, 294, 330, 262
+    };
+    const int *noten = liedje == 1 ? ode :
+                       liedje == 2 ? alissa : vader_jacob;
+    int aantal = liedje == 0 ? 14 : 15;
+    for (int i = 0; i < aantal; i++)
+        speaker_noot(noten[i], i == aantal - 1 ? 600 : 300);
+}
+
+static void muziek(void)
+{
     print("Ik speel een liedje voor je, ");
     print(gebruikersnaam);
     print("... ");
     put_char(0x0e);                 /* muzieknoot-teken */
     put_char('\n');
-    for (unsigned i = 0; i < sizeof(noten) / sizeof(noten[0]); i++)
-        speaker_noot(noten[i], duur[i]);
+    speel_liedje(0);
     print("Dat was Vader Jacob. Mooi he?\n");
+    print("In 'grafisch' klik je in Muziek ook\n");
+    print("op Ode aan de vreugde en Alissa's liedje.\n");
 }
 
 /* --- Herstart --- */
@@ -2473,6 +2489,9 @@ static int gfx_spel_geheim = 0;
 static int gfx_spel_pogingen = 0;
 static int gfx_spel_laatste = 0;
 static int gfx_spel_feedback = 0; /* 0=geen 1=hoger 2=lager 3=juist */
+/* Grafische Muziek-app: klik een liedje om te spelen */
+static int gfx_muziek_laatste = -1;
+static int gfx_muziek_status = 0; /* 0=geen 1=speelt 2=gespeeld */
 static void gfx_spel_nieuw(void)
 {
     struct rtc t;
@@ -2503,6 +2522,9 @@ static void gfx_onderbalk(const char *open_app)
         gfx_tekst(320, 460, "BEWAAR OP SCHIJF - ESC TERUG NAAR TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "BESTANDEN")) {
         gfx_tekst(320, 448, "KLIK MAP = OPENEN - KLIK BESTAND = LEZEN", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "MUZIEK")) {
+        gfx_tekst(320, 448, "KLIK EEN LIEDJE - ALISSA SPEELT HET", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "SPEL")) {
         gfx_tekst(320, 448, "KLIK EEN GETAL - ALISSA ZEGT HOGER OF LAGER", 1, 0x0090a8c8);
@@ -2799,6 +2821,27 @@ static void gfx_muis_lus(void)
                 /* Klik op een bestand: inhoud tonen, zoals 'lees' */
                 gfx_bestand_gekozen = gfx_bestand_index(
                     (muis_y - (venster_y + 100)) / 22);
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       str_equal_ci(open_app, "MUZIEK") &&
+                       muis_x >= venster_x + 24 &&
+                       muis_x < venster_x + VENSTER_W - 24 &&
+                       muis_y >= venster_y + 136 &&
+                       muis_y < venster_y + 136 + 3 * 46 &&
+                       (muis_y - (venster_y + 136)) % 46 < 38) {
+                /* Klik op een liedje: Alissa speelt het
+                 * meteen via de PC-speaker. */
+                gfx_muziek_laatste =
+                    (muis_y - (venster_y + 136)) / 46;
+                gfx_muziek_status = 1;
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+                muis_cursor_teken();
+                speel_liedje(gfx_muziek_laatste);
+                gfx_muziek_status = 2;
                 gfx_bureaublad_teken();
                 gfx_app_venster(open_app);
                 gfx_onderbalk(open_app);
@@ -3427,19 +3470,47 @@ static void gfx_app_venster(const char *naam)
             "BESTAND: KLIK MAP OF BESTAND OM TE LEZEN",
             "GEERT IN MENUBALK: INSTELLINGEN",
             "SPEL: KLIK EEN GETAL VAN 1 TOT 10",
+            "MUZIEK: KLIK EEN LIEDJE OM TE SPELEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "ZOALS NOTITIE, TAAK, AGENDA,",
             "BROWSER, VEILIG EN BEWAAR."
         };
-        for (int i = 0; i < 13; i++)
-            gfx_tekst_links(tx, ty + i * 20, regels[i], 2, GFX_TEKST);
+        for (int i = 0; i < 14; i++)
+            gfx_tekst_links(tx, ty + i * 18, regels[i], 2, GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
-        gfx_tekst(x + w / 2, ty + 40, "MUZIEK", 4, GFX_ACCENT);
-        gfx_tekst(x + w / 2, ty + 110,
-                  "ALISSA SPEELT VADER JACOB", 1, GFX_ZACHT);
-        gfx_tekst_links(tx, y + h - 40,
-                        "AFSPELEN: TYP MUZIEK", 1, GFX_ZACHT);
+        static const char *liedjes[] = {
+            "VADER JACOB", "ODE AAN DE VREUGDE",
+            "ALISSA'S LIEDJE"
+        };
+        gfx_tekst(x + w / 2, ty, "MUZIEK", 4, GFX_ACCENT);
+        if (gfx_muziek_status == 1) {
+            n = voeg_toe(regel, 0, "SPEELT NU: ");
+            n = voeg_toe(regel, n, liedjes[gfx_muziek_laatste]);
+            gfx_tekst(x + w / 2, ty + 54, regel, 2, 0x00208040);
+        } else if (gfx_muziek_status == 2) {
+            n = voeg_toe(regel, 0, "GESPEELD: ");
+            n = voeg_toe(regel, n, liedjes[gfx_muziek_laatste]);
+            gfx_tekst(x + w / 2, ty + 54, regel, 2, 0x00208040);
+        } else {
+            gfx_tekst(x + w / 2, ty + 54,
+                      "KLIK EEN LIEDJE, ALISSA SPEELT", 2, GFX_ZACHT);
+        }
+        for (int i = 0; i < 3; i++) {
+            int by = ty + 92 + i * 46;
+            u32 kleur = i == gfx_muziek_laatste &&
+                        gfx_muziek_status ? 0x00c8e8c8
+                                          : 0x00ffffff;
+            gfx_vlak(tx, by, w - 48, 38, kleur);
+            gfx_vlak(tx, by, w - 48, 1, GFX_RAND);
+            gfx_vlak(tx, by + 37, w - 48, 1, GFX_RAND);
+            gfx_vlak(tx, by, 1, 38, GFX_RAND);
+            gfx_vlak(tx + w - 49, by, 1, 38, GFX_RAND);
+            gfx_tekst(x + w / 2, by + 12, liedjes[i], 2, GFX_TEKST);
+        }
+        gfx_tekst_links(tx, y + h - 18,
+                        "KLIK = SPELEN - OOK: TYP MUZIEK",
+                        1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "SPEL")) {
         /* Raad het getal met muisklik, zoals 'spel' */
         if (!gfx_spel_geheim)
@@ -3531,8 +3602,9 @@ static void grafisch(void)
         print("Bestanden een map en lees een bestand,\n");
         print("klik GEERT in de menubalk voor\n");
         print("Instellingen (kleur, muziek, grapjes,\n");
-        print("stem), en speel in Spel raad-het-getal\n");
-        print("met muisklik op de cijferknoppen.\n");
+        print("stem), speel in Spel raad-het-getal\n");
+        print("met muisklik op de cijferknoppen en\n");
+        print("klik in Muziek een liedje om te spelen.\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }

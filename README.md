@@ -205,6 +205,13 @@ Na de setup begroet Alissa je:
   Alissa zegt hoger of lager; met NIEUW SPEL
   begin je opnieuw. Dat is hetzelfde spel als
   bij het commando `spel`.
+  In de Muziek-app klik je op een liedje en
+  speelt Alissa het meteen via de PC-speaker:
+  Vader Jacob (zoals bij `muziek`), Ode aan
+  de vreugde of Alissa's eigen liedje. Het
+  venster toont welk liedje speelt of gespeeld
+  is. Eerlijk: het is PC-speaker-piepjesmuziek,
+  nog geen echte geluidsdriver.
   Esc (of een toets buiten Notities, Taken,
   Agenda en Boodschappen)
   gaat terug naar tekstmodus. Lukt
@@ -599,6 +606,8 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   in de menubalk, klik een rij om te wijzigen
 - [x] Spel-app grafisch bedienen: klik een getal
   van 1 tot 10, Alissa zegt hoger of lager
+- [x] Muziek-app grafisch bedienen: klik een
+  liedje en Alissa speelt het (PC-speaker)
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
