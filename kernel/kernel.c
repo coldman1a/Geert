@@ -33,6 +33,7 @@ static char gebruikersnaam[32] = "Geert";
 static char kleur_naam[16] = "zwart";
 static int wil_muziek = 1;
 static int wil_grapjes = 1;
+static int vrouwenstem = 1;  /* Geert koos een vrouwenstem */
 
 static inline u8 inb(u16 port)
 {
@@ -1677,7 +1678,8 @@ static const char *grappen[] = {
  * geluidsdriver; dit is de eerste stap. */
 static void stem_signaal(int stap)
 {
-    int basis = 440 + stap * 60;
+    /* Vrouwenstem: hoger en vriendelijker; mannenstem: lager */
+    int basis = (vrouwenstem ? 660 : 330) + stap * 60;
     speaker_noot(basis, 90);
     speaker_noot(basis * 3 / 2, 130);
 }
@@ -1784,6 +1786,28 @@ static void setup_assistent(int eerste_keer)
         print("\x0e Assistent: Geen slot, dat kan later nog met 'slot'.\n\n");
     }
 
+    /* Stap 5: stemkeuze */
+    stem_signaal(6);
+    for (;;) {
+        print("\x0e Assistent: Welke stem wil je dat ik heb?\n");
+        print("             Typ 'vrouw' of 'man' (leeg = vrouw): ");
+        lees_regel(buf, sizeof(buf));
+        if (!*buf || str_equal_ci(buf, "vrouw") ||
+            str_equal_ci(buf, "vrouwenstem")) {
+            vrouwenstem = 1;
+            break;
+        }
+        if (str_equal_ci(buf, "man") || str_equal_ci(buf, "mannenstem")) {
+            vrouwenstem = 0;
+            break;
+        }
+        print("\x0e Assistent: Typ 'vrouw' of 'man', alsjeblieft.\n");
+    }
+    print("\x0e Assistent: Goed, ik praat met een ");
+    print(vrouwenstem ? "vrouwenstem" : "mannenstem");
+    print(".\n\n");
+    stem_signaal(7);
+
     /* Bevestiging */
     stem_signaal(6);
     print("\x0e Assistent: Klaar, ");
@@ -1799,6 +1823,8 @@ static void setup_assistent(int eerste_keer)
     print(wil_grapjes ? "ja" : "nee");
     print("\n  Slot: ");
     print(heeft_slot ? "aan" : "uit");
+    print("\n  Stem: ");
+    print(vrouwenstem ? "vrouwenstem" : "mannenstem");
     print("\n\n");
     if (wil_grapjes) {
         print("\x0e Assistent: En zoals beloofd, een grapje:\n");
@@ -1835,6 +1861,8 @@ static void over_mij(void)
     print(wil_grapjes ? "ja" : "nee");
     print("\n  Slot: ");
     print(heeft_slot ? "aan" : "uit");
+    print("\n  Stem: ");
+    print(vrouwenstem ? "vrouwenstem" : "mannenstem");
     print("\nWijzigen kan met: instellingen\n");
 }
 

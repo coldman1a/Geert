@@ -55,7 +55,8 @@ de toetsenbordindeling is AZERTY (België).
 Na het Hallo-scherm druk je op Enter. Dan start de
 setup-assistent, zoals bij een nieuwe iMac: hij vraagt stap
 voor stap je naam, je favoriete kleur, of je van muziek en
-grapjes houdt, en een slotcode (leeg = geen slot). Hij
+grapjes houdt, een slotcode (leeg = geen slot) en welke stem
+je wil (vrouwenstem of mannenstem; Geert koos vrouwenstem). Hij
 reageert persoonlijk ("Hallo <naam>, leuk je te ontmoeten!"),
 bevestigt je keuzes en past naam en kleur meteen toe op het
 bureaublad en in de assistent.
@@ -63,7 +64,8 @@ bureaublad en in de assistent.
 Eerlijk over de stem: echte spraak kan nog niet, daar is een
 geluidsdriver voor nodig. De assistent "praat" nu met grote
 duidelijke teksten met een geluidssymbool en vrolijke
-PC-speaker-piepjes bij elke vraag, als eerste stap naar een
+PC-speaker-piepjes bij elke vraag (hoger en vriendelijker
+bij de vrouwenstem), als eerste stap naar een
 echte stem. Je antwoorden typ je met het toetsenbord.
 
 ## De assistent
