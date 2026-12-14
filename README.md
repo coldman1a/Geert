@@ -2831,3 +2831,59 @@ Bronnen: openbare PCI- en 16550-specificaties, eigen code.
 - [x] Les 798: Rekenhulp `gradenkelvin` (graden Celsius)
 - [x] Les 799: Rekenhulp `kelvinnaarcelsius` (kelvin)
 - [x] Les 800: Rekenhulp `snelheidms` (km per uur)
+
+### Batch 7 (lessen 801-850): 50 bestanden-rapporten deel 2
+
+- [x] Les 801: Rapport `naammetb`
+- [x] Les 802: Rapport `naammetc`
+- [x] Les 803: Rapport `naammetd`
+- [x] Les 804: Rapport `naammetf`
+- [x] Les 805: Rapport `naammetg`
+- [x] Les 806: Rapport `naammeth`
+- [x] Les 807: Rapport `naammetj`
+- [x] Les 808: Rapport `naammetk`
+- [x] Les 809: Rapport `naammetl`
+- [x] Les 810: Rapport `naammetm`
+- [x] Les 811: Rapport `naammetn`
+- [x] Les 812: Rapport `naammetp`
+- [x] Les 813: Rapport `naammetq`
+- [x] Les 814: Rapport `naammetr`
+- [x] Les 815: Rapport `naammets`
+- [x] Les 816: Rapport `naammett`
+- [x] Les 817: Rapport `naammetv`
+- [x] Les 818: Rapport `naammetw`
+- [x] Les 819: Rapport `naammetx`
+- [x] Les 820: Rapport `naammetz`
+- [x] Les 821: Rapport `naammet1`
+- [x] Les 822: Rapport `naammet2`
+- [x] Les 823: Rapport `naammet3`
+- [x] Les 824: Rapport `naammet9`
+- [x] Les 825: Rapport `naammet0`
+- [x] Les 826: Rapport `inhoudmetzeg`
+- [x] Les 827: Rapport `inhoudmetdraai`
+- [x] Les 828: Rapport `inhoudmetals`
+- [x] Les 829: Rapport `inhoudmetvraag`
+- [x] Les 830: Rapport `inhoudmetzet`
+- [x] Les 831: Rapport `inhoudmetherhaal`
+- [x] Les 832: Rapport `inhoudmetzolang`
+- [x] Les 833: Rapport `inhoudmetmelk`
+- [x] Les 834: Rapport `inhoudmetwater`
+- [x] Les 835: Rapport `inhoudmettaak`
+- [x] Les 836: Rapport `inhoudmetagenda`
+- [x] Les 837: Rapport `inhoudmetkoop`
+- [x] Les 838: Rapport `inhoudmetnotitie`
+- [x] Les 839: Rapport `inhoudmetgewicht`
+- [x] Les 840: Rapport `inhoudmetcalorie`
+- [x] Les 841: Rapport `inhoudmetroutine`
+- [x] Les 842: Rapport `inhoudmetplant`
+- [x] Les 843: Rapport `inhoudmetsport`
+- [x] Les 844: Rapport `inhoudmethelp`
+- [x] Les 845: Rapport `inhoudmethallo`
+- [x] Les 846: Rapport `inhoudmetmuziek`
+- [x] Les 847: Rapport `inhoudmetspel`
+- [x] Les 848: Rapport `inhoudmetklok`
+- [x] Les 849: Rapport `inhoudmetreken`
+- [x] Les 850: Rapport `inhoudmetteken`
+
+Extra bestandstools batch 7: `formaat` en `hexdump`
+(met CRC-32, IEEE 802.3) over echte bestanden.

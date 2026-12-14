@@ -639,6 +639,7 @@ static const char *const commando_namen[] = {
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
     "preset", "presets", "lessen500", "les500", "leer", "veiligcheck", "alissakent",
+    "naammetb", "naammetc", "naammetd", "naammetf", "naammetg", "naammeth", "naammetj", "naammetk", "naammetl", "naammetm", "naammetn", "naammetp", "naammetq", "naammetr", "naammets", "naammett", "naammetv", "naammetw", "naammetx", "naammetz", "naammet1", "naammet2", "naammet3", "naammet9", "naammet0", "inhoudmetzeg", "inhoudmetdraai", "inhoudmetals", "inhoudmetvraag", "inhoudmetzet", "inhoudmetherhaal", "inhoudmetzolang", "inhoudmetmelk", "inhoudmetwater", "inhoudmettaak", "inhoudmetagenda", "inhoudmetkoop", "inhoudmetnotitie", "inhoudmetgewicht", "inhoudmetcalorie", "inhoudmetroutine", "inhoudmetplant", "inhoudmetsport", "inhoudmethelp", "inhoudmethallo", "inhoudmetmuziek", "inhoudmetspel", "inhoudmetklok", "inhoudmetreken", "inhoudmetteken", "formaat", "hexdump",
     "omtrekcirkel", "oppervlaktecirkel", "oppervlakterechthoek", "omtrekrechthoek", "inhoudkubus", "procentvan", "promillevan", "breukprocent", "gemiddelde2", "som1tot", "kwadraatgetal", "derdemacht", "vierkantswortel", "kubiekwortel", "faculteit", "priemgetal", "evengetal", "onevengetal", "deelbaardoor", "ggddeler", "kgv", "waterperkg", "eiwitpermaaltijd", "calorieenpermaaltijd", "maandhuurjaar", "weekkostenmaand", "dagkostenmaand", "uurloonmaand", "weekloon", "jaarloon", "belasting30", "netto70", "secondenminuten", "minutenuren", "urenminuten", "dagenuren", "wekenuren", "maandendagen", "jarendagen", "kmnaarmijl", "mijlnaarkm", "meternaarcm", "cmnaarmm", "liternaarmilliliter", "kgnaargram", "gramnaarkg", "tonnaarkg", "gradenkelvin", "kelvinnaarcelsius", "snelheidms",
     "leer2",
     "progmetanders", "progmetgroet", "progmetprogramma", "progmetcode", "progmetmelk", "progmetwater", "progmetgewicht", "progmetcalorie", "progmettaak", "progmetagenda", "progmetkoop", "progmetnotitie", "progmetroutine", "progmetplant", "progmetsport", "progmetaquarium", "progmetstappen", "progmetslaap", "progmetbloeddruk", "progmetdividend", "progmetkosten", "progmetinternet", "progmetbrowser", "progmetveilig", "progmetpreset", "progmetthema", "progmetachtergrond", "progmetwidget", "progmethelp", "progmethallo", "progmetmuziek", "progmetspel", "progmetkalender", "progmetklok", "progmetreken", "progmetteken", "progmetbestand", "progmetmap", "progmetzoek", "progmetvind", "progmetles", "progmetleer", "progmetalissa", "progmetcoldmania", "progmetgeert", "progmetmorgen", "progmetvandaag", "progmetweek", "progmetmaand", "progmetjaar", "apparaten", "usb", "geluid", "serieel",
@@ -26905,11 +26906,176 @@ static int lessen1000_rekenhulp(const char *woord,
     return 1;
 }
 
+
+/* --- Lessen 801-850 (batch 7 van nieuwe 500):
+ * 50 bestanden-rapporten deel 2, over alle
+ * mappen. Plus echte bestandstools: 'formaat'
+ * herkent eigen programma, machineprogramma
+ * of tekst aan naam en begin, 'hexdump' toont
+ * de eerste bytes in hex met CRC-32 erbij. */
+static const struct { const char *naam;
+    const char *voorbeeld; int soort; }
+lessen1000_bestanden[50] = {
+    {"naammetb","b",0},
+    {"naammetc","c",0},
+    {"naammetd","d",0},
+    {"naammetf","f",0},
+    {"naammetg","g",0},
+    {"naammeth","h",0},
+    {"naammetj","j",0},
+    {"naammetk","k",0},
+    {"naammetl","l",0},
+    {"naammetm","m",0},
+    {"naammetn","n",0},
+    {"naammetp","p",0},
+    {"naammetq","q",0},
+    {"naammetr","r",0},
+    {"naammets","s",0},
+    {"naammett","t",0},
+    {"naammetv","v",0},
+    {"naammetw","w",0},
+    {"naammetx","x",0},
+    {"naammetz","z",0},
+    {"naammet1","1",0},
+    {"naammet2","2",0},
+    {"naammet3","3",0},
+    {"naammet9","9",0},
+    {"naammet0","0",0},
+    {"inhoudmetzeg","zeg",1},
+    {"inhoudmetdraai","draai",1},
+    {"inhoudmetals","als",1},
+    {"inhoudmetvraag","vraag",1},
+    {"inhoudmetzet","zet",1},
+    {"inhoudmetherhaal","herhaal",1},
+    {"inhoudmetzolang","zolang",1},
+    {"inhoudmetmelk","melk",1},
+    {"inhoudmetwater","water",1},
+    {"inhoudmettaak","taak",1},
+    {"inhoudmetagenda","agenda",1},
+    {"inhoudmetkoop","koop",1},
+    {"inhoudmetnotitie","notitie",1},
+    {"inhoudmetgewicht","gewicht",1},
+    {"inhoudmetcalorie","calorie",1},
+    {"inhoudmetroutine","routine",1},
+    {"inhoudmetplant","plant",1},
+    {"inhoudmetsport","sport",1},
+    {"inhoudmethelp","help",1},
+    {"inhoudmethallo","hallo",1},
+    {"inhoudmetmuziek","muziek",1},
+    {"inhoudmetspel","spel",1},
+    {"inhoudmetklok","klok",1},
+    {"inhoudmetreken","reken",1},
+    {"inhoudmetteken","teken",1}
+};
+static int lessen1000_bestand(const char *woord,
+                              const char *arg)
+{
+    (void)arg;
+    int idx = -1;
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen1000_bestanden[i].naam))
+            idx = i;
+    if (idx < 0) return 0;
+    int totaal = 0, treffers = 0;
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        if (!bestanden_lijst[i].actief) continue;
+        totaal++;
+        int treffer = lessen1000_bestanden[idx].soort == 0
+            ? tekst_bevat_ci(bestanden_lijst[i].naam,
+                             lessen1000_bestanden[idx].voorbeeld)
+            : tekst_bevat_ci(bestanden_lijst[i].inhoud,
+                             lessen1000_bestanden[idx].voorbeeld);
+        if (treffer) {
+            treffers++;
+            print("  ");
+            print(bestanden_lijst[i].naam);
+            print(" (map ");
+            print(map_namen[bestanden_lijst[i].map]);
+            print(")\n");
+        }
+    }
+    print(lessen1000_bestanden[idx].naam);
+    print(": ");
+    print_number(treffers);
+    print(" van ");
+    print_number(totaal);
+    print(" bestanden.\n");
+    return 1;
+}
+static int bestand_zoek_flexibel(const char *naam)
+{
+    int plek = zoek_bestand(naam);
+    if (plek >= 0) return plek;
+    static const char *const staarten[] = {
+        ".programma", ".code", ".txt", ".backup", 0
+    };
+    for (int i = 0; staarten[i]; i++) {
+        char vol[24];
+        naam_met_staart(naam, staarten[i], vol, sizeof(vol));
+        plek = zoek_bestand(vol);
+        if (plek >= 0) return plek;
+    }
+    return -1;
+}
+static void formaat_commando(const char *arg, int hex)
+{
+    char naam[24];
+    eerste_woord(arg ? arg : "", naam, sizeof(naam));
+    int plek = *naam ? bestand_zoek_flexibel(naam) : -1;
+    if (plek < 0) {
+        print(hex ? "Hexdump doe je zo:\nhexdump ochtend\n"
+                  : "Formaat doe je zo:\nformaat ochtend\n");
+        return;
+    }
+    const char *vol = bestanden_lijst[plek].naam;
+    const char *inhoud = bestanden_lijst[plek].inhoud;
+    int l = str_len(vol), len = str_len(inhoud);
+    if (hex) {
+        print("Hexdump van ");
+        print(vol);
+        print(" (");
+        print_number(len);
+        print(" tekens):\n");
+        for (int i = 0; i < len && i < 32; i++) {
+            print_hex2((u8)inhoud[i]);
+            print(i % 8 == 7 ? "\n" : " ");
+        }
+        if (len) print("\n");
+        print("CRC-32: ");
+        print_hex32(crc32_bytes(
+            (const unsigned char *)inhoud, len));
+        print("\n");
+        return;
+    }
+    print(vol);
+    print(": ");
+    if (l > 10 && str_equal_ci(vol + l - 10, ".programma"))
+        print("eigen programma van Alissa");
+    else if (l > 5 && str_equal_ci(vol + l - 5, ".code"))
+        print("machineprogramma (bytecode)");
+    else if (l > 4 && str_equal_ci(vol + l - 4, ".txt"))
+        print("tekstbestand");
+    else if (l > 7 && str_equal_ci(vol + l - 7, ".backup"))
+        print("backup van een programma");
+    else
+        print("gewoon bestand");
+    print(", ");
+    print_number(len);
+    print(" tekens, ");
+    print_number(regels_tellen(inhoud));
+    print(" regels, map ");
+    print(map_namen[bestanden_lijst[plek].map]);
+    print(".\nBegin: ");
+    for (int i = 0; inhoud[i] && i < 40; i++)
+        put_char(inhoud[i]);
+    print("\n");
+}
+
 /*LESSEN1000-BEGIN*/
 /* Overzicht van de tweede 500-lessenreeks
  * (lessen 501-1000): hoeveel er echt af zijn
  * groeit per batch van 50. */
-static int lessen1000_klaar(void) { return 800; }
+static int lessen1000_klaar(void) { return 850; }
 static void lessen1000_commando(const char *arg)
 {
     char woord[24];
@@ -26991,6 +27157,16 @@ static void lessen1000_commando(const char *arg)
                                 lessen1000_reken[i].voorbeeld);
             return;
         }
+        if (nr <= 850) {
+            print("Les "); print_number(nr);
+            print(" van 1000: '");
+            print(lessen1000_bestanden[nr - 801].naam);
+            print("'. Ik draai het meteen:\n");
+            lessen1000_bestand(
+                lessen1000_bestanden[nr - 801].naam,
+                lessen1000_bestanden[nr - 801].voorbeeld);
+            return;
+        }
     }
     print("1000-lessenreeks: ");
     print_number(lessen1000_klaar());
@@ -27002,7 +27178,8 @@ static void lessen1000_commando(const char *arg)
     print("Batch 4 (651-700): progmetmelk - programma-rapporten deel 2.\n");
     print("Batch 5 (701-750): leer2 algoritme - Alissa leert verder.\n");
     print("Batch 6 (751-800): omtrekcirkel 10 - rekenhulpen deel 2.\n");
-    print("Nog 200 lessen te gaan, ");
+    print("Batch 7 (801-850): naammetb - bestanden-rapporten deel 2.\n");
+    print("Nog 150 lessen te gaan, ");
     print(gebruikersnaam);
     print(".\n");
     print("Een les bekijken/doen: les1000 507\n");
@@ -29793,6 +29970,8 @@ static void voer_commando_uit(const char *cmd)
         print("  preset roodmetal - kleur-presets\n");
         print("  veiligcheck phishing - veiligheid\n");
         print("  alissakent coldmania - Alissa kent je\n");
+        print("  naammetb - bestanden-rapporten deel 2\n");
+        print("  formaat ochtend, hexdump ochtend - bestand\n");
         print("  omtrekcirkel 10 - rekenhulpen deel 2\n");
         print("  priemgetal 7, ggddeler 12 18 - getallen\n");
         print("  leer2 algoritme - Alissa leert verder\n");
@@ -30235,6 +30414,12 @@ static void voer_commando_uit(const char *cmd)
         serieel_commando(arg);
     } else if (lessen1000_rapport(woord)) {
         /* batch 4 deel 2: rapport, al uitgevoerd */
+    } else if (str_equal_ci(woord, "formaat")) {
+        formaat_commando(arg, 0);
+    } else if (str_equal_ci(woord, "hexdump")) {
+        formaat_commando(arg, 1);
+    } else if (lessen1000_bestand(woord, arg)) {
+        /* batch 7 deel 2: rapport, al uitgevoerd */
     } else if (lessen500_bestand(woord, arg)) {
         /* batch 7: bestandenrapport */
     } else if (lessen1000_rekenhulp(woord, arg)) {
