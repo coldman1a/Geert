@@ -7854,7 +7854,9 @@ static void gfx_chat_vraag_stel(const char *vraag)
         n = voeg_toe(a, n, "Er zijn 50 presets: typ "
                            "preset lijst of preset "
                            "metalvuur. lessen500 toont "
-                           "de 500-lessenreeks.");
+                           "de 500-lessenreeks. Bytecode "
+                           "kent nu ook tel10, maal4 en "
+                           "somcijfers.");
     } else if (gfx_bevat_ci(vraag, "thema") ||
                gfx_bevat_ci(vraag, "accent") ||
                gfx_bevat_ci(vraag, "donker") ||
@@ -12927,7 +12929,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "PRESET METALVUUR: 50 UITERLIJK-PRESETS",
+            "PRESET + BYTECODE TEL10/SOMCIJFERS",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -23278,6 +23280,7 @@ static int code_getal(const char *tekst, int *uit)
     *uit = teken * waarde;
     return 1;
 }
+static int lessen500_code_op(const char *woord, int *a);
 static int code_instructie_ok(const char *regel)
 {
     static const char *const ops[] = {
@@ -23315,6 +23318,11 @@ static int code_instructie_ok(const char *regel)
     for (int i = 0; ops[i]; i++)
         if (str_equal_ci(woord, ops[i]))
             return 1;
+    {   /* batch 2: 50 nieuwe bytecode-bewerkingen */
+        int dummy = 0;
+        if (lessen500_code_op(woord, &dummy) > 0)
+            return 1;
+    }
     return 0;
 }
 static int code_regels_ok(const char *regels)
@@ -23391,6 +23399,7 @@ static void maakcode_commando(const char *arg)
         print(gebruikersnaam);
         print(".\nGebruik laad/laadb/laadc/laadd, tel,\n");
         print("min, maal, deel, zeg, spring, als,\n");
+        print("tel10, maal4, afrondvijf, somcijfers\n");
         print("bewaarreg, haalreg, duw, pak, roep,\n");
         print("terug, vraaggetal, dobbel, wacht, stop,\n");
         print("verhoog, verlaag, wissel, rest, macht,\n");
@@ -23426,6 +23435,7 @@ static void maakcode_commando(const char *arg)
     print("\n");
     bewaar_tip();
 }
+static int lessen500_code_op(const char *woord, int *a);
 static void draaicode_met(const char *arg, int debug)
 {
     char naam[24];
@@ -23533,7 +23543,11 @@ static void draaicode_met(const char *arg, int debug)
             print_number(reg_d);
             print("\n");
         }
-        if (str_equal_ci(woord, "laadc") ||
+        int op500 = lessen500_code_op(woord, &reg_a);
+        if (op500) {
+            if (op500 < 0) fout = 1;
+            pc++;
+        } else if (str_equal_ci(woord, "laadc") ||
             str_equal_ci(woord, "laadd")) {
             if (code_getal(rest, &getal)) {
                 if (woord[4] == 'c') reg_c = getal;
@@ -24336,9 +24350,131 @@ static void preset_commando(const char *arg)
     print(".\nZie het in 'grafisch'. ");
     bewaar_tip();
 }
+/* --- 500-lessenreeks, batch 2 (lessen 51-100):
+ * 50 nieuwe bytecode-bewerkingen op register A.
+ * Soorten: 0 tel erbij, 1 eraf, 2 maal, 3 deel,
+ * 4 rest, 5 kwadraat+-, 6 dubbel+-, 7 driedubbel+-,
+ * 8 helft+1, 9 derde+1, 10 afronden, 11 cijfer,
+ * 12 begrens, 13 minstens, 14 hoogstens, 15 macht,
+ * 16 wortel+1, 17 omkeer+1, 18 positief+1,
+ * 19 A+-kwadraat, 20 som van cijfers,
+ * 21 waarde op tiental/honderdtal.
+ * Coldcore voert ze zelf uit; uitkomsten boven
+ * een miljoen zijn een nette fout. */
+static const struct { const char *naam; int soort; int getal; }
+lessen500_ops[50] = {
+    {"tel2",0,2},
+    {"tel5",0,5},
+    {"tel10",0,10},
+    {"tel100",0,100},
+    {"min2",1,2},
+    {"min5",1,5},
+    {"min10",1,10},
+    {"min100",1,100},
+    {"maal4",2,4},
+    {"maal5",2,5},
+    {"maal10",2,10},
+    {"maal100",2,100},
+    {"deel4",3,4},
+    {"deel5",3,5},
+    {"deel10",3,10},
+    {"deel100",3,100},
+    {"rest2",4,2},
+    {"rest5",4,5},
+    {"rest10",4,10},
+    {"rest100",4,100},
+    {"kwadraatplus1",5,1},
+    {"kwadraatmin1",5,-1},
+    {"verdubbelplus1",6,1},
+    {"verdubbelmin1",6,-1},
+    {"driedubbelplus1",7,1},
+    {"driedubbelmin1",7,-1},
+    {"helftplus1",8,1},
+    {"derdeplus1",9,1},
+    {"afrondvijf",10,5},
+    {"afrondhonderd",10,100},
+    {"tiental",21,10},
+    {"honderdtal",21,100},
+    {"duizendtal",21,1000},
+    {"eenheden",11,1},
+    {"tientallen",11,10},
+    {"honderdtallen",11,100},
+    {"begrens100",12,100},
+    {"begrens1000",12,1000},
+    {"minstens0",13,0},
+    {"minstens10",13,10},
+    {"hoogstens10",14,10},
+    {"hoogstens100",14,100},
+    {"macht3",15,3},
+    {"macht4",15,4},
+    {"wortelplus1",16,1},
+    {"omkeerplus1",17,1},
+    {"positiefplus1",18,1},
+    {"telkwadraat",19,1},
+    {"minkwadraat",19,-1},
+    {"somcijfers",20,0}
+};
+static int lessen500_code_op(const char *woord, int *a)
+{
+    for (int i = 0; i < 50; i++) {
+        if (!str_equal_ci(woord, lessen500_ops[i].naam))
+            continue;
+        int v = *a, p = lessen500_ops[i].getal, uit = v;
+        switch (lessen500_ops[i].soort) {
+        case 0: uit = v + p; break;
+        case 1: uit = v - p; break;
+        case 2: uit = v * p; break;
+        case 3: uit = v / p; break;
+        case 4: uit = v % p; break;
+        case 5: uit = v * v + p; break;
+        case 6: uit = v * 2 + p; break;
+        case 7: uit = v * 3 + p; break;
+        case 8: uit = v / 2 + p; break;
+        case 9: uit = v / 3 + p; break;
+        case 10: {
+            int r = v % p; if (r < 0) r = -r;
+            uit = v - (v % p);
+            if (r * 2 >= p) uit += v < 0 ? -p : p;
+            break; }
+        case 11: {
+            int w = v < 0 ? -v : v;
+            uit = (w / p) % 10; break; }
+        case 12:
+            uit = v > p ? p : v < -p ? -p : v; break;
+        case 13: uit = v < p ? p : v; break;
+        case 14: uit = v > p ? p : v; break;
+        case 15: {
+            uit = 1;
+            for (int j = 0; j < p; j++) {
+                uit *= v;
+                if (uit > 1000000 || uit < -1000000)
+                    return -1;
+            }
+            break; }
+        case 16: {
+            if (v < 0) return -1;
+            int w = 0;
+            while ((w + 1) * (w + 1) <= v) w++;
+            uit = w + p; break; }
+        case 17: uit = -v + p; break;
+        case 18: uit = (v < 0 ? -v : v) + p; break;
+        case 19: uit = v + p * v * v; break;
+        case 21: uit = v / p * p; break;
+        default: {
+            int w = v < 0 ? -v : v; uit = 0;
+            while (w) { uit += w % 10; w /= 10; }
+            break; }
+        }
+        if (uit > 1000000 || uit < -1000000)
+            return -1;
+        *a = uit;
+        return 1;
+    }
+    return 0;
+}
 /* Overzicht van de 500-lessenreeks: hoeveel er
  * echt af zijn groeit per batch van 50. */
-static int lessen500_klaar(void) { return 50; }
+static int lessen500_klaar(void) { return 100; }
 static void lessen500_commando(const char *arg)
 {
     char woord[24];
@@ -24374,14 +24510,28 @@ static void lessen500_commando(const char *arg)
             bewaar_tip();
             return;
         }
+        if (nr <= 100) {
+            print("Les ");
+            print_number(nr);
+            print(" van 500: bytecode '");
+            print(lessen500_ops[nr - 51].naam);
+            print("' op register A.\n");
+            print("Voorbeeld: maakcode tel laad 7;");
+            print(lessen500_ops[nr - 51].naam);
+            print(";zeg $A\nDan: draaicode tel\n");
+            return;
+        }
     }
     print("500-lessenreeks: ");
     print_number(lessen500_klaar());
     print(" van 500 af.\n");
     print("Batch 1 (1-50): uiterlijk-presets, ");
     print("typ 'preset lijst'.\n");
+    print("Batch 2 (51-100): bytecode-bewerkingen ");
+    print("zoals tel10 en somcijfers.\n");
     print("Een les bekijken/doen: les500 7\n");
 }
+
 static void draaicode_commando(const char *arg)
 {
     draaicode_met(arg, 0);
@@ -27005,6 +27155,7 @@ static void voer_commando_uit(const char *cmd)
         print("  totaalrapport - alles samen geteld\n");
         print("  preset metalvuur - 50 uiterlijk-presets\n");
         print("  preset lijst, lessen500 - 500-reeks\n");
+        print("  bytecode: tel10, maal4, somcijfers\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");

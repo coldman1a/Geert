@@ -1963,3 +1963,60 @@ kiest er een en `bewaar` zet alles op schijf.
 - [x] Les 48: preset herfstlicht (`preset herfstlicht`)
 - [x] Les 49: preset herfstdroom (`preset herfstdroom`)
 - [x] Les 50: preset herfstkracht (`preset herfstkracht`)
+
+### Batch 2: lessen 51-100, bytecode-bewerkingen
+
+50 nieuwe bytecode-bewerkingen op register A,
+die Coldcore zelf uitvoert. Uitkomsten boven
+een miljoen zijn een nette fout.
+
+- [x] Les 51: bytecode `tel2`
+- [x] Les 52: bytecode `tel5`
+- [x] Les 53: bytecode `tel10`
+- [x] Les 54: bytecode `tel100`
+- [x] Les 55: bytecode `min2`
+- [x] Les 56: bytecode `min5`
+- [x] Les 57: bytecode `min10`
+- [x] Les 58: bytecode `min100`
+- [x] Les 59: bytecode `maal4`
+- [x] Les 60: bytecode `maal5`
+- [x] Les 61: bytecode `maal10`
+- [x] Les 62: bytecode `maal100`
+- [x] Les 63: bytecode `deel4`
+- [x] Les 64: bytecode `deel5`
+- [x] Les 65: bytecode `deel10`
+- [x] Les 66: bytecode `deel100`
+- [x] Les 67: bytecode `rest2`
+- [x] Les 68: bytecode `rest5`
+- [x] Les 69: bytecode `rest10`
+- [x] Les 70: bytecode `rest100`
+- [x] Les 71: bytecode `kwadraatplus1`
+- [x] Les 72: bytecode `kwadraatmin1`
+- [x] Les 73: bytecode `verdubbelplus1`
+- [x] Les 74: bytecode `verdubbelmin1`
+- [x] Les 75: bytecode `driedubbelplus1`
+- [x] Les 76: bytecode `driedubbelmin1`
+- [x] Les 77: bytecode `helftplus1`
+- [x] Les 78: bytecode `derdeplus1`
+- [x] Les 79: bytecode `afrondvijf`
+- [x] Les 80: bytecode `afrondhonderd`
+- [x] Les 81: bytecode `tiental`
+- [x] Les 82: bytecode `honderdtal`
+- [x] Les 83: bytecode `duizendtal`
+- [x] Les 84: bytecode `eenheden`
+- [x] Les 85: bytecode `tientallen`
+- [x] Les 86: bytecode `honderdtallen`
+- [x] Les 87: bytecode `begrens100`
+- [x] Les 88: bytecode `begrens1000`
+- [x] Les 89: bytecode `minstens0`
+- [x] Les 90: bytecode `minstens10`
+- [x] Les 91: bytecode `hoogstens10`
+- [x] Les 92: bytecode `hoogstens100`
+- [x] Les 93: bytecode `macht3`
+- [x] Les 94: bytecode `macht4`
+- [x] Les 95: bytecode `wortelplus1`
+- [x] Les 96: bytecode `omkeerplus1`
+- [x] Les 97: bytecode `positiefplus1`
+- [x] Les 98: bytecode `telkwadraat`
+- [x] Les 99: bytecode `minkwadraat`
+- [x] Les 100: bytecode `somcijfers`
