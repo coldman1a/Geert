@@ -637,7 +637,7 @@ static const char *const commando_namen[] = {
     "widgetlabel", "patroondikte", "cursorkleur", "hovergrootte", "dockletter", "vastlabelkleur", "onderbalkstijl",
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
-    "preset", "presets", "lessen500", "les500", "leer",
+    "preset", "presets", "lessen500", "les500", "leer", "veiligcheck",
     "aantalmappen",
     "aantalbestandenalle",
     "bestandenpermap",
@@ -13079,7 +13079,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "100 PRESETS: PRESET ROODMETAL",
+            "PRESETS + VEILIGCHECK PHISHING",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -25716,9 +25716,128 @@ static int lessen500_bestand(const char *woord,
     }
     return 1;
 }
+
+/* --- 500-lessenreeks, batch 9 (lessen 401-450):
+ * Alissa leert 50 veiligheid- en internetlessen.
+ * Wachtwoordsterkte rekent alleen, bewaart en
+ * toont het wachtwoord nooit. */
+static const struct { const char *naam;
+    const char *uitleg; } lessen500_veilig[50] = {
+    {"wachtwoordsterkte","Lang en uniek wint: minstens 12\ntekens met letters, cijfers en\ntekens. Test: veiligcheck\nwachtwoordsterkte JouwWoord123!"},
+    {"tweestaps","Tweestapsverificatie vraagt naast\nje wachtwoord een code. Zet het\naan waar het kan."},
+    {"phishing","Phishing is nep-mail die je naar\neen valse site lokt. Klik niet\nsnel, controleer eerst de afzender."},
+    {"spam","Spam is ongewenste reclame.\nWeg ermee naar de spammap,\nniet op links klikken."},
+    {"nepwebsite","Een nepwebsite lijkt echt maar\nhet adres klopt net niet.\nLees het adres letter per letter."},
+    {"httpsslot","Het slotje betekent versleuteld\nverkeer. Het zegt niet dat de\nsite eerlijk is."},
+    {"certificaatcontrole","Een certificaat bewijst wie de\nsite is. Geert controleert de\nketen tot een vertrouwde root."},
+    {"updates","Updates dichten gaten. Installeer\nze snel, zeker voor browser en\nbesturingssysteem."},
+    {"backupregel","3-2-1 regel: 3 kopieen, 2 soorten\ndragers, 1 op een andere plek."},
+    {"openbaarwifi","Openbaar wifi kan meelezen.\nBankzaken en wachtwoorden doe\nje beter thuis of via mobiel."},
+    {"vpn","Een VPN versleutelt je verkeer\ntot de VPN-server. Het maakt je\nniet onzichtbaar."},
+    {"cookies","Cookies onthouden je op sites.\nWis ze af en toe en weiger\nreclame-cookies."},
+    {"tracking","Tracking volgt je over sites\nvoor reclame. Browser-instellingen\nkunnen veel tegenhouden."},
+    {"privacy","Deel alleen wat nodig is.\nWat online staat, krijg je\nmoeilijk weer weg."},
+    {"deelgegevens","Vraagt een site veel gegevens?\nVraag je af waarom. Minder delen\nis veiliger."},
+    {"fotodelen","Foto's kunnen locatie bevatten.\nControleer voor je deelt wie\nze mag zien."},
+    {"locatiedelen","Locatie delen is handig met\nfamilie, maar zet het uit voor\napps die het niet nodig hebben."},
+    {"wachtwoordhergebruik","Zelfde wachtwoord overal is\ngevaarlijk: een lek opent dan\nal je accounts."},
+    {"wachtwoordmanager","Een wachtwoordmanager bewaart\nsterke unieke wachtwoorden,\nmet een hoofdwachtwoord."},
+    {"pincode","Een pincode deel je met niemand,\nook niet met wie zegt van de\nbank te zijn."},
+    {"slotcode","De slotcode van Geert staat\nbewust niet op schijf. Vergeten\nbetekent opnieuw instellen."},
+    {"schermvergrendeling","Vergrendel je scherm als je\nweggaat. Een minuut is genoeg\nvoor een vreemde."},
+    {"antivirus","Antivirus herkent bekende slechte\nsoftware. Gezond verstand blijft\nde eerste verdediging."},
+    {"firewallregel","Een firewall houdt ongewenst\nverkeer tegen. Laat alleen toe\nwat je kent."},
+    {"bijlage","Open geen bijlage die je niet\nverwacht, ook niet van een\nbekende afzender."},
+    {"linkcontroleren","Houd de muis boven een link en\nlees waar hij echt heen gaat\nvoor je klikt."},
+    {"afzendercontroleren","Controleer het volledige\nmailadres, niet alleen de naam\ndie erboven staat."},
+    {"bankmail","Een bank vraagt nooit je code\nper mail of telefoon. Twijfel?\nBel zelf het nummer op je kaart."},
+    {"pakketmail","Nep-pakketmail vraagt kleine\nbetaling voor levering. Controleer\nbij de echte vervoerder."},
+    {"prijsvraag","Gewonnen zonder mee te doen?\nDat bestaat niet. Het is\naltijd een lokmiddel."},
+    {"temooi","Te mooi om waar te zijn is\nbijna altijd nep. Gratis geld\nbestaat niet."},
+    {"urgentie","Haast is een truc: 'nu betalen\nof account weg'. Echte bedrijven\ngeven je tijd."},
+    {"geheimhouding","'Vertel het aan niemand' is\neen alarmsignaal. Praat er juist\nmet iemand over."},
+    {"vreemdeapp","Installeer apps alleen uit de\nofficiele winkel en lees de\nbeoordelingen."},
+    {"appmachtigingen","Een zaklamp-app heeft geen\ncontacten nodig. Weiger\nmachtigingen die niet passen."},
+    {"microfoon","Geef microfoon alleen aan apps\ndie hem echt nodig hebben.\nControleer de lijst af en toe."},
+    {"camera","Camera-toegang alleen waar\nnodig. Een sticker over de\nwebcam mag altijd."},
+    {"contacten","Contacten delen geeft ook\ngegevens van anderen weg.\nWees daar zuinig mee."},
+    {"bestandenmachtiging","Geef apps alleen de bestanden\ndie ze nodig hebben, niet\nheel je schijf."},
+    {"versleuteldechat","Versleutelde chat zorgt dat\nalleen jij en de ander\nkunnen meelezen."},
+    {"e2e","End-to-end betekent: versleuteld\nvan jouw toestel tot het zijne,\nniemand ertussen leest mee."},
+    {"metadata","Metadata is gegevens over\ngegevens: wanneer, waar en met\nwie, ook zonder inhoud."},
+    {"ipverbergen","Je IP-adres verraadt ongeveer\nwaar je bent. Een VPN toont\neen ander adres."},
+    {"dnsveilig","Veilige DNS versleutelt je\nopzoekingen, zodat niemand ziet\nwelke sites je vraagt."},
+    {"browserupdate","De browser is je deur naar\ninternet. Houd hem altijd\nbijgewerkt."},
+    {"extensies","Elke extensie kan meekijken.\nInstalleer er weinig en alleen\nbekende."},
+    {"downloadbron","Download programma's alleen\nbij de maker zelf, niet van\nwillekeurige download-sites."},
+    {"usbvreemd","Een gevonden usb-stick kan\nslechte software bevatten.\nSteek hem niet zomaar in."},
+    {"qr","Een QR-code kan naar een\nnep-site gaan. Lees het adres\ndat verschijnt voor je opent."},
+    {"socialengineering","Oplichters bespelen mensen,\nniet computers. Vertrouwen is\nhun wapen, controle het jouwe."}
+};
+static void veilig_les(int idx)
+{
+    print("Les ");
+    print_number(401 + idx);
+    print(" van 500: ");
+    print(lessen500_veilig[idx].naam);
+    print("\n");
+    print(lessen500_veilig[idx].uitleg);
+    print("\n");
+}
+static void veiligcheck_commando(const char *arg)
+{
+    char woord[28];
+    const char *rest = eerste_woord(arg ? arg : "",
+                                    woord, sizeof(woord));
+    if (!*woord || str_equal_ci(woord, "lijst")) {
+        print("50 veiligheid-lessen, ");
+        print(gebruikersnaam);
+        print(":\n");
+        for (int i = 0; i < 50; i++) {
+            print_number(401 + i);
+            print(" ");
+            print(lessen500_veilig[i].naam);
+            print(i % 2 ? "\n" : "  ");
+        }
+        print("\nLeer er een: veiligcheck phishing\n");
+        return;
+    }
+    if (str_equal_ci(woord, "wachtwoordsterkte") && *rest) {
+        int len = 0, klein = 0, groot = 0, cijfer = 0,
+            teken = 0;
+        for (int i = 0; rest[i] && rest[i] != ' '; i++) {
+            len++;
+            if (rest[i] >= 'a' && rest[i] <= 'z') klein = 1;
+            else if (rest[i] >= 'A' && rest[i] <= 'Z')
+                groot = 1;
+            else if (rest[i] >= '0' && rest[i] <= '9')
+                cijfer = 1;
+            else teken = 1;
+        }
+        int score = len + (klein + groot + cijfer + teken) * 3;
+        print("Sterkte: ");
+        print(score >= 24 ? "sterk" : score >= 16 ?
+              "redelijk" : "zwak");
+        print(" (");
+        print_number(len);
+        print(" tekens, ");
+        print_number(klein + groot + cijfer + teken);
+        print(" soorten).\n");
+        print("Ik bewaar of toon het wachtwoord niet.\n");
+        return;
+    }
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen500_veilig[i].naam)) {
+            veilig_les(i);
+            return;
+        }
+    print("Dat ken ik nog niet, ");
+    print(gebruikersnaam);
+    print(".\nTyp 'veiligcheck lijst'.\n");
+}
 /* Overzicht van de 500-lessenreeks: hoeveel er
  * echt af zijn groeit per batch van 50. */
-static int lessen500_klaar(void) { return 400; }
+static int lessen500_klaar(void) { return 450; }
 static void lessen500_commando(const char *arg)
 {
     char woord[24];
@@ -25831,6 +25950,10 @@ static void lessen500_commando(const char *arg)
             bewaar_tip();
             return;
         }
+        if (nr <= 450) {
+            veilig_les(nr - 401);
+            return;
+        }
     }
     print("500-lessenreeks: ");
     print_number(lessen500_klaar());
@@ -25851,6 +25974,8 @@ static void lessen500_commando(const char *arg)
     print("zoals aantalmappen.\n");
     print("Batch 8 (351-400): 50 kleur-presets, ");
     print("typ 'preset roodmetal'.\n");
+    print("Batch 9 (401-450): veiligheid, typ ");
+    print("'veiligcheck lijst'.\n");
     print("Een les bekijken/doen: les500 7\n");
 }
 
@@ -28484,6 +28609,7 @@ static void voer_commando_uit(const char *cmd)
         print("  bmi 91 180 - rekenhulpen\n");
         print("  aantalmappen - bestanden-rapport\n");
         print("  preset roodmetal - kleur-presets\n");
+        print("  veiligcheck phishing - veiligheid\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -28891,6 +29017,8 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "preset") ||
                str_equal_ci(woord, "presets")) {
         preset_commando(arg);
+    } else if (str_equal_ci(woord, "veiligcheck")) {
+        veiligcheck_commando(arg);
     } else if (str_equal_ci(woord, "leer")) {
         leer_commando(arg);
     } else if (str_equal_ci(woord, "lessen500") ||

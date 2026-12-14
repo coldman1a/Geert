@@ -2357,3 +2357,60 @@ Het echte logo blijft dik zwart met gevuld klavertjevier.
 - [x] Les 398: kleur-preset `zwartdonker`
 - [x] Les 399: kleur-preset `zwartzacht`
 - [x] Les 400: kleur-preset `zwartfel`
+
+### Batch 9: lessen 401-450, veiligheid en internet
+
+`veiligcheck lijst` toont alle lessen.
+`veiligcheck wachtwoordsterkte <woord>` rekent alleen;
+het wachtwoord wordt nooit bewaard of getoond.
+
+- [x] Les 401: veiligheid `wachtwoordsterkte`
+- [x] Les 402: veiligheid `tweestaps`
+- [x] Les 403: veiligheid `phishing`
+- [x] Les 404: veiligheid `spam`
+- [x] Les 405: veiligheid `nepwebsite`
+- [x] Les 406: veiligheid `httpsslot`
+- [x] Les 407: veiligheid `certificaatcontrole`
+- [x] Les 408: veiligheid `updates`
+- [x] Les 409: veiligheid `backupregel`
+- [x] Les 410: veiligheid `openbaarwifi`
+- [x] Les 411: veiligheid `vpn`
+- [x] Les 412: veiligheid `cookies`
+- [x] Les 413: veiligheid `tracking`
+- [x] Les 414: veiligheid `privacy`
+- [x] Les 415: veiligheid `deelgegevens`
+- [x] Les 416: veiligheid `fotodelen`
+- [x] Les 417: veiligheid `locatiedelen`
+- [x] Les 418: veiligheid `wachtwoordhergebruik`
+- [x] Les 419: veiligheid `wachtwoordmanager`
+- [x] Les 420: veiligheid `pincode`
+- [x] Les 421: veiligheid `slotcode`
+- [x] Les 422: veiligheid `schermvergrendeling`
+- [x] Les 423: veiligheid `antivirus`
+- [x] Les 424: veiligheid `firewallregel`
+- [x] Les 425: veiligheid `bijlage`
+- [x] Les 426: veiligheid `linkcontroleren`
+- [x] Les 427: veiligheid `afzendercontroleren`
+- [x] Les 428: veiligheid `bankmail`
+- [x] Les 429: veiligheid `pakketmail`
+- [x] Les 430: veiligheid `prijsvraag`
+- [x] Les 431: veiligheid `temooi`
+- [x] Les 432: veiligheid `urgentie`
+- [x] Les 433: veiligheid `geheimhouding`
+- [x] Les 434: veiligheid `vreemdeapp`
+- [x] Les 435: veiligheid `appmachtigingen`
+- [x] Les 436: veiligheid `microfoon`
+- [x] Les 437: veiligheid `camera`
+- [x] Les 438: veiligheid `contacten`
+- [x] Les 439: veiligheid `bestandenmachtiging`
+- [x] Les 440: veiligheid `versleuteldechat`
+- [x] Les 441: veiligheid `e2e`
+- [x] Les 442: veiligheid `metadata`
+- [x] Les 443: veiligheid `ipverbergen`
+- [x] Les 444: veiligheid `dnsveilig`
+- [x] Les 445: veiligheid `browserupdate`
+- [x] Les 446: veiligheid `extensies`
+- [x] Les 447: veiligheid `downloadbron`
+- [x] Les 448: veiligheid `usbvreemd`
+- [x] Les 449: veiligheid `qr`
+- [x] Les 450: veiligheid `socialengineering`
