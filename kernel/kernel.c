@@ -637,7 +637,7 @@ static const char *const commando_namen[] = {
     "widgetlabel", "patroondikte", "cursorkleur", "hovergrootte", "dockletter", "vastlabelkleur", "onderbalkstijl",
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
-    "preset", "presets", "lessen500", "les500",
+    "preset", "presets", "lessen500", "les500", "leer",
     "programmasmetzeg",
     "programmasmetvandaag",
     "programmasmetdraai",
@@ -12979,7 +12979,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "PRESET + BYTECODE + RAPPORTEN",
+            "PRESET + BYTECODE + LEER KERNEL",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -25038,9 +25038,107 @@ static int lessen500_rapport(const char *woord)
     return 1;
 }
 
+
+/* --- 500-lessenreeks, batch 5 (lessen 201-250):
+ * Alissa leert 50 computeronderwerpen, in het
+ * Vlaams, elk met een commando om te proberen.
+ * Zo wordt ze stap voor stap slimmer over
+ * computers, zoals Geert vroeg. */
+static const struct { const char *naam;
+    const char *uitleg; const char *probeer; }
+lessen500_kennis[50] = {
+    {"kernel","De kernel is het hart van Geert.\nColdcore praat met toetsenbord, scherm,\nklok, netwerkkaart en geheugen.","kernel"},
+    {"processor","De processor (CPU) rekent alles uit.\nElke instructie van Coldcore draait\nhier, miljoenen per seconde.","monitor"},
+    {"geheugen","Geheugen (RAM) is het werkblad.\nWat hier staat is weg als de stroom\nuitvalt; bewaren doe je op schijf.","bewaar"},
+    {"schijf","De schijf bewaart alles blijvend.\nGeert zet instellingen en programma's\nerop met 'bewaar'.","bewaar"},
+    {"bestand","Een bestand is een stuk bewaarde\ntekst met een naam, zoals een\nnotitie of een programma.","bestanden"},
+    {"map","Een map houdt bestanden bij elkaar.\nZo blijft alles netjes per onderwerp\ngesorteerd.","mappen"},
+    {"programma","Een programma is een reeks\ninstructies die de computer stap\nvoor stap uitvoert.","eigenprogrammas"},
+    {"bytecode","Bytecode is machinecode in kleine\nstappen die Coldcore zelf uitvoert,\nmet registers A tot D.","maakcode tel"},
+    {"register","Een register is een klein vakje in\nde processor voor een getal.\nGeert heeft A, B, C en D.","draaicode tel"},
+    {"stapel","De stapel bewaart getallen tijdelijk:\nlaatste erin, eerste eruit, zoals\neen stapel borden.","maakcode sta"},
+    {"compiler","Een compiler vertaalt code die\nmensen lezen naar machinecode die\nde processor begrijpt.","over"},
+    {"bootloader","De bootloader start als eerste.\nHij laadt Coldcore in het geheugen\nen geeft dan de controle over.","herstart"},
+    {"bios","Het BIOS is de eerste software in\nde computer. Het controleert de\nhardware en start de bootloader.","over"},
+    {"uefi","UEFI is de moderne opvolger van\nhet BIOS, met muis en mooiere\nschermen bij het opstarten.","over"},
+    {"usb","USB verbindt toestellen met de pc:\ntoetsenbord, muis, stick. Geert\nleert later zelf usb lezen.","over"},
+    {"netwerk","Een netwerk verbindt computers\nzodat ze pakketjes gegevens naar\nelkaar kunnen sturen.","netwerk"},
+    {"ipadres","Een IP-adres is het huisnummer van\neen computer op het netwerk,\nzoals 192.168.1.5.","netwerk"},
+    {"dns","DNS is het telefoonboek van\ninternet: het vertaalt namen zoals\ncoldmania.be naar IP-adressen.","dns coldmania.be"},
+    {"tcp","TCP zorgt dat pakketjes volledig\nen in de juiste volgorde aankomen,\nzoals een aangetekende brief.","netwerk"},
+    {"http","HTTP is de taal waarmee browsers\nwebpagina's vragen aan een server.","browser"},
+    {"https","HTTPS is HTTP met versleuteling.\nNiemand onderweg kan meelezen wat\nje stuurt of krijgt.","veilig"},
+    {"tls","TLS is de versleuteling achter\nHTTPS. Geert leerde de handshake\nstap voor stap nabouwen.","veilig"},
+    {"certificaat","Een certificaat bewijst dat een\nwebsite echt is wie ze zegt te zijn,\nzoals een identiteitskaart.","certificaat"},
+    {"wachtwoord","Een wachtwoord bewijst dat jij het\nbent. Bewaar het nooit als gewone\ntekst; Geert hasht het.","slot"},
+    {"versleuteling","Versleuteling maakt tekst onleesbaar\nvoor wie de sleutel niet heeft.\nGeert kent ChaCha20 al.","versleutel"},
+    {"muis","De muis stuurt beweging en klikken.\nIn Geert klik je ermee op het dock\nen sleep je vensters.","grafisch"},
+    {"toetsenbord","Het toetsenbord stuurt toetsen als\ncodes. Geert gebruikt AZERTY\nBelgie, zoals jouw toetsenbord.","help"},
+    {"scherm","Het scherm toont pixels. Geert\ntekent grafisch op 640 bij 480\npixels met een framebuffer.","grafisch"},
+    {"pixel","Een pixel is een lichtpuntje op\nhet scherm. Duizenden pixels samen\nmaken tekst en beelden.","logo"},
+    {"framebuffer","De framebuffer is geheugen dat\nrechtstreeks het schermbeeld is.\nSchrijven erin verandert het beeld.","grafisch"},
+    {"geluid","Geluid komt uit trillingen. Geert\ngebruikt nu de pc-speaker met\npiepjes voor Alissa.","muziek"},
+    {"speaker","De speaker zet elektrische signalen\nom in geluid dat je hoort.","muziek"},
+    {"batterij","Een batterij bewaart energie.\nAltijd aan de lader staan slijt\nze sneller op lange termijn.","over"},
+    {"wifi","Wifi is draadloos netwerk via\nradiogolven. Geert kent nu vooral\nde kabel-netwerkkaart.","netwerk"},
+    {"ethernet","Ethernet is netwerk via kabel.\nDe netwerkkaart van Geert herkent\nRealtek en Intel kaarten.","netwerk"},
+    {"router","De router verdeelt internet thuis\nen geeft elk toestel een IP-adres\nvia DHCP.","netwerk"},
+    {"server","Een server is een computer die\ndiensten levert, zoals coldmania.be\nop Cloudflare.","coldmania"},
+    {"cloud","De cloud is gewoon computers van\niemand anders, bereikbaar via\ninternet.","coldmania"},
+    {"backup","Een backup is een kopie voor als\ner iets stuk gaat. Geert heeft\nbackup en herstel voor programma's.","backupprogramma"},
+    {"update","Een update verbetert software en\nherstelt fouten. Geert krijgt\nupdates via nieuwe lessen.","lessen500"},
+    {"virus","Een virus is slechte software die\nzich verspreidt. Eigen programma's\nin Geert mogen geen slot of netwerk.","rechtenprogramma"},
+    {"firewall","Een firewall houdt ongewenst\nnetwerkverkeer tegen, zoals een\nportier aan de deur.","veilig"},
+    {"account","Een account is jouw plek op een\nwebsite, met naam en wachtwoord.\nOp Coldmania ben jij eigenaar.","coldmania"},
+    {"sessie","Een sessie onthoudt dat je\ningelogd bent, zodat je niet bij\nelke klik opnieuw moet aanmelden.","coldmania"},
+    {"cookie","Een cookie is een klein briefje dat\neen website in je browser bewaart\nom je te herkennen.","browser"},
+    {"browser","Een browser haalt webpagina's op\nen tekent ze. Geert heeft een\nsimpele eigen browser.","browser"},
+    {"website","Een website is een verzameling\npagina's op een server, zoals\ncoldmania.be van jou.","site"},
+    {"html","HTML beschrijft de inhoud van een\nwebpagina: titels, tekst, knoppen\nen foto's.","site"},
+    {"css","CSS bepaalt hoe een webpagina\neruitziet: kleuren, lettertypes\nen waar alles staat.","preset lijst"},
+    {"javascript","JavaScript maakt webpagina's\nlevend: klikken, laden en reageren\nzonder herladen.","coldmania"}
+};
+static void leer_les(int idx)
+{
+    print("Les ");
+    print_number(201 + idx);
+    print(" van 500: ");
+    print(lessen500_kennis[idx].naam);
+    print("\n");
+    print(lessen500_kennis[idx].uitleg);
+    print("\nProbeer zelf: ");
+    print(lessen500_kennis[idx].probeer);
+    print("\n");
+}
+static void leer_commando(const char *arg)
+{
+    char woord[24];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    if (!*woord || str_equal_ci(woord, "lijst")) {
+        print("Alissa kent 50 computeronderwerpen, ");
+        print(gebruikersnaam);
+        print(":\n");
+        for (int i = 0; i < 50; i++) {
+            print_number(201 + i);
+            print(" ");
+            print(lessen500_kennis[i].naam);
+            print(i % 3 == 2 ? "\n" : "  ");
+        }
+        print("\nLeer er een: leer kernel\n");
+        return;
+    }
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen500_kennis[i].naam)) {
+            leer_les(i);
+            return;
+        }
+    print("Dat onderwerp ken ik nog niet, ");
+    print(gebruikersnaam);
+    print(".\nTyp 'leer lijst' voor alle 50.\n");
+}
 /* Overzicht van de 500-lessenreeks: hoeveel er
  * echt af zijn groeit per batch van 50. */
-static int lessen500_klaar(void) { return 200; }
+static int lessen500_klaar(void) { return 250; }
 static void lessen500_commando(const char *arg)
 {
     char woord[24];
@@ -25109,6 +25207,10 @@ static void lessen500_commando(const char *arg)
                 lessen500_rapporten[nr - 151].naam);
             return;
         }
+        if (nr <= 250) {
+            leer_les(nr - 201);
+            return;
+        }
     }
     print("500-lessenreeks: ");
     print_number(lessen500_klaar());
@@ -25121,6 +25223,8 @@ static void lessen500_commando(const char *arg)
     print("registers, geheugen en stapel.\n");
     print("Batch 4 (151-200): programma-rapporten ");
     print("zoals programmasmetzeg.\n");
+    print("Batch 5 (201-250): Alissa leert ");
+    print("computers, typ 'leer lijst'.\n");
     print("Een les bekijken/doen: les500 7\n");
 }
 
@@ -27750,6 +27854,7 @@ static void voer_commando_uit(const char *cmd)
         print("  bytecode: tel10, maal4, somcijfers\n");
         print("  bytecode: hoofdtekst, telklinkers\n");
         print("  programmasmetzeg - programma-rapport\n");
+        print("  leer kernel - Alissa leert computers\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -28157,6 +28262,8 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "preset") ||
                str_equal_ci(woord, "presets")) {
         preset_commando(arg);
+    } else if (str_equal_ci(woord, "leer")) {
+        leer_commando(arg);
     } else if (str_equal_ci(woord, "lessen500") ||
                str_equal_ci(woord, "les500")) {
         lessen500_commando(arg);
