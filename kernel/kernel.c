@@ -12929,7 +12929,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "PRESET + BYTECODE TEL10/SOMCIJFERS",
+            "PRESET + BYTECODE TEKST/REGISTERS",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -23281,6 +23281,9 @@ static int code_getal(const char *tekst, int *uit)
     return 1;
 }
 static int lessen500_code_op(const char *woord, int *a);
+static int lessen500_code_op2(const char *woord, int *a,
+    int *b, int *c, int *d, char *tekst, int *geheugen,
+    int *stapel, int *sp);
 static int code_instructie_ok(const char *regel)
 {
     static const char *const ops[] = {
@@ -23319,8 +23322,13 @@ static int code_instructie_ok(const char *regel)
         if (str_equal_ci(woord, ops[i]))
             return 1;
     {   /* batch 2: 50 nieuwe bytecode-bewerkingen */
-        int dummy = 0;
-        if (lessen500_code_op(woord, &dummy) > 0)
+        int dummy = 0, d2 = 0, d3 = 0, d4 = 0, dsp = 0;
+        char dtekst[48] = "";
+        int dgeheugen[8] = {0,0,0,0,0,0,0,0};
+        int dstapel[8] = {0,0,0,0,0,0,0,0};
+        if (lessen500_code_op(woord, &dummy) > 0 ||
+            lessen500_code_op2(woord, &dummy, &d2, &d3,
+                &d4, dtekst, dgeheugen, dstapel, &dsp) > 0)
             return 1;
     }
     return 0;
@@ -23544,6 +23552,10 @@ static void draaicode_met(const char *arg, int debug)
             print("\n");
         }
         int op500 = lessen500_code_op(woord, &reg_a);
+        if (!op500)
+            op500 = lessen500_code_op2(woord, &reg_a,
+                &reg_b, &reg_c, &reg_d, code_tekst,
+                geheugen, stapel, &sp);
         if (op500) {
             if (op500 < 0) fout = 1;
             pc++;
@@ -24472,9 +24484,220 @@ static int lessen500_code_op(const char *woord, int *a)
     }
     return 0;
 }
+
+/* --- 500-lessenreeks, batch 3 (lessen 101-150):
+ * bytecode met tekst, registers, geheugen en
+ * stapel. Tekst komt uit 'vraagtekst' en staat in
+ * $tekst; tellen zet de uitkomst in register A. */
+static const char *const lessen500_ops2[50] = {
+    "hoofdtekst",
+    "kleinetekst",
+    "omkeertekst",
+    "herhaaltekst",
+    "wistekst",
+    "eersteletter",
+    "laatsteletter",
+    "telklinkers",
+    "telmedeklinkers",
+    "telspaties",
+    "telcijfers",
+    "telwoorden",
+    "langstewoord",
+    "bevatklinker",
+    "begintklinker",
+    "eindigtklinker",
+    "palindroom",
+    "uniekeletters",
+    "duwalle",
+    "wisstapel",
+    "wisselac",
+    "wisselad",
+    "wisselbc",
+    "wisselbd",
+    "kopieerab",
+    "kopieerac",
+    "kopieerad",
+    "kopieerba",
+    "verhoogb",
+    "verhoogc",
+    "verhoogd",
+    "verlaagb",
+    "verlaagc",
+    "verlaagd",
+    "nulb",
+    "nulc",
+    "nuld",
+    "maxab",
+    "minab",
+    "somcd",
+    "verschilcd",
+    "productab",
+    "productcd",
+    "bewaaralle",
+    "haalalle",
+    "wisgeheugen",
+    "somgeheugen",
+    "maxgeheugen",
+    "telgeheugen",
+    "stapelhoogte"
+};
+static int is_klinker(char c)
+{
+    if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
+    return c == 'a' || c == 'e' || c == 'i' ||
+           c == 'o' || c == 'u';
+}
+static int is_letter(char c)
+{
+    return (c >= 'a' && c <= 'z') ||
+           (c >= 'A' && c <= 'Z');
+}
+static int lessen500_code_op2(const char *woord, int *a,
+    int *b, int *c, int *d, char *tekst, int *geheugen,
+    int *stapel, int *sp)
+{
+    int idx = -1;
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen500_ops2[i]))
+            idx = i;
+    if (idx < 0)
+        return 0;
+    int len = str_len(tekst);
+    switch (idx) {
+    case 0:
+        for (int i = 0; tekst[i]; i++)
+            if (tekst[i] >= 'a' && tekst[i] <= 'z')
+                tekst[i] = (char)(tekst[i] - 32);
+        break;
+    case 1:
+        for (int i = 0; tekst[i]; i++)
+            if (tekst[i] >= 'A' && tekst[i] <= 'Z')
+                tekst[i] = (char)(tekst[i] + 32);
+        break;
+    case 2:
+        for (int i = 0; i < len / 2; i++) {
+            char t = tekst[i];
+            tekst[i] = tekst[len - 1 - i];
+            tekst[len - 1 - i] = t;
+        }
+        break;
+    case 3:
+        if (len * 2 < 48) {
+            for (int i = 0; i < len; i++)
+                tekst[len + i] = tekst[i];
+            tekst[len * 2] = '\0';
+        } else return -1;
+        break;
+    case 4: tekst[0] = '\0'; break;
+    case 5: *a = len ? (unsigned char)tekst[0] : 0; break;
+    case 6: *a = len ? (unsigned char)tekst[len-1] : 0; break;
+    case 7: case 8: case 9: case 10: {
+        int n = 0;
+        for (int i = 0; tekst[i]; i++) {
+            if (idx == 7 && is_klinker(tekst[i])) n++;
+            if (idx == 8 && is_letter(tekst[i]) &&
+                !is_klinker(tekst[i])) n++;
+            if (idx == 9 && tekst[i] == ' ') n++;
+            if (idx == 10 && tekst[i] >= '0' &&
+                tekst[i] <= '9') n++;
+        }
+        *a = n; break; }
+    case 11: case 12: {
+        int woorden = 0, langste = 0, huidig = 0;
+        for (int i = 0; ; i++) {
+            if (tekst[i] && tekst[i] != ' ') huidig++;
+            else {
+                if (huidig) {
+                    woorden++;
+                    if (huidig > langste) langste = huidig;
+                }
+                huidig = 0;
+                if (!tekst[i]) break;
+            }
+        }
+        *a = idx == 11 ? woorden : langste;
+        break; }
+    case 13: {
+        *a = 0;
+        for (int i = 0; tekst[i]; i++)
+            if (is_klinker(tekst[i])) *a = 1;
+        break; }
+    case 14: *a = len && is_klinker(tekst[0]); break;
+    case 15: *a = len && is_klinker(tekst[len-1]); break;
+    case 16: {
+        *a = 1;
+        for (int i = 0; i < len / 2; i++) {
+            char x = tekst[i], y = tekst[len-1-i];
+            if (x >= 'A' && x <= 'Z') x = (char)(x+32);
+            if (y >= 'A' && y <= 'Z') y = (char)(y+32);
+            if (x != y) *a = 0;
+        }
+        break; }
+    case 17: {
+        int n = 0;
+        for (int i = 0; tekst[i]; i++) {
+            int eerder = 0;
+            for (int j = 0; j < i; j++)
+                if (tekst[j] == tekst[i]) eerder = 1;
+            if (!eerder) n++;
+        }
+        *a = n; break; }
+    case 18:
+        if (*sp > 4) return -1;
+        stapel[(*sp)++] = *a; stapel[(*sp)++] = *b;
+        stapel[(*sp)++] = *c; stapel[(*sp)++] = *d;
+        break;
+    case 19: *sp = 0; break;
+    case 20: { int t=*a; *a=*c; *c=t; break; }
+    case 21: { int t=*a; *a=*d; *d=t; break; }
+    case 22: { int t=*b; *b=*c; *c=t; break; }
+    case 23: { int t=*b; *b=*d; *d=t; break; }
+    case 24: *b = *a; break;
+    case 25: *c = *a; break;
+    case 26: *d = *a; break;
+    case 27: *a = *b; break;
+    case 28: (*b)++; break;
+    case 29: (*c)++; break;
+    case 30: (*d)++; break;
+    case 31: (*b)--; break;
+    case 32: (*c)--; break;
+    case 33: (*d)--; break;
+    case 34: *b = 0; break;
+    case 35: *c = 0; break;
+    case 36: *d = 0; break;
+    case 37: *a = *a > *b ? *a : *b; break;
+    case 38: *a = *a < *b ? *a : *b; break;
+    case 39: *a = *c + *d; break;
+    case 40: *a = *c > *d ? *c - *d : *d - *c; break;
+    case 41: *a = *a * *b; break;
+    case 42: *a = *c * *d; break;
+    case 43:
+        geheugen[0]=*a; geheugen[1]=*b;
+        geheugen[2]=*c; geheugen[3]=*d; break;
+    case 44:
+        *a=geheugen[0]; *b=geheugen[1];
+        *c=geheugen[2]; *d=geheugen[3]; break;
+    case 45:
+        for (int i = 0; i < 8; i++) geheugen[i] = 0;
+        break;
+    case 46: case 47: case 48: {
+        int som = 0, max = geheugen[0], n = 0;
+        for (int i = 0; i < 8; i++) {
+            som += geheugen[i];
+            if (geheugen[i] > max) max = geheugen[i];
+            if (geheugen[i]) n++;
+        }
+        *a = idx == 46 ? som : idx == 47 ? max : n;
+        break; }
+    default: *a = *sp; break;   /* stapelhoogte */
+    }
+    if (*a > 1000000 || *a < -1000000)
+        return -1;
+    return 1;
+}
 /* Overzicht van de 500-lessenreeks: hoeveel er
  * echt af zijn groeit per batch van 50. */
-static int lessen500_klaar(void) { return 100; }
+static int lessen500_klaar(void) { return 150; }
 static void lessen500_commando(const char *arg)
 {
     char woord[24];
@@ -24521,6 +24744,18 @@ static void lessen500_commando(const char *arg)
             print(";zeg $A\nDan: draaicode tel\n");
             return;
         }
+        if (nr <= 150) {
+            print("Les ");
+            print_number(nr);
+            print(" van 500: bytecode '");
+            print(lessen500_ops2[nr - 101]);
+            print("'.\nVoorbeeld: maakcode tel ");
+            print("vraagtekst;");
+            print(lessen500_ops2[nr - 101]);
+            print(";zeg $A $tekst\n");
+            print("Dan: draaicode tel\n");
+            return;
+        }
     }
     print("500-lessenreeks: ");
     print_number(lessen500_klaar());
@@ -24529,6 +24764,8 @@ static void lessen500_commando(const char *arg)
     print("typ 'preset lijst'.\n");
     print("Batch 2 (51-100): bytecode-bewerkingen ");
     print("zoals tel10 en somcijfers.\n");
+    print("Batch 3 (101-150): bytecode tekst, ");
+    print("registers, geheugen en stapel.\n");
     print("Een les bekijken/doen: les500 7\n");
 }
 
@@ -27156,6 +27393,7 @@ static void voer_commando_uit(const char *cmd)
         print("  preset metalvuur - 50 uiterlijk-presets\n");
         print("  preset lijst, lessen500 - 500-reeks\n");
         print("  bytecode: tel10, maal4, somcijfers\n");
+        print("  bytecode: hoofdtekst, telklinkers\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");

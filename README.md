@@ -2020,3 +2020,59 @@ een miljoen zijn een nette fout.
 - [x] Les 98: bytecode `telkwadraat`
 - [x] Les 99: bytecode `minkwadraat`
 - [x] Les 100: bytecode `somcijfers`
+
+### Batch 3: lessen 101-150, bytecode tekst/registers/geheugen/stapel
+
+Tekst komt uit `vraagtekst` en staat in `$tekst`;
+tellen zet de uitkomst in register A.
+
+- [x] Les 101: bytecode `hoofdtekst`
+- [x] Les 102: bytecode `kleinetekst`
+- [x] Les 103: bytecode `omkeertekst`
+- [x] Les 104: bytecode `herhaaltekst`
+- [x] Les 105: bytecode `wistekst`
+- [x] Les 106: bytecode `eersteletter`
+- [x] Les 107: bytecode `laatsteletter`
+- [x] Les 108: bytecode `telklinkers`
+- [x] Les 109: bytecode `telmedeklinkers`
+- [x] Les 110: bytecode `telspaties`
+- [x] Les 111: bytecode `telcijfers`
+- [x] Les 112: bytecode `telwoorden`
+- [x] Les 113: bytecode `langstewoord`
+- [x] Les 114: bytecode `bevatklinker`
+- [x] Les 115: bytecode `begintklinker`
+- [x] Les 116: bytecode `eindigtklinker`
+- [x] Les 117: bytecode `palindroom`
+- [x] Les 118: bytecode `uniekeletters`
+- [x] Les 119: bytecode `duwalle`
+- [x] Les 120: bytecode `wisstapel`
+- [x] Les 121: bytecode `wisselac`
+- [x] Les 122: bytecode `wisselad`
+- [x] Les 123: bytecode `wisselbc`
+- [x] Les 124: bytecode `wisselbd`
+- [x] Les 125: bytecode `kopieerab`
+- [x] Les 126: bytecode `kopieerac`
+- [x] Les 127: bytecode `kopieerad`
+- [x] Les 128: bytecode `kopieerba`
+- [x] Les 129: bytecode `verhoogb`
+- [x] Les 130: bytecode `verhoogc`
+- [x] Les 131: bytecode `verhoogd`
+- [x] Les 132: bytecode `verlaagb`
+- [x] Les 133: bytecode `verlaagc`
+- [x] Les 134: bytecode `verlaagd`
+- [x] Les 135: bytecode `nulb`
+- [x] Les 136: bytecode `nulc`
+- [x] Les 137: bytecode `nuld`
+- [x] Les 138: bytecode `maxab`
+- [x] Les 139: bytecode `minab`
+- [x] Les 140: bytecode `somcd`
+- [x] Les 141: bytecode `verschilcd`
+- [x] Les 142: bytecode `productab`
+- [x] Les 143: bytecode `productcd`
+- [x] Les 144: bytecode `bewaaralle`
+- [x] Les 145: bytecode `haalalle`
+- [x] Les 146: bytecode `wisgeheugen`
+- [x] Les 147: bytecode `somgeheugen`
+- [x] Les 148: bytecode `maxgeheugen`
+- [x] Les 149: bytecode `telgeheugen`
+- [x] Les 150: bytecode `stapelhoogte`
