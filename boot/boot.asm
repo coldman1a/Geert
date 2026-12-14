@@ -5,7 +5,7 @@
 [bits 16]
 
 KERNEL_ADDR   equ 0x8000
-KERNEL_SECTORS equ 896         ; max 448 KiB Coldcore-kernel
+KERNEL_SECTORS equ 960         ; max 480 KiB Coldcore-kernel
 CHUNK_SECTORS  equ 32          ; 16 KiB per keer (geen 64K-grens kruisen)
 
 start:

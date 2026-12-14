@@ -47,7 +47,12 @@
              testprogramma, favoriet, groep,
              vindprogramma, programmastats, snelstart,
              later, logboek, rechten, maakcode,
-             draaicode, code, exporteer, importeer
+ *             draaicode, code, exporteer, importeer,
+ *             hoeken, schaduw, docklabels, dockstipjes,
+ *             menubalk, begroeting, klokseconden,
+ *             letterstijl, cursor, vergroting,
+ *             debugcode, codeinfo, kopieercode,
+ *             wiscode, startvolgorde
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -574,7 +579,12 @@ static const char *const commando_namen[] = {
     "vindprogramma", "programmastats",
     "statistieken", "snelstart", "later",
     "logboek", "rechten", "maakcode", "draaicode",
-    "code", "exporteer", "importeer", 0
+    "code", "exporteer", "importeer", "hoeken",
+    "schaduw", "docklabels", "dockstipjes",
+    "menubalk", "begroeting", "klokseconden",
+    "letterstijl", "cursor", "vergroting",
+    "debugcode", "codeinfo", "kopieercode",
+    "wiscode", "startvolgorde", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6161,11 +6171,44 @@ static u32 gfx_lichter(u32 kleur, int erbij)
     return (u32)((r << 16) | (g << 8) | b);
 }
 
+/* Uiterlijk-lessen 1-10 van 20: hoeken, schaduw,
+ * docklabels, dockstipjes, menubalk, begroeting,
+ * klokseconden, letterstijl, cursor en vergroting.
+ * 'bewaar' zet alles op schijf. */
+static int uiterlijk[10] = {0,1,1,1,0,0,0,0,0,1};
+static char begroeting_tekst[32] = "HALLO";
+static char startvolgorde[3][24];
+static int aantal_startvolgorde = 0;
+static const char *const uiterlijk_namen[10] = {
+    "hoeken","schaduw","docklabels","dockstipjes",
+    "menubalk","begroeting","klokseconden",
+    "letterstijl","cursor","vergroting"
+};
+static const char *const uiterlijk_opties[10][4] = {
+    {"rond","scherp","extra",0},
+    {"uit","normaal","sterk",0},
+    {"uit","aan",0,0},
+    {"uit","aan",0,0},
+    {"thema","accent","donker","licht"},
+    {"standaard","eigen",0,0},
+    {"uit","aan",0,0},
+    {"normaal","vet",0,0},
+    {"pijl","hand","kruis",0},
+    {"uit","aan",0,0}
+};
+static int uiterlijk_aantal_opties(int i)
+{
+    int n=0; while (n<4 && uiterlijk_opties[i][n]) n++;
+    return n;
+}
+
 /* Vlak met ronde hoeken, zoals vensters en het dock
  * op een iMac (nieuwe reeks, les 15: uiterlijk). */
 static void gfx_rond_vlak(int x, int y, int breedte, int hoogte,
                           int straal, u32 kleur)
 {
+    if (uiterlijk[0] == 1) straal = 0;
+    else if (uiterlijk[0] == 2) straal *= 2;
     if (straal > breedte / 2) straal = breedte / 2;
     if (straal > hoogte / 2) straal = hoogte / 2;
     for (int rij = 0; rij < hoogte; rij++) {
@@ -6267,9 +6310,15 @@ static void gfx_tekst_links(int x, int y, const char *tekst,
                 idx = j;
         for (int rij = 0; rij < 7; rij++)
             for (int kol = 0; kol < 5; kol++)
-                if (gfx_font[idx][rij] & (1 << (4 - kol)))
+                if (gfx_font[idx][rij] & (1 << (4 - kol))) {
                     gfx_vlak(x + i * 6 * schaal + kol * schaal,
                              y + rij * schaal, schaal, schaal, kleur);
+                    if (uiterlijk[7])
+                        gfx_vlak(x + i * 6 * schaal +
+                                 kol * schaal + 1,
+                                 y + rij * schaal, schaal, schaal,
+                                 kleur);
+                }
     }
 }
 
@@ -6664,8 +6713,13 @@ static void gfx_kaart(int x, int y, int breedte, int hoogte,
      * kleurverloop in de titelbalk (les 15: uiterlijk,
      * zoals vensters op een iMac). Klikzones blijven
      * precies dezelfde als voorheen. */
-    gfx_rond_vlak(x + 3, y + 6, breedte, hoogte, 10, 0x00081018);
-    gfx_rond_vlak(x + 1, y + 3, breedte, hoogte, 10, 0x00142034);
+    if (uiterlijk[1]) {
+        int s = uiterlijk[1] == 2 ? 8 : 3;
+        gfx_rond_vlak(x + s, y + s + 3, breedte, hoogte, 10,
+                      0x00081018);
+        gfx_rond_vlak(x + 1, y + 3, breedte, hoogte, 10,
+                      0x00142034);
+    }
     gfx_rond_vlak(x - 1, y - 1, breedte + 2, hoogte + 2, 11,
                   GFX_RAND);
     gfx_rond_vlak(x, y, breedte, hoogte, 10, GFX_KAART);
@@ -6761,9 +6815,20 @@ static void muis_cursor_teken(void)
                 (x < GFX_BREED && y < GFX_HOOG)
                     ? gfx_fb[y * GFX_BREED + x] : 0;
         }
+    static const char *hand[MUIS_HOOG] = {
+        "    XX      ","   X..X     ","   X..XXX   ",
+        "   X..X.X.X ","   X..X.X.X "," XX X..X.X.X",
+        "X..XX......X","X...........X"," X..........X",
+        "  X.........X","  X.........X","   X.......X ",
+        "   X.......X ","    X.....X  ","    X.....X  ",
+        "     XXXXX   ","             "
+    };
     for (int rij = 0; rij < MUIS_HOOG; rij++)
         for (int kol = 0; kol < MUIS_BREED; kol++) {
-            char c = muis_pijl[rij][kol];
+            char c = uiterlijk[8] == 2
+                ? ((rij == 8 || kol == 5) ? 'X' : ' ')
+                : uiterlijk[8] == 1 ? hand[rij][kol]
+                : muis_pijl[rij][kol];
             if (c == 'X')
                 gfx_pixel(muis_x + kol, muis_y + rij, 0x00000000);
             else if (c == '.')
@@ -7504,6 +7569,20 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, ". Typ routine in tekst "
                                "om af te vinken.");
         }
+    } else if (gfx_bevat_ci(vraag, "hoeken") ||
+               gfx_bevat_ci(vraag, "schaduw") ||
+               gfx_bevat_ci(vraag, "cursor") ||
+               gfx_bevat_ci(vraag, "begroeting") ||
+               gfx_bevat_ci(vraag, "dock")) {
+        n = voeg_toe(a, n, "Uiterlijk: hoeken scherp, "
+                           "schaduw sterk, docklabels uit, "
+                           "cursor hand, begroeting Hoi. "
+                           "Ook in Werkplek, tab UITERLIJK.");
+    } else if (gfx_bevat_ci(vraag, "startvolgorde") ||
+               gfx_bevat_ci(vraag, "debugcode")) {
+        n = voeg_toe(a, n, "startvolgorde ochtend feest "
+                           "draait na opstarten. "
+                           "debugcode tel toont elke stap.");
     } else if (gfx_bevat_ci(vraag, "thema") ||
                gfx_bevat_ci(vraag, "accent") ||
                gfx_bevat_ci(vraag, "donker") ||
@@ -9092,7 +9171,7 @@ static void gfx_muis_lus(void)
                     break;
                 } else if (gfx_werkplek_tab == 2 &&
                            muis_x >= 64 && muis_x < 576 &&
-                           muis_y >= 122 && muis_y < 250 &&
+                           muis_y >= 122 && muis_y < 378 &&
                            (muis_y - 122) % 32 < 28) {
                     int rij = (muis_y - 122) / 32;
                     if (rij == 0)
@@ -9103,8 +9182,14 @@ static void gfx_muis_lus(void)
                         achtergrond_thema =
                             (achtergrond_thema + 1) %
                             AANTAL_ACHTERGRONDEN;
-                    else
+                    else if (rij == 3)
                         widget_mode = (widget_mode + 1) % 5;
+                    else {
+                        int idx = rij == 4 ? 0 : rij == 5 ? 1
+                                  : rij == 6 ? 8 : 9;
+                        uiterlijk[idx] = (uiterlijk[idx] + 1) %
+                            uiterlijk_aantal_opties(idx);
+                    }
                     kopieer_tekst(gfx_werkplek_melding,
                         "AANGEPAST - BEWAAR ZET HET OP SCHIJF",
                         sizeof(gfx_werkplek_melding));
@@ -10164,6 +10249,16 @@ static void gfx_bureaublad_teken(void)
             int licht = 246 - rij;
             r = licht; g = licht; b = licht + 4;
         }
+        if (uiterlijk[4] == 1) {
+            u32 licht_accent = gfx_lichter(GFX_ACCENT, 110);
+            r = (int)((licht_accent >> 16) & 0xff);
+            g = (int)((licht_accent >> 8) & 0xff);
+            b = (int)(licht_accent & 0xff);
+        } else if (uiterlijk[4] == 2) {
+            r = 34 - rij / 2; g = r + 4; b = r + 14;
+        } else if (uiterlijk[4] == 3) {
+            r = 246 - rij; g = r; b = r + 4;
+        }
         gfx_vlak(0, rij, GFX_BREED, 1,
                  (u32)((r << 16) | (g << 8) | b));
     }
@@ -10197,6 +10292,10 @@ static void gfx_bureaublad_teken(void)
         n = voeg_twee_toe(regel, n, t.hour);
         n = voeg_toe(regel, n, ":");
         n = voeg_twee_toe(regel, n, t.min);
+        if (uiterlijk[6]) {
+            n = voeg_toe(regel, n, ":");
+            n = voeg_twee_toe(regel, n, t.sec);
+        }
         int pill_w = gfx_tekst_breedte(regel, 1) + 18;
         gfx_rond_vlak(GFX_BREED - pill_w - 8, 4, pill_w, 18, 9,
                       0x00ffffff);
@@ -11171,11 +11270,12 @@ static void gfx_bureaublad_teken(void)
                                 GFX_ACCENT);
             }
         } else if (gfx_werkplek_tab == 2) {
-            const char *labels[4] = {
+            const char *labels[8] = {
                 "THEMA", "ACCENTKLEUR", "ACHTERGROND",
-                "WIDGET"
+                "WIDGET", "HOEKEN", "SCHADUW",
+                "CURSOR", "VERGROTING"
             };
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 8; i++) {
                 int ry = 122 + i * 32;
                 gfx_rond_vlak(64, ry, 512, 28, 10, GFX_BALK);
                 gfx_tekst_links(80, ry + 10, labels[i], 1,
@@ -11189,16 +11289,22 @@ static void gfx_bureaublad_teken(void)
                 else if (i == 2)
                     n = voeg_toe(regel, 0,
                         achtergrond_titels[achtergrond_thema]);
-                else
+                else if (i == 3)
                     n = voeg_toe(regel, 0,
                                  widget_titels[widget_mode]);
+                else
+                    n = voeg_toe(regel, 0,
+                        uiterlijk_opties[i == 4 ? 0 :
+                            i == 5 ? 1 : i == 6 ? 8 : 9]
+                        [uiterlijk[i == 4 ? 0 :
+                            i == 5 ? 1 : i == 6 ? 8 : 9]]);
                 gfx_tekst_links(320, ry + 10, regel, 1,
                                 GFX_ACCENT);
                 gfx_tekst_links(470, ry + 10,
                                 "KLIK = VOLGENDE", 1,
                                 GFX_ZACHT);
             }
-            gfx_tekst(320, 280,
+            gfx_tekst(320, 392,
                       "BEWAAR ZET JE KEUZE OP SCHIJF", 1,
                       GFX_ZACHT);
         } else {
@@ -11225,7 +11331,8 @@ static void gfx_bureaublad_teken(void)
     }
 
     /* Groot Hallo, zoals op het iMac-voorbeeld */
-    n = voeg_toe(regel, 0, "HALLO ");
+    n = voeg_toe(regel, 0, begroeting_tekst);
+    n = voeg_toe(regel, n, " ");
     n = voeg_toe(regel, n, gebruikersnaam);
     gfx_tekst(322, 36, regel, 4, 0x000a1428);
     gfx_tekst(320, 34, regel, 4, 0x00ffffff);
@@ -11477,7 +11584,7 @@ static void gfx_bureaublad_teken(void)
         }
         for (int i = 0; i < 12; i++) {
             int slot_x = dock_x + 8 + i * 46;
-            int hover = i == gfx_dock_hover;
+            int hover = i == gfx_dock_hover && uiterlijk[9];
             int maat = hover ? 48 : 36;
             int ix = slot_x + 24 - maat / 2;
             int iy = hover ? dock_y - 10 : dock_y + 7;
@@ -11508,8 +11615,11 @@ static void gfx_bureaublad_teken(void)
                 gfx_tekst(slot_x + 24, iy + (hover ? 13 : 10),
                           letter, hover ? 3 : 2, 0x00ffffff);
             }
-            gfx_tekst(slot_x + 24, dock_y + 50, apps[i], 1, GFX_TEKST);
-            if (gfx_draait[i]) {
+            if (uiterlijk[2])
+                gfx_tekst(slot_x + 24, dock_y + 50, apps[i], 1,
+                          GFX_TEKST);
+            if (!uiterlijk[3]) {
+            } else if (gfx_draait[i]) {
                 /* Draait: helder stipje onder het icoon */
                 gfx_schijf(slot_x + 24, dock_y + 63, 3, 0x0040c060);
                 gfx_schijf(slot_x + 24, dock_y + 63, 1, 0x00ffffff);
@@ -12312,9 +12422,9 @@ static void gfx_app_venster(const char *naam)
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "ZOEK = SPOTLIGHT - MONITOR = STOPPEN",
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
-            "STUDIO/CODE: PROGRAMMA'S MAKEN EN DRAAIEN",
+            "CODE: REGISTERS, STAPEL, DEBUGCODE TEL",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "THEMA/ACCENT/WIDGET: UITERLIJK KIEZEN",
+            "HOEKEN/SCHADUW/CURSOR: UITERLIJK KIEZEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -20494,7 +20604,9 @@ static int eigen_commando_ok(const char *cmd)
         "werkplek", "hernoem", "kopieerprogramma",
         "backupprogramma", "herstelprogramma",
         "exporteer", "importeer", "maakcode",
-        "draaicode", "later", "snelstart", "code", 0
+        "draaicode", "later", "snelstart", "code",
+        "debugcode", "codeinfo", "kopieercode",
+        "wiscode", "startvolgorde", 0
     };
     if (!*woord)
         return 1;               /* lege regel overslaan */
@@ -22642,7 +22754,10 @@ static int code_instructie_ok(const char *regel)
 {
     static const char *const ops[] = {
         "laad", "laadb", "tel", "min", "maal", "deel",
-        "zeg", "spring", "als", "stop", 0
+        "zeg", "spring", "als", "stop", "laadc",
+        "laadd", "bewaarreg", "haalreg", "duw", "pak",
+        "roep", "terug", "vraaggetal", "dobbel",
+        "wacht", 0
     };
     /* Label mag direct aan de instructie staan:
      * g:zeg groot of g: zeg groot */
@@ -22732,8 +22847,10 @@ static void maakcode_commando(const char *arg)
     if (!code_regels_ok(regels)) {
         print("Die instructies kloppen niet, ");
         print(gebruikersnaam);
-        print(".\nGebruik laad, laadb, tel, min, maal,\n");
-        print("deel, zeg, spring, als en stop,\n");
+        print(".\nGebruik laad/laadb/laadc/laadd, tel,\n");
+        print("min, maal, deel, zeg, spring, als,\n");
+        print("bewaarreg, haalreg, duw, pak, roep,\n");
+        print("terug, vraaggetal, dobbel, wacht, stop,\n");
         print("gescheiden door ; en maximaal\n");
         print("63 tekens samen.\n");
         return;
@@ -22751,13 +22868,14 @@ static void maakcode_commando(const char *arg)
     print("' staat klaar (");
     print(codenaam);
     print(").\nColdcore voert het zelf uit met\n");
-    print("registers A en B en sprongen.\n");
+    print("registers A, B, C en D, geheugen,\n");
+    print("stapel, deelprogramma's en sprongen.\n");
     print("Draaien kan met: draaicode ");
     print(naam);
     print("\n");
     bewaar_tip();
 }
-static void draaicode_commando(const char *arg)
+static void draaicode_met(const char *arg, int debug)
 {
     char naam[24];
     eerste_woord(arg ? arg : "", naam, sizeof(naam));
@@ -22801,7 +22919,10 @@ static void draaicode_commando(const char *arg)
     print("Coldcore draait machineprogramma '");
     print(naam);
     print("':\n");
-    int reg_a = 0, reg_b = 0, pc = 0, stappen = 0;
+    int reg_a = 0, reg_b = 0, reg_c = 0, reg_d = 0;
+    int geheugen[8] = {0,0,0,0,0,0,0,0};
+    int stapel[8], sp = 0, roepstapel[8], rp = 0;
+    int pc = 0, stappen = 0;
     int klaar = 0, fout = 0;
     while (!klaar && !fout && pc >= 0 && pc < aantal) {
         if (++stappen > 200) {
@@ -22843,7 +22964,73 @@ static void draaicode_commando(const char *arg)
         if (!woord[0])
             continue;
         int getal;
-        if (str_equal_ci(woord, "stop")) {
+        if (debug) {
+            print("  stap ");
+            print_number(stappen);
+            print(" pc=");
+            print_number(pc);
+            print(" ");
+            print(regel);
+            print("  A=");
+            print_number(reg_a);
+            print(" B=");
+            print_number(reg_b);
+            print(" C=");
+            print_number(reg_c);
+            print(" D=");
+            print_number(reg_d);
+            print("\n");
+        }
+        if (str_equal_ci(woord, "laadc") ||
+            str_equal_ci(woord, "laadd")) {
+            if (code_getal(rest, &getal)) {
+                if (woord[4] == 'c') reg_c = getal;
+                else reg_d = getal;
+            } else fout = 1;
+            pc++;
+        } else if (str_equal_ci(woord, "bewaarreg") ||
+                   str_equal_ci(woord, "haalreg")) {
+            if (!code_getal(rest, &getal) || getal < 0 ||
+                getal > 7)
+                fout = 1;
+            else if (woord[0] == 'b')
+                geheugen[getal] = reg_a;
+            else
+                reg_a = geheugen[getal];
+            pc++;
+        } else if (str_equal_ci(woord, "duw")) {
+            if (sp >= 8) fout = 1;
+            else stapel[sp++] = reg_a;
+            pc++;
+        } else if (str_equal_ci(woord, "pak")) {
+            if (sp <= 0) fout = 1;
+            else reg_a = stapel[--sp];
+            pc++;
+        } else if (str_equal_ci(woord, "terug")) {
+            if (rp <= 0) klaar = 1;
+            else pc = roepstapel[--rp];
+        } else if (str_equal_ci(woord, "vraaggetal")) {
+            char antwoord[32];
+            print("Geef een getal: ");
+            lees_regel(antwoord, sizeof(antwoord));
+            if (code_getal(antwoord, &getal))
+                reg_a = getal;
+            else fout = 1;
+            pc++;
+        } else if (str_equal_ci(woord, "dobbel")) {
+            int max = 6;
+            if (*rest && code_getal(rest, &getal) &&
+                getal >= 2 && getal <= 100)
+                max = getal;
+            reg_a = toeval(max) + 1;
+            pc++;
+        } else if (str_equal_ci(woord, "wacht")) {
+            if (code_getal(rest, &getal) && getal >= 0 &&
+                getal <= 5)
+                wacht_ms(getal * 1000);
+            else fout = 1;
+            pc++;
+        } else if (str_equal_ci(woord, "stop")) {
             klaar = 1;
         } else if (str_equal_ci(woord, "laad")) {
             if (code_getal(rest, &getal)) reg_a = getal;
@@ -22885,6 +23072,16 @@ static void draaicode_commando(const char *arg)
                             rest[i + 1] == 'b')) {
                     print_number(reg_b);
                     i++;
+                } else if (rest[i] == '$' &&
+                           (rest[i + 1] == 'C' ||
+                            rest[i + 1] == 'c')) {
+                    print_number(reg_c);
+                    i++;
+                } else if (rest[i] == '$' &&
+                           (rest[i + 1] == 'D' ||
+                            rest[i + 1] == 'd')) {
+                    print_number(reg_d);
+                    i++;
                 } else {
                     put_char(rest[i]);
                 }
@@ -22892,6 +23089,7 @@ static void draaicode_commando(const char *arg)
             print("\n");
             pc++;
         } else if (str_equal_ci(woord, "spring") ||
+                   str_equal_ci(woord, "roep") ||
                    str_equal_ci(woord, "als")) {
             char label[24];
             int springen = 1;
@@ -22905,9 +23103,13 @@ static void draaicode_commando(const char *arg)
                 const char *r3 = eerste_woord(r2, w3,
                                               sizeof(w3));
                 eerste_woord(r3, label, sizeof(label));
-                int links = (w1[0] == '$' &&
-                             (w1[1] == 'B' || w1[1] == 'b'))
-                                ? reg_b : reg_a;
+                int links = reg_a;
+                if (w1[0] == '$' && (w1[1] == 'B' ||
+                    w1[1] == 'b')) links = reg_b;
+                else if (w1[0] == '$' && (w1[1] == 'C' ||
+                    w1[1] == 'c')) links = reg_c;
+                else if (w1[0] == '$' && (w1[1] == 'D' ||
+                    w1[1] == 'd')) links = reg_d;
                 if (!code_getal(w3, &getal) &&
                     !code_getal(r2, &getal)) {
                     fout = 1;
@@ -22969,6 +23171,10 @@ static void draaicode_commando(const char *arg)
                 fout = 1;
                 break;
             }
+            if (str_equal_ci(woord, "roep")) {
+                if (rp >= 8) { fout = 1; break; }
+                roepstapel[rp++] = pc + 1;
+            }
             pc = doel;
         } else {
             print("Fout: instructie '");
@@ -22984,6 +23190,10 @@ static void draaicode_commando(const char *arg)
         print_number(reg_a);
         print(", B=");
         print_number(reg_b);
+        print(", C=");
+        print_number(reg_c);
+        print(", D=");
+        print_number(reg_d);
         print(", ");
         print_number(stappen);
         print(" stappen).\n");
@@ -23079,6 +23289,177 @@ static void importeer_commando(const char *arg)
     print(".\nDraaien kan met: draai ");
     print(naam);
     print("\n");
+    bewaar_tip();
+}
+
+
+/* Uiterlijk-lessen 1-10 + codebeheer/startvolgorde
+ * (lessen 19-20 van 20). */
+static void uiterlijk_commando(int idx, const char *arg)
+{
+    char woord[24];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    if (idx == 5 && *woord &&
+        !str_equal_ci(woord, "standaard")) {
+        /* begroeting <tekst>: eigen woord op bureaublad */
+        kopieer_tekst(begroeting_tekst, arg,
+                      sizeof(begroeting_tekst));
+        uiterlijk[5] = 1;
+    } else if (*woord) {
+        int gevonden = -1;
+        for (int i = 0; i < uiterlijk_aantal_opties(idx); i++)
+            if (str_equal_ci(woord, uiterlijk_opties[idx][i]))
+                gevonden = i;
+        if (str_equal_ci(woord, "volgende"))
+            gevonden = (uiterlijk[idx] + 1) %
+                       uiterlijk_aantal_opties(idx);
+        if (gevonden < 0) {
+            print("Kies bij ");
+            print(uiterlijk_namen[idx]);
+            print(":");
+            for (int i = 0;
+                 i < uiterlijk_aantal_opties(idx); i++) {
+                print(" ");
+                print(uiterlijk_opties[idx][i]);
+            }
+            print("\nBijvoorbeeld: ");
+            print(uiterlijk_namen[idx]);
+            print(" ");
+            print(uiterlijk_opties[idx][
+                uiterlijk_aantal_opties(idx) - 1]);
+            print("\n");
+            return;
+        }
+        uiterlijk[idx] = gevonden;
+        if (idx == 5)
+            kopieer_tekst(begroeting_tekst, "HALLO",
+                          sizeof(begroeting_tekst));
+    }
+    print(uiterlijk_namen[idx]);
+    print(" staat nu op ");
+    if (idx == 5)
+        print(begroeting_tekst);
+    else
+        print(uiterlijk_opties[idx][uiterlijk[idx]]);
+    print(".\nZie het in 'grafisch'. ");
+    bewaar_tip();
+}
+static void draaicode_commando(const char *arg)
+{
+    draaicode_met(arg, 0);
+}
+static void codebeheer_commando(const char *arg, int soort)
+{
+    /* soort: 0 info, 1 kopieer, 2 wis */
+    char naam[24];
+    const char *rest = eerste_woord(arg ? arg : "", naam,
+                                    sizeof(naam));
+    char codenaam[24];
+    naam_met_staart(naam, ".code", codenaam, sizeof(codenaam));
+    int plek = *naam ? zoek_bestand(codenaam) : -1;
+    if (plek < 0) {
+        print(soort == 0 ? "Code-info doe je zo:\n"
+                         "codeinfo tel\n"
+              : soort == 1 ? "Kopieren doe je zo:\n"
+                             "kopieercode tel tel2\n"
+                           : "Wissen doe je zo:\n"
+                             "wiscode tel\n");
+        return;
+    }
+    if (soort == 0) {
+        print("Machineprogramma '");
+        print(naam);
+        print("': ");
+        print_number(regels_tellen(
+            bestanden_lijst[plek].inhoud));
+        print(" instructies, ");
+        print_number(str_len(bestanden_lijst[plek].inhoud));
+        print(" tekens.\n");
+        print(bestanden_lijst[plek].inhoud);
+        print("\nDraaien: draaicode ");
+        print(naam);
+        print(" - stap voor stap: debugcode ");
+        print(naam);
+        print("\n");
+    } else if (soort == 2) {
+        bestanden_lijst[plek].actief = 0;
+        print("Machineprogramma '");
+        print(naam);
+        print("' is gewist. ");
+        bewaar_tip();
+    } else {
+        char nieuw[24];
+        eerste_woord(rest, nieuw, sizeof(nieuw));
+        if (!eigen_naam_ok(nieuw)) {
+            print("Kopieren doe je zo:\n"
+                  "kopieercode tel tel2\n");
+            return;
+        }
+        char inhoud[64], nieuwcode[24];
+        kopieer_tekst(inhoud, bestanden_lijst[plek].inhoud,
+                      sizeof(inhoud));
+        naam_met_staart(nieuw, ".code", nieuwcode,
+                        sizeof(nieuwcode));
+        if (!bestand_zet(nieuwcode, inhoud)) {
+            print("Geen plek meer voor bestanden.\n");
+            return;
+        }
+        print("Machineprogramma '");
+        print(naam);
+        print("' gekopieerd naar '");
+        print(nieuw);
+        print("'. ");
+        bewaar_tip();
+    }
+}
+static void startvolgorde_commando(const char *arg)
+{
+    char woord[24];
+    const char *rest = arg ? arg : "";
+    eerste_woord(rest, woord, sizeof(woord));
+    if (!*woord || str_equal_ci(woord, "lijst")) {
+        print("Startvolgorde na opstarten:");
+        if (!aantal_startvolgorde)
+            print(" nog leeg");
+        for (int i = 0; i < aantal_startvolgorde; i++) {
+            print("\n  ");
+            print_number(i + 1);
+            print(". ");
+            print(startvolgorde[i]);
+        }
+        print("\nZetten: startvolgorde ochtend feest\n");
+        print("Uitzetten: startvolgorde wis\n");
+        bewaar_tip();
+        return;
+    }
+    if (str_equal_ci(woord, "wis")) {
+        aantal_startvolgorde = 0;
+        print("Startvolgorde uit. ");
+        bewaar_tip();
+        return;
+    }
+    char nieuw[3][24];
+    int aantal = 0;
+    while (*rest && aantal < 3) {
+        rest = eerste_woord(rest, nieuw[aantal],
+                            sizeof(nieuw[0]));
+        if (!vast_eigen_bestaat(nieuw[aantal])) {
+            print("Eigen programma '");
+            print(nieuw[aantal]);
+            print("' ken ik nog niet, ");
+            print(gebruikersnaam);
+            print(".\nStartvolgorde niet veranderd.\n");
+            return;
+        }
+        aantal++;
+    }
+    aantal_startvolgorde = aantal;
+    for (int i = 0; i < aantal; i++)
+        kopieer_tekst(startvolgorde[i], nieuw[i],
+                      sizeof(startvolgorde[i]));
+    print("Startvolgorde staat klaar (");
+    print_number(aantal);
+    print(" programma's na opstarten). ");
     bewaar_tip();
 }
 
@@ -23428,6 +23809,13 @@ static int opslag_bewaar(void)
     opslag_regel("thema", thema_namen[thema_mode]);
     opslag_regel("accent", accent_namen[accent_idx]);
     opslag_regel("widget", widget_namen[widget_mode]);
+    for (int i = 0; i < 10; i++)
+        if (i != 5)
+            opslag_regel(uiterlijk_namen[i],
+                         uiterlijk_opties[i][uiterlijk[i]]);
+    opslag_regel("begroeting", begroeting_tekst);
+    for (int i = 0; i < aantal_startvolgorde; i++)
+        opslag_regel("startvolgorde", startvolgorde[i]);
     for (int i = 0; i < aantal_favoriet; i++)
         opslag_regel("favoriet", favoriet_namen[i]);
     for (int i = 0; i < aantal_groep; i++) {
@@ -23878,6 +24266,13 @@ static int opslag_laden(void)
     aantal_snel = 0;                /* nieuwe reeks les 13 */
     aantal_aandelen = 0;            /* nieuwe reeks les 14 */
     aantal_kosten = 0;              /* nieuwe reeks les 15 */
+    aantal_startvolgorde = 0;       /* les 20 van 20 */
+    uiterlijk[0]=0; uiterlijk[1]=1; uiterlijk[2]=1;
+    uiterlijk[3]=1; uiterlijk[4]=0; uiterlijk[5]=0;
+    uiterlijk[6]=0; uiterlijk[7]=0; uiterlijk[8]=0;
+    uiterlijk[9]=1;
+    kopieer_tekst(begroeting_tekst, "HALLO",
+                  sizeof(begroeting_tekst));
     aantal_favoriet = 0;            /* lessen 1-20 */
     aantal_groep = 0;
     for (int i = 0; i < 4; i++)
@@ -24275,6 +24670,36 @@ static int opslag_laden(void)
              * nog niet controleren of het bestaat. */
             kopieer_tekst(vast_namen[aantal_vast++], waarde,
                           sizeof(vast_namen[0]));
+        } else if (opslag_begint(regel, "begroeting") &&
+                   *waarde) {
+            kopieer_tekst(begroeting_tekst, waarde,
+                          sizeof(begroeting_tekst));
+            uiterlijk[5] =
+                str_equal_ci(waarde, "HALLO") ? 0 : 1;
+        } else if (opslag_begint(regel, "startvolgorde") &&
+                   *waarde && aantal_startvolgorde < 3) {
+            kopieer_tekst(
+                startvolgorde[aantal_startvolgorde++], waarde,
+                sizeof(startvolgorde[0]));
+        } else if (opslag_begint(regel, "hoeken") ||
+                   opslag_begint(regel, "schaduw") ||
+                   opslag_begint(regel, "docklabels") ||
+                   opslag_begint(regel, "dockstipjes") ||
+                   opslag_begint(regel, "menubalk") ||
+                   opslag_begint(regel, "klokseconden") ||
+                   opslag_begint(regel, "letterstijl") ||
+                   opslag_begint(regel, "cursor") ||
+                   opslag_begint(regel, "vergroting")) {
+            for (int i = 0; i < 10; i++) {
+                if (i == 5 || !opslag_begint(regel,
+                        uiterlijk_namen[i]))
+                    continue;
+                for (int j = 0;
+                     j < uiterlijk_aantal_opties(i); j++)
+                    if (str_equal_ci(waarde,
+                            uiterlijk_opties[i][j]))
+                        uiterlijk[i] = j;
+            }
         } else if (opslag_begint(regel, "thema")) {
             for (int i = 0; i < 3; i++)
                 if (str_equal_ci(waarde, thema_namen[i]))
@@ -24543,6 +24968,16 @@ static void voer_commando_uit(const char *cmd)
         print("  logboek - wat draaide, rechten ochtend\n");
         print("  maakcode tel, draaicode tel - bytecode\n");
         print("  exporteer ochtend, importeer ochtend - .txt\n");
+        print("  hoeken scherp, schaduw sterk - vensters\n");
+        print("  docklabels uit, dockstipjes uit - dock\n");
+        print("  menubalk accent, begroeting Hoi - boven\n");
+        print("  klokseconden aan, letterstijl vet\n");
+        print("  cursor hand/kruis, vergroting uit - muis\n");
+        print("  bytecode: laadc, bewaarreg, duw/pak\n");
+        print("  roep/terug, vraaggetal, dobbel, wacht\n");
+        print("  debugcode tel - stap voor stap kijken\n");
+        print("  codeinfo/kopieercode/wiscode tel\n");
+        print("  startvolgorde ochtend feest - na start\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -24883,6 +25318,29 @@ static void voer_commando_uit(const char *cmd)
         exporteer_commando(arg);
     } else if (str_equal_ci(woord, "importeer")) {
         importeer_commando(arg);
+    } else if (str_equal_ci(woord, "debugcode")) {
+        draaicode_met(arg, 1);
+    } else if (str_equal_ci(woord, "codeinfo")) {
+        codebeheer_commando(arg, 0);
+    } else if (str_equal_ci(woord, "kopieercode")) {
+        codebeheer_commando(arg, 1);
+    } else if (str_equal_ci(woord, "wiscode")) {
+        codebeheer_commando(arg, 2);
+    } else if (str_equal_ci(woord, "startvolgorde")) {
+        startvolgorde_commando(arg);
+    } else if (str_equal_ci(woord, "hoeken") ||
+               str_equal_ci(woord, "schaduw") ||
+               str_equal_ci(woord, "docklabels") ||
+               str_equal_ci(woord, "dockstipjes") ||
+               str_equal_ci(woord, "menubalk") ||
+               str_equal_ci(woord, "begroeting") ||
+               str_equal_ci(woord, "klokseconden") ||
+               str_equal_ci(woord, "letterstijl") ||
+               str_equal_ci(woord, "cursor") ||
+               str_equal_ci(woord, "vergroting")) {
+        for (int i = 0; i < 10; i++)
+            if (str_equal_ci(woord, uiterlijk_namen[i]))
+                uiterlijk_commando(i, arg);
     } else if (str_equal_ci(woord, "zet")) {
         zet_commando(arg);
     } else if (str_equal_ci(woord, "variabelen")) {
@@ -25261,6 +25719,17 @@ void kernel_main(void)
         print(opstart_naam);
         print("' draait nu:\n");
         eigen_programma_draai(opstart_naam);
+        print("\n");
+    }
+    for (int i = 0; i < aantal_startvolgorde; i++) {
+        if (!vast_eigen_bestaat(startvolgorde[i]))
+            continue;
+        print("Startvolgorde ");
+        print_number(i + 1);
+        print(": '");
+        print(startvolgorde[i]);
+        print("' draait nu:\n");
+        eigen_programma_draai(startvolgorde[i]);
         print("\n");
     }
 

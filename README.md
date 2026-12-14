@@ -1495,6 +1495,63 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   `help`, Tab-aanvulling, grafische Help en
   Alissa-chat kennen thema, accent, widget,
   werkplek, favoriet, code en logboek
+- [x] Hoeken kiezen (les 1 van 20): `hoeken
+  scherp`, `hoeken rond` of `hoeken extra`
+  verandert alle vensters, kaarten en het dock
+- [x] Schaduw kiezen (les 2 van 20):
+  `schaduw uit/normaal/sterk` onder kaarten
+- [x] Docklabels (les 3 van 20):
+  `docklabels uit` verbergt de namen in het dock
+- [x] Dockstipjes (les 4 van 20):
+  `dockstipjes uit` verbergt de stipjes
+- [x] Menubalk kiezen (les 5 van 20):
+  `menubalk thema/accent/donker/licht`
+- [x] Eigen begroeting (les 6 van 20):
+  `begroeting Hoi` zet je eigen woord groot op
+  het bureaublad, `begroeting standaard` terug
+- [x] Klokseconden (les 7 van 20):
+  `klokseconden aan` toont seconden rechtsboven
+- [x] Letterstijl (les 8 van 20):
+  `letterstijl vet` maakt grafische letters vet
+- [x] Cursor kiezen (les 9 van 20):
+  `cursor pijl/hand/kruis` in het bureaublad
+- [x] Dockvergroting (les 10 van 20):
+  `vergroting uit` stopt het groter worden onder
+  de muis. Hoeken, schaduw, cursor en vergroting
+  klappen ook om in Werkplek, tab UITERLIJK, en
+  `bewaar` zet alle uiterlijk-keuzes op schijf
+- [x] Registers C en D (les 11 van 20):
+  `laadc 2` en `laadd 4` in bytecode, te tonen
+  met `zeg $C $D` en te vergelijken met `als`
+- [x] Bytecode-geheugen (les 12 van 20):
+  `bewaarreg 0` bewaart A in vakje 0 tot 7,
+  `haalreg 0` haalt het terug
+- [x] Bytecode-stapel (les 13 van 20):
+  `duw` zet A op de stapel, `pak` haalt het
+  er weer af (maximaal 8, leeg pakken is fout)
+- [x] Deelprogramma's (les 14 van 20):
+  `roep sub` springt naar een label en `terug`
+  komt terug waar je was
+- [x] Getal vragen in bytecode (les 15 van 20):
+  `vraaggetal` vraagt een getal en zet het in A
+- [x] Dobbelsteen in bytecode (les 16 van 20):
+  `dobbel` zet 1 tot 6 in A, `dobbel 20` tot 20
+- [x] Wachten in bytecode (les 17 van 20):
+  `wacht 1` pauzeert 1 seconde (maximaal 5)
+- [x] Debugcode (les 18 van 20):
+  `debugcode tel` toont elke stap met pc en
+  registers A, B, C en D
+- [x] Codebeheer (les 19 van 20):
+  `codeinfo tel`, `kopieercode tel tel2` en
+  `wiscode tel2` voor machineprogramma's
+- [x] Startvolgorde (les 20 van 20, reeks
+  voltooid): `startvolgorde ochtend feest`
+  draait tot 3 eigen programma's meteen na
+  opstarten, in die volgorde. `bewaar` zet het
+  op schijf. Eerlijk: bytecode blijft code die
+  Coldcore zelf uitvoert, nog geen Windows- of
+  Mac-machinecode. Kernelruimte is verhoogd
+  naar 480 KiB zodat Coldcore kan blijven groeien
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
