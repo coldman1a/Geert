@@ -22,7 +22,7 @@
  *             slot, wachtwoord, instellingen, over mij,
  *             alissa, chat, gewicht, gewichten, grafiek,
  *             calorie, calorieen, kcal, vandaag, dagoverzicht,
- *             wis, hallo, grap
+ *             week, weekoverzicht, water, drink, wis, hallo, grap
  */
 
 typedef unsigned char  u8;
@@ -1091,6 +1091,138 @@ static void calorie(const char *arg)
     print("op schijf.\n");
 }
 
+/* --- Water bijhouden (nieuwe reeks, les 1 van 20) ---
+ * Doel: 8 glazen van 250 ml per dag (2 liter).
+ * 'drink' noteert een glas, 'water 2' twee glazen,
+ * 'water' toont vandaag met balkje en nog te gaan.
+ * 'bewaar' zet de dagen mee op schijf. */
+#define MAX_WATERDAGEN 60
+#define WATER_DOEL 8
+static int water_glazen[MAX_WATERDAGEN];
+static char water_datums[MAX_WATERDAGEN][12];
+static int aantal_waterdagen = 0;
+
+static int water_vandaag(void)
+{
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    for (int i = 0; i < aantal_waterdagen; i++)
+        if (str_equal_ci(water_datums[i], vandaag))
+            return water_glazen[i];
+    return 0;
+}
+
+static void water_lijst(void)
+{
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    int glazen = water_vandaag();
+    print("Water van vandaag (");
+    print(vandaag);
+    print("): ");
+    print_number(glazen);
+    print(glazen == 1 ? " glas (" : " glazen (");
+    print_number(glazen * 250);
+    print(" ml) van 8 glazen (2000 ml)\n  ");
+    for (int i = 0; i < WATER_DOEL; i++)
+        put_char(i < glazen ? '#' : '.');
+    if (glazen > WATER_DOEL) {
+        print(" +");
+        print_number(glazen - WATER_DOEL);
+    }
+    put_char('\n');
+    if (glazen < WATER_DOEL) {
+        print("Nog ");
+        print_number(WATER_DOEL - glazen);
+        print(WATER_DOEL - glazen == 1 ? " glas te gaan, "
+                                      : " glazen te gaan, ");
+        print(gebruikersnaam);
+        print(". Typ 'drink' voor een glas.\n");
+    } else {
+        print("Doel bereikt. Goed gedronken, ");
+        print(gebruikersnaam);
+        print("!\n");
+    }
+}
+
+static void water(const char *arg)
+{
+    if (!arg || !*arg) {
+        water_lijst();
+        return;
+    }
+    if (str_equal_ci(arg, "wis")) {
+        aantal_waterdagen = 0;
+        print("Alle waterdagen gewist.\n");
+        return;
+    }
+    int erbij = 0;
+    if (str_equal_ci(arg, "glas"))
+        erbij = 1;
+    else {
+        const char *p = arg;
+        while (*p == ' ')
+            p++;
+        int cijfers = 0;
+        while (*p >= '0' && *p <= '9') {
+            erbij = erbij * 10 + (*p - '0');
+            p++;
+            cijfers++;
+        }
+        while (*p == ' ')
+            p++;
+        if (!cijfers || *p || erbij < 1 || erbij > 20)
+            erbij = 0;
+    }
+    if (!erbij) {
+        print("Zo noteer je water: drink (een glas)\n");
+        print("of water 2 (twee glazen). 'water' toont\n");
+        print("vandaag, doel is 8 glazen (2 liter).\n");
+        return;
+    }
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    int plek = -1;
+    for (int i = 0; i < aantal_waterdagen; i++)
+        if (str_equal_ci(water_datums[i], vandaag))
+            plek = i;
+    if (plek < 0) {
+        if (aantal_waterdagen >= MAX_WATERDAGEN) {
+            for (int i = 1; i < aantal_waterdagen; i++) {
+                water_glazen[i - 1] = water_glazen[i];
+                kopieer_tekst(water_datums[i - 1],
+                              water_datums[i],
+                              sizeof(water_datums[0]));
+            }
+            aantal_waterdagen--;
+        }
+        plek = aantal_waterdagen++;
+        water_glazen[plek] = 0;
+        kopieer_tekst(water_datums[plek], vandaag,
+                      sizeof(water_datums[0]));
+    }
+    water_glazen[plek] += erbij;
+    print("Genoteerd, ");
+    print(gebruikersnaam);
+    print(": ");
+    print_number(erbij);
+    print(erbij == 1 ? " glas water erbij. Vandaag "
+                     : " glazen water erbij. Vandaag ");
+    print_number(water_glazen[plek]);
+    print(" van 8 glazen (");
+    print_number(water_glazen[plek] * 250);
+    print(" ml)");
+    if (water_glazen[plek] < WATER_DOEL) {
+        print(", nog ");
+        print_number(WATER_DOEL - water_glazen[plek]);
+        print(" te gaan.\n");
+    } else {
+        print(". Doel bereikt, knap!\n");
+    }
+    print("Typ 'water' voor het overzicht, 'bewaar' zet\n");
+    print("het op schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -1730,6 +1862,20 @@ static void dagoverzicht(void)
         print(" over je budget");
     } else {
         print(", precies op je budget");
+    }
+    put_char('\n');
+    int glazen = water_vandaag();
+    print("  Water: ");
+    print_number(glazen);
+    print(" van 8 glazen (");
+    print_number(glazen * 250);
+    print(" ml)");
+    if (glazen < WATER_DOEL) {
+        print(", nog ");
+        print_number(WATER_DOEL - glazen);
+        print(" te gaan");
+    } else {
+        print(", doel bereikt!");
     }
     put_char('\n');
     int open_taken = 0, eerste_taak = -1;
@@ -3316,6 +3462,23 @@ static void gfx_chat_vraag_stel(const char *vraag)
                 n = voeg_toe(a, n, "Doel bereikt, knap!");
             }
         }
+    } else if (gfx_bevat_ci(vraag, "water") ||
+               gfx_bevat_ci(vraag, "drink") ||
+               gfx_bevat_ci(vraag, "dorst")) {
+        int glazen = water_vandaag();
+        n = voeg_toe(a, n, "Vandaag ");
+        n = voeg_getal_toe(a, n, glazen);
+        n = voeg_toe(a, n, " van 8 glazen water (");
+        n = voeg_getal_toe(a, n, glazen * 250);
+        n = voeg_toe(a, n, " ml)");
+        if (glazen < WATER_DOEL) {
+            n = voeg_toe(a, n, ", nog ");
+            n = voeg_getal_toe(a, n, WATER_DOEL - glazen);
+            n = voeg_toe(a, n, " te gaan. Typ drink "
+                               "in tekst voor een glas.");
+        } else {
+            n = voeg_toe(a, n, ". Doel bereikt, knap!");
+        }
     } else if (gfx_bevat_ci(vraag, "week")) {
         n = voeg_toe(a, n, "Typ week in tekst voor je "
                            "laatste 7 dagen: calorieen en "
@@ -3381,7 +3544,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
-                           "vandaag, week, taken, agenda, gewicht, calorieen of een grap.");
+                           "vandaag, week, water, taken, agenda, gewicht, calorieen of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -5125,7 +5288,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "GEWICHT: TYP GRAFIEK, STAVEN + DOEL 85,0",
+            "GEWICHT: GRAFIEK - WATER: TYP DRINK IN TEKST",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -12874,6 +13037,28 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("calorie", waarde);
     }
+    /* Nieuwe reeks les 1: ook het water mee op schijf,
+     * als glazen|datum, bijvoorbeeld 3|14-12-2026. */
+    for (int i = 0; i < aantal_waterdagen; i++) {
+        char waarde[24];
+        int n = 0;
+        int v = water_glazen[i];
+        char omgekeerd[8];
+        int m = 0;
+        if (!v)
+            waarde[n++] = '0';
+        while (v > 0) {
+            omgekeerd[m++] = (char)('0' + v % 10);
+            v /= 10;
+        }
+        while (m > 0)
+            waarde[n++] = omgekeerd[--m];
+        waarde[n++] = '|';
+        for (int j = 0; water_datums[i][j] && n < 22; j++)
+            waarde[n++] = water_datums[i][j];
+        waarde[n] = '\0';
+        opslag_regel("water", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -12970,6 +13155,7 @@ static int opslag_laden(void)
     notitie_tekst[0] = '\0';
     aantal_gewichten = 0;           /* les 16 van 20 */
     aantal_calorieen = 0;           /* les 18 van 20 */
+    aantal_waterdagen = 0;          /* nieuwe reeks les 1 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -13072,6 +13258,21 @@ static int opslag_laden(void)
                     aantal_calorieen++;
                 }
             }
+        } else if (opslag_begint(regel, "water") &&
+                   aantal_waterdagen < MAX_WATERDAGEN) {
+            int v = 0;
+            const char *p = waarde;
+            while (*p >= '0' && *p <= '9') {
+                v = v * 10 + (*p - '0');
+                p++;
+            }
+            if (v >= 0 && v <= 100 && *p == '|') {
+                water_glazen[aantal_waterdagen] = v;
+                kopieer_tekst(water_datums[aantal_waterdagen],
+                              p + 1,
+                              sizeof(water_datums[0]));
+                aantal_waterdagen++;
+            }
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -13162,6 +13363,12 @@ static void bewaar(void)
         print(aantal_calorieen == 1 ? " calorie-notitie"
                                    : " calorie-notities");
     }
+    if (aantal_waterdagen > 0) {
+        print(", ");
+        print_number(aantal_waterdagen);
+        print(aantal_waterdagen == 1 ? " waterdag"
+                                     : " waterdagen");
+    }
     print(gfx_teken_heeft() ? " en je tekening" : "");
     print(".\n");
     print("Na herstart lees ik alles vanzelf terug.\n");
@@ -13193,7 +13400,7 @@ static void voer_commando_uit(const char *cmd)
         print("  gewicht 91,1 - noteer, gewichten - lijst+doel\n");
         print("  gewicht 94,3 03-09-2026 - oude meting erbij\n");
         print("  grafiek - Gewicht-app, calorie 350 ontbijt\n");
-        print("  calorieen - totaal vandaag, budget 1400 kcal\n");
+        print("  calorieen - totaal, drink - glas, water - doel 8\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -13258,6 +13465,10 @@ static void voer_commando_uit(const char *cmd)
         calorie(arg);
     } else if (str_equal_ci(woord, "calorieen")) {
         calorie_lijst();
+    } else if (str_equal_ci(woord, "water")) {
+        water(arg);
+    } else if (str_equal_ci(woord, "drink")) {
+        water(*arg ? arg : "glas");
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();

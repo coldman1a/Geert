@@ -242,7 +242,7 @@ Na de setup begroet Alissa je:
   op een woord (TIJD, DATUM, TAKEN, GRAP) en
   Alissa antwoordt meteen in het venster. Ze kent
   tijd, datum, taken, agenda, boodschappen, je
-  notitie, gewicht, calorieen en grapjes; wat ze
+  notitie, gewicht, calorieen, water en grapjes; wat ze
   nog niet kent, zegt
   ze eerlijk.
   Typ `grafiek` voor de Gewicht-app: een staaf
@@ -272,9 +272,15 @@ Na de setup begroet Alissa je:
 - `calorieen` — lijst van vandaag met totaal, balkje
   en nog over tot 1.400 kcal. `calorie wis` wist
   alles. In de Alissa-chat kent ze ook "calorieen".
+- `drink` — een glas water (250 ml) noteren voor
+  vandaag. `water 2` noteert twee glazen tegelijk.
+- `water` — glazen water van vandaag met balkje en
+  hoeveel er nog te gaan is tot het doel van
+  8 glazen (2 liter). `water wis` wist alles.
+  In de Alissa-chat kent ze ook "water".
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
-  een oogopslag: datum, gewicht, calorieen, taken,
-  agenda, boodschappen en je notitie.
+  een oogopslag: datum, gewicht, calorieen, water,
+  taken, agenda, boodschappen en je notitie.
 - `week` (of `weekoverzicht`) — de laatste 7 dagen
   naast elkaar: calorieen per dag met balkje, gewicht
   als er die dag een meting was, gemiddelde per
@@ -606,7 +612,8 @@ Na de setup begroet Alissa je:
   schijf bewaard en is na herstart weg.
 - `bewaar` — instellingen, notitie, taken, agenda,
   boodschappen, mappen, bestanden, je gewichten,
-  je calorieen en je tekening uit de Teken-app op schijf zetten
+  je calorieen, je waterdagen en je tekening uit de
+  Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
   de setup over; ook `herstart` bewaart eerst automatisch.
@@ -704,6 +711,11 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   de laatste 7 dagen met calorieen per dag, gewicht
   per meting, gemiddelde en gewichtsverschil;
   Alissa kent in de chat ook "week"
+- [x] Water bijhouden (nieuwe reeks les 1 van 20):
+  `drink` noteert een glas (250 ml), `water 2` twee
+  glazen, `water` toont vandaag met balkje en nog
+  te gaan tot doel 8 glazen (2 liter), dagoverzicht
+  toont het mee en `bewaar` zet het op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
