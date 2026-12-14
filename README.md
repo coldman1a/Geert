@@ -1374,6 +1374,127 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   reeksen commando's die Alissa uitvoert, geen
   losse machinecode en geen Windows- of
   Mac-programma's
+- [x] Thema licht/donker/metal (les 1 van 20):
+  `thema donker` of `thema metal` verandert het
+  hele grafische bureaublad: menubalk, kaarten,
+  vensters en dock. `thema volgende` klapt om en
+  `bewaar` zet je keuze op schijf. Het echte
+  zwarte Coldmania-logo blijft op een licht
+  tegeltje staan, zodat het zichtbaar blijft
+- [x] Accentkleur kiezen (les 2 van 20):
+  `accent rood` (ook blauw, oranje, groen,
+  paars of roze) kleurt knoppen, titels en
+  gekozen tabs in het hele bureaublad.
+  `accent volgende` klapt om, `bewaar` bewaart
+- [x] Extra achtergronden (les 3 van 20):
+  naast oceaan, zonsondergang, bos en metal
+  zijn er nu `achtergrond regenboog` met
+  kleurbanden en `achtergrond nacht` met
+  sterren en maangloed. Kiezen kan ook in het
+  Bedieningspaneel en de Werkplek
+- [x] Widget rechtsboven (les 4 van 20):
+  `widget taken` zet een kleine pil rechtsboven
+  op het bureaublad (ook programmas, gewicht,
+  klok of uit). Klikken op de widget opent de
+  Werkplek. `bewaar` zet je keuze op schijf
+- [x] Werkplek (les 5 van 20): `werkplek` of
+  klik de widget voor een frosted paneel met
+  het echte logo en vier tabs: OVERZICHT met
+  aantallen en je uiterlijk-keuzes,
+  PROGRAMMA'S om eigen programma's te draaien,
+  UITERLIJK om thema/accent/achtergrond/widget
+  om te klappen en LOGBOEK met wat er draaide
+- [x] Programma-info (les 6 van 20):
+  `info ochtend` of `info reken` toont alles
+  over een programma: regels, tekens, groep,
+  favoriet, snelkoppeling, opstart, snelstart
+  en backup, of draait/startaantal bij een
+  ingebouwd programma
+- [x] Programma hernoemen (les 7 van 20):
+  `hernoem ochtend morgen` hernoemt een eigen
+  programma en neemt snelkoppeling, icoonkleur,
+  opstart, favoriet, groep, snelstart en recent
+  mee. `bewaar` zet het op schijf
+- [x] Programma kopieren (les 8 van 20):
+  `kopieerprogramma ochtend ochtend2` maakt een
+  echte kopie met dezelfde regels, om veilig
+  mee te experimenteren
+- [x] Backup en herstel (les 9 van 20):
+  `backupprogramma ochtend` bewaart een kopie
+  als ochtend.backup en `herstelprogramma
+  ochtend` zet die terug, met controle dat de
+  regels mogen in een eigen programma
+- [x] Programma testen (les 10 van 20):
+  `testprogramma ochtend` controleert elke
+  regel: verboden commando's en onbekende
+  commando's worden gemeld met regelnummer,
+  anders zegt Alissa dat alles in orde is
+- [x] Favorieten (les 11 van 20):
+  `favoriet ochtend` of `favoriet reken` zet
+  een gele ster bij een programma in Launchpad
+  (nieuwe tab FAVORIET) en bij de
+  snelkoppeling. `favorieten` toont de lijst,
+  `favoriet wis ochtend` haalt weg, `bewaar`
+  zet ze op schijf
+- [x] Groepen (les 12 van 20):
+  `groep ochtend routine` zet een eigen
+  programma in een groep. `groep` toont alles,
+  `groep ochtendroutine` de leden en
+  `groep wis ochtend` haalt er een uit.
+  `bewaar` zet groepen op schijf
+- [x] Zoeken in programma-regels (les 13 van
+  20): `vindprogramma melk` zoekt in namen en
+  regels van al je eigen programma's en toont
+  wat erin staat
+- [x] Programma-statistieken (les 14 van 20):
+  `programmastats` telt ingebouwde, eigen en
+  machineprogramma's, regels samen, draaiende,
+  favorieten, groepen, recent en logboek, plus
+  je thema, accent, achtergrond en widget
+- [x] Snelstart (les 15 van 20):
+  `snelstart 1 ochtend` zet een programma onder
+  toets 1 (tot en met 4). In het grafische
+  bureaublad start die cijfertoets het meteen,
+  eigen of ingebouwd. `snelstart 1` draait het
+  ook in tekst en `bewaar` bewaart de keuzes
+- [x] Later draaien (les 16 van 20):
+  `later 10 ochtend` laat het programma over
+  10 seconden vanzelf draaien zodra je in het
+  grafische bureaublad blijft; ga je later pas
+  naar grafisch, dan draait het meteen bij
+  binnenkomst. `later lijst` en `later wis`
+  kunnen ook. Alleen deze sessie
+- [x] Logboek (les 17 van 20): `logboek`
+  toont met tijd welke programma's gedraaid
+  hebben en hoeveel commando's ze deden, ook
+  in de Werkplek-tab LOGBOEK. `logboek wis`
+  maakt leeg. Alleen deze sessie
+- [x] Rechten bekijken (les 18 van 20):
+  `rechten ochtend` legt eerlijk uit wat een
+  programma doet: dingen noteren, gegevens
+  lezen, een ander programma draaien, verboden
+  regels erin en geen internet of netwerk
+- [x] Bytecode-machineprogramma (les 19 van
+  20): `maakcode tel` maakt een klein
+  machineprogramma (tel.code) dat Coldcore
+  zelf uitvoert met registers A en B, een
+  programmapositie en sprongen naar labels:
+  laad, laadb, tel, min, maal, deel, zeg $A,
+  als $A > 5 spring g, spring en stop.
+  `draaicode tel` draait het, `code` toont de
+  lijst en `bewaar` zet het op schijf. Eerlijk:
+  dit is bytecode die Coldcore uitvoert, een
+  echte stap richting programma's draaien, maar
+  nog geen Windows- of Mac-machinecode
+- [x] Exporteren en importeren (les 20 van 20,
+  reeks voltooid): `exporteer ochtend` zet je
+  programma als tekstbestand ochtend.txt klaar
+  (lezen met `lees ochtend.txt`) en
+  `importeer ochtend` maakt er weer een echt
+  programma van, met controle van de regels.
+  `help`, Tab-aanvulling, grafische Help en
+  Alissa-chat kennen thema, accent, widget,
+  werkplek, favoriet, code en logboek
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
