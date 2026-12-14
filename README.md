@@ -203,10 +203,10 @@ Na de setup begroet Alissa je:
   geheime sleutels afspreken (handshake), certificaat
   controleren en daarna alles versleuteld versturen,
   met hashes als bewaking tegen veranderingen onderweg.
-  Eerlijk: echte https naar coldmania.be kan nog niet;
-  daarvoor moet het X.509-certificaat van de site nog
-  gelezen worden en de handshake over TCP verstuurd in
-  plaats van nagespeeld. Echte versleuteling met
+  Sinds les 11 kan de handshake echt over TCP
+  (`veilig coldmania.be`); eerlijk: het
+  X.509-certificaat van de site lezen en controleren
+  kan nog niet. Echte versleuteling met
   ChaCha20 kan hij sinds les 7 wel, bewaking tegen
   knoeien met Poly1305 sinds les 8, de echte
   sleutelafspraak X25519 plus een nagespeelde
@@ -304,9 +304,40 @@ Na de setup begroet Alissa je:
   `e5564300...438e7a100b`) en dat een omgedraaid bit
   in de handtekening geweigerd wordt. Eerlijk: het
   algoritme is echt, maar site-certificaten gebruiken
-  meestal ECDSA of RSA in X.509-formaat; dat lezen en
-  de handshake echt over TCP versturen zijn de
-  volgende lessen.
+  meestal ECDSA of RSA in X.509-formaat; dat lezen is
+  een volgende les. De handshake echt over TCP
+  versturen kan sinds les 11 (`veilig`).
+- `veilig coldmania.be` — internet les 11: de
+  TLS-handshake echt over TCP. ClientHello met een
+  X25519 key share, ServerHello terug, sleutels
+  afleiden met HKDF (HMAC-SHA256) zoals TLS 1.3:
+  eerst handshake-sleutels, daarna
+  applicatie-sleutels, elk met eigen sleutel en IV.
+  Het Finished-bericht van de server wordt
+  gecontroleerd, ons Finished gaat versleuteld terug,
+  en daarna gaat het HTTP-verzoek versleuteld over de
+  lijn en komt het antwoord versleuteld terug
+  (ChaCha20-Poly1305 op elk TLS-record, volgnummer in
+  de nonce, record-kop als openlijke data). De pagina
+  verschijnt in het Netscape-achtige venster met
+  `https://` in de adresbalk. Zonder adres probeert
+  hij coldmania.be op poort 443; een pad en poort mag
+  ook (`veilig example.com/pad`). Eerlijk: het
+  certificaat van de site controleren kan Geert nog
+  niet (X.509 lezen en ECDSA/RSA-handtekening zijn
+  volgende lessen), dus dat de site echt is wie hij
+  zegt, is nog niet bewezen. Stuurt een echte site
+  een certificaat mee, dan stopt Alissa eerlijk in
+  plaats van te doen alsof het klopt. Getest in QEMU
+  tegen een lokale test-peer die dezelfde
+  TLS 1.3-achtige handshake doet zonder certificaat:
+  ClientHello, ServerHello + versleuteld Finished in
+  een segment, ons Finished gecontroleerd door de
+  peer, versleuteld GET-verzoek door de peer
+  ontsleuteld en het versleutelde antwoord (in twee
+  segmenten) hier ontsleuteld en getoond, twee keer
+  achter elkaar, plus regressie (`help`, `hallo`,
+  `browser example.com`).
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten
@@ -356,7 +387,8 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   certificaten-uitleg
 - [x] Internet les 9: X25519 + TLS-handshake naspelen
 - [x] Internet les 10: handtekeningen met Ed25519
-- [ ] https (TLS), zodat coldmania.be echt open kan
+- [x] Internet les 11: TLS-handshake echt over TCP (`veilig`)
+- [ ] Certificaat controleren (X.509 + ECDSA/RSA), zodat coldmania.be echt open kan
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

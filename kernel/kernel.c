@@ -16,7 +16,7 @@
  *             toevalsgetal, willekeurig, sleutel,
  *             geheim, ongeheim, bewaak, controleer,
  *             knoei, certificaat, handshake, x25519,
- *             handtekening, ed25519,
+ *             handtekening, ed25519, veilig,
  *             kernel, coldcore,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
@@ -1702,9 +1702,9 @@ static void coldmania_app(void)
                  "Grafhumor: Ik lachte. Bijna zo grappig als mijn levenskeuzes.",
                  64, MAC_TEKST);
     print_at_max(8, 13, "Geert: Welkom op Coldmania!", 64, MAC_TEKST);
-    print_at(8, 15, "De echte site openen kan met de browser:", MAC_ZACHT);
-    print_at(8, 16, "typ 'browser coldmania.be'. Eerlijk: https", MAC_ZACHT);
-    print_at(8, 17, "kan nog niet, dus aanmelden lukt nog niet.", MAC_ZACHT);
+    print_at(8, 15, "De echte site openen kan versleuteld:", MAC_ZACHT);
+    print_at(8, 16, "typ 'veilig coldmania.be' (TLS, les 11).", MAC_ZACHT);
+    print_at(8, 17, "Eerlijk: certificaat controleren nog niet.", MAC_ZACHT);
 
     teken_dock();
     print_centered(24, "Druk op een toets om terug te gaan", attr_soft);
@@ -1722,11 +1722,11 @@ static void site_info(void)
 {
     print("Jouw site is coldmania.be\n");
     print("Typ 'coldmania' voor de Coldmania-app in Geert.\n");
-    print("Of open hem in de browser: browser coldmania.be\n");
-    print("Eerlijk: dat is http zonder https, dus de site\n");
-    print("stuurt je door naar https en dat kan Geert nog\n");
-    print("niet. Een gewone http-site openen lukt wel,\n");
-    print("bijvoorbeeld: browser example.com\n");
+    print("Open hem versleuteld met: veilig coldmania.be\n");
+    print("Dan doet Geert de TLS-handshake echt over TCP\n");
+    print("(les 11). Eerlijk: het certificaat van de site\n");
+    print("controleren kan hij nog niet, dus aanmelden\n");
+    print("lukt nog niet. Http lukt ook: browser example.com\n");
 }
 
 /* --- Internet, les 1: netwerkkaart herkennen via PCI ---
@@ -2669,7 +2669,9 @@ static void dns_zoek(const char *arg)
     }
     print("Openen kan nu ook: browser ");
     print(naam);
-    print("\nEerlijk: alleen http, https kan nog niet.\n");
+    print("\nOf versleuteld met TLS: veilig ");
+    print(naam);
+    print("\n");
 }
 
 /* --- Internet, les 4: TCP + simpele browser (Netscape-stijl) ---
@@ -3253,14 +3255,14 @@ static void browser(const char *arg)
 
     const char *rest = invoer;
     if (begint_met_ci(rest, "https://")) {
-        print("Eerlijk, ");
+        print("Voor https heb ik een apart commando, ");
         print(gebruikersnaam);
-        print(": https kan ik nog niet.\n");
-        print("Daarvoor moet Geert eerst versleuteling (TLS)\n");
-        print("leren (typ 'https', 'handshake' of\n");
-        print("'handtekening' om te zien hoever hij is).\n");
-        print("Een http-site lukt wel:\n");
-        print("browser example.com\n");
+        print(":\n");
+        print("veilig ");
+        print(rest + 8);
+        print("\nDan doe ik de TLS-handshake echt over TCP\n");
+        print("(les 11). Eerlijk: het certificaat van de\n");
+        print("site controleren kan ik nog niet.\n");
         return;
     }
     if (begint_met_ci(rest, "http://"))
@@ -3401,9 +3403,10 @@ static void browser(const char *arg)
     print(http_status);
     print("\n");
     if (begint_met_ci(http_doorverwijzing, "https://")) {
-        print("Eerlijk: de site stuurt door naar https en dat\n");
-        print("kan Geert nog niet, dus verder openen lukt nog\n");
-        print("niet. TLS is een volgende les.\n");
+        print("De site stuurt door naar https. Probeer:\n");
+        print("veilig ");
+        print(host);
+        print("\nEerlijk: certificaat controleren kan nog niet.\n");
     }
     print("Waarmee kan ik helpen?\n");
 }
@@ -3652,7 +3655,7 @@ static void hash(const char *arg)
  * wat Geert nog moet leren voor coldmania.be echt open kan. */
 static void https_uitleg(void)
 {
-    print("Internet les 5 tot 10: wat doet https (TLS)?\n");
+    print("Internet les 5 tot 11: wat doet https (TLS)?\n");
     print("Bij http kan iedereen onderweg meelezen en zelfs\n");
     print("de pagina veranderen. Bij https spreken browser\n");
     print("en site eerst geheime sleutels af (de handshake),\n");
@@ -3661,7 +3664,11 @@ static void https_uitleg(void)
     print("alles versleuteld over de lijn. Hashes zoals\n");
     print("SHA-256 (typ 'hash abc') bewaken dat er niets\n");
     print("veranderd is onderweg.\n");
-    print("Eerlijk: Geert kan dit nog niet. Oefenen kan met\n");
+    print("Sinds les 11 kan Geert de handshake echt over\n");
+    print("TCP doen en versleuteld praten: typ\n");
+    print("'veilig coldmania.be'. Eerlijk: het\n");
+    print("certificaat van de site controleren kan hij\n");
+    print("nog niet. Oefenen kan ook met\n");
     print("'versleutel <tekst>' en 'ontsleutel', maar dat is\n");
     print("speelgoed, geen echte beveiliging. Toevals-\n");
     print("getallen en sleutels afspreken kan hij nu als\n");
@@ -3677,9 +3684,10 @@ static void https_uitleg(void)
     print("controleren met Ed25519 (typ\n");
     print("'handtekening').\n");
     print("Echte https naar coldmania.be vraagt nog:\n");
-    print("het X.509-certificaat van de site lezen\n");
-    print("(typ 'certificaat') en de handshake over\n");
-    print("TCP versturen in plaats van naspelen.\n");
+    print("het X.509-certificaat van de site lezen en\n");
+    print("de ECDSA/RSA-handtekening controleren\n");
+    print("(typ 'certificaat'). De handshake over TCP\n");
+    print("kan sinds les 11: typ 'veilig coldmania.be'.\n");
 }
 
 /* --- Internet, les 6: toevalsgetallen en sleutels afspreken ---
@@ -4461,9 +4469,11 @@ static void certificaat_uitleg(void)
     print("certificaten gebruiken meestal ECDSA of RSA\n");
     print("en staan in X.509-formaat; dat lezen moet\n");
     print("hij nog leren. De TLS-handshake naspelen\n");
-    print("kan hij sinds les 9 wel: typ 'handshake',\n");
-    print("dan toont Alissa als site haar oefen-\n");
-    print("certificaat. Bewaking tegen knoeien kan\n");
+    print("kan hij sinds les 9 (typ 'handshake') en\n");
+    print("echt over TCP sinds les 11 (typ\n");
+    print("'veilig coldmania.be'); stuurt een echte\n");
+    print("site een certificaat mee, dan stopt hij\n");
+    print("eerlijk. Bewaking tegen knoeien kan\n");
     print("ook: typ 'bewaak hallo geert', 'knoei' en\n");
     print("'controleer'.\n");
 }
@@ -4995,10 +5005,10 @@ static void handshake(void)
           : "\nZelftest: X25519 klopt NIET.\n");
     print("De sessiesleutel van deze handshake staat\n");
     print("nu klaar voor 'geheim' en 'bewaak'.\n");
-    print("Eerlijk: dit was nog een oefening in Geert\n");
-    print("zelf. Echt verbinden met coldmania.be vraagt\n");
-    print("nog: het X.509-certificaat lezen en de\n");
-    print("handshake over TCP (les 4) versturen.\n");
+    print("Eerlijk: dit was een oefening in Geert zelf.\n");
+    print("De handshake echt over TCP kan sinds les 11:\n");
+    print("typ 'veilig coldmania.be'. Het X.509-\n");
+    print("certificaat lezen moet hij nog leren.\n");
 }
 
 /* --- Internet, les 10: handtekeningen controleren ---
@@ -5588,10 +5598,916 @@ static void handtekening(const char *arg)
           : "Zelftest: Ed25519 klopt NIET.\n");
     print("Eerlijk: dit algoritme is echt, maar site-\n");
     print("certificaten gebruiken meestal ECDSA of RSA\n");
-    print("in X.509-formaat. Dat lezen en de handshake\n");
-    print("echt over TCP versturen zijn de volgende\n");
-    print("lessen, seffens zijn we er.\n");
+    print("in X.509-formaat. Dat lezen is een volgende\n");
+    print("les; de handshake echt over TCP kan sinds\n");
+    print("les 11, seffens zijn we er.\n");
 }
+
+/* --- Internet, les 11: TLS-handshake echt over TCP ---
+ * Nu gaat de handshake van les 9 echt over de lijn:
+ *  - ClientHello met een X25519 key share (les 9),
+ *    ServerHello terug van de server;
+ *  - sleutels afleiden met HKDF (HMAC-SHA256), zoals
+ *    TLS 1.3 dat doet: handshake-sleutels, daarna
+ *    applicatie-sleutels, elk met eigen sleutel en IV;
+ *  - het Finished-bericht van de server controleren
+ *    (bewijs dat hij dezelfde sleutels heeft);
+ *  - daarna een HTTP-verzoek versleuteld sturen en het
+ *    antwoord versleuteld ontvangen, met
+ *    ChaCha20-Poly1305 (les 7 en 8) en een volgnummer
+ *    in de nonce, zoals echte TLS-records.
+ * Eerlijk: het certificaat van de site controleren kan
+ * Geert nog niet (X.509 lezen en ECDSA/RSA-handtekening
+ * controleren zijn volgende lessen). Versleuteld praten
+ * lukt dus wel, maar dat de site echt is wie hij zegt,
+ * is nog niet bewezen. Een echte site zoals
+ * coldmania.be stuurt een certificaat mee; dan stopt
+ * Alissa eerlijk in plaats van te doen alsof het klopt.
+ * Getest tegen een lokale test-peer die dezelfde
+ * TLS 1.3-achtige handshake doet zonder certificaat. */
+
+static void hmac_sha256(const u8 *sleutel, int sleutel_lengte,
+                        const u8 *data, int data_lengte,
+                        u8 uit[32])
+{
+    u8 blok[64];
+    u8 binnen[64 + 512];
+    u8 hash_binnen[32];
+    for (int i = 0; i < 64; i++)
+        blok[i] = 0;
+    if (sleutel_lengte > 64) {
+        sha256(sleutel, sleutel_lengte, blok);
+    } else {
+        for (int i = 0; i < sleutel_lengte; i++)
+            blok[i] = sleutel[i];
+    }
+    if (data_lengte > 512)
+        data_lengte = 512;
+    for (int i = 0; i < 64; i++)
+        binnen[i] = (u8)(blok[i] ^ 0x36);
+    for (int i = 0; i < data_lengte; i++)
+        binnen[64 + i] = data[i];
+    sha256(binnen, 64 + data_lengte, hash_binnen);
+    for (int i = 0; i < 64; i++)
+        binnen[i] = (u8)(blok[i] ^ 0x5c);
+    for (int i = 0; i < 32; i++)
+        binnen[64 + i] = hash_binnen[i];
+    sha256(binnen, 64 + 32, uit);
+}
+
+/* HKDF-Extract: zout en invoer mengen tot een geheim */
+static void hkdf_extract(const u8 zout[32], const u8 invoer[32],
+                         u8 uit[32])
+{
+    hmac_sha256(zout, 32, invoer, 32, uit);
+}
+
+/* HKDF-Expand-Label zoals TLS 1.3: label krijgt "tls13 "
+ * ervoor, context is meestal een transcript-hash. */
+static void hkdf_expand_label(const u8 geheim[32],
+                              const char *label,
+                              const u8 *context, int context_lengte,
+                              u8 *uit, int uit_lengte)
+{
+    u8 info[160];
+    int pos = 0;
+    zet16be(info, (u16)uit_lengte);
+    pos = 2;
+    int label_lengte = 6 + str_len(label);   /* "tls13 " + label */
+    info[pos++] = (u8)label_lengte;
+    const char *voor = "tls13 ";
+    for (int i = 0; i < 6; i++)
+        info[pos++] = (u8)voor[i];
+    while (*label)
+        info[pos++] = (u8)*label++;
+    info[pos++] = (u8)context_lengte;
+    for (int i = 0; i < context_lengte; i++)
+        info[pos++] = context[i];
+    /* Een HKDF-blok van 32 bytes is genoeg voor onze
+     * sleutels (32), IV's (12) en Finished (32). */
+    info[pos++] = 1;
+    u8 blok[32];
+    hmac_sha256(geheim, 32, info, pos, blok);
+    for (int i = 0; i < uit_lengte; i++)
+        uit[i] = blok[i];
+}
+
+/* Derive-Secret: geheim + label + transcript-hash */
+static void derive_secret(const u8 geheim[32], const char *label,
+                          const u8 transcript_hash[32], u8 uit[32])
+{
+    hkdf_expand_label(geheim, label, transcript_hash, 32, uit, 32);
+}
+
+/* --- AEAD voor TLS-records: ChaCha20-Poly1305 met de
+ * record-kop als openlijke data (AAD) en het volgnummer
+ * in de nonce, zoals RFC 8446 voorschrijft. --- */
+#define TLS_MAX_RECORD 4096
+static u8 tls_mac_data[TLS_MAX_RECORD + 64];
+
+static void tls_nonce(const u8 iv[12], u32 volgnummer,
+                      u8 nonce[12])
+{
+    for (int i = 0; i < 12; i++)
+        nonce[i] = iv[i];
+    for (int i = 0; i < 4; i++)
+        nonce[11 - i] ^= (u8)(volgnummer >> (8 * i));
+}
+
+static void tls_aead_zegel(const u8 sleutel[32],
+                           const u8 nonce[12],
+                           const u8 *aad, int aad_lengte,
+                           const u8 *cijfertekst, int lengte,
+                           u8 zegel[16])
+{
+    u8 blok[64];
+    chacha20_blok(sleutel, nonce, 0, blok);
+    int pos = 0;
+    for (int i = 0; i < aad_lengte; i++)
+        tls_mac_data[pos++] = aad[i];
+    while (pos % 16 != 0)
+        tls_mac_data[pos++] = 0;
+    for (int i = 0; i < lengte; i++)
+        tls_mac_data[pos++] = cijfertekst[i];
+    while (pos % 16 != 0)
+        tls_mac_data[pos++] = 0;
+    bewaar32_le(tls_mac_data + pos, (u32)aad_lengte);
+    pos += 4;
+    bewaar32_le(tls_mac_data + pos, 0);
+    pos += 4;
+    bewaar32_le(tls_mac_data + pos, (u32)lengte);
+    pos += 4;
+    bewaar32_le(tls_mac_data + pos, 0);
+    pos += 4;
+    poly1305(blok, tls_mac_data, pos, zegel);
+}
+
+/* Versleutel een record; uit krijgt cijfertekst + zegel.
+ * Geeft de totale lengte (lengte + 16). */
+static int tls_aead_versleutel(const u8 sleutel[32],
+                               const u8 iv[12], u32 volgnummer,
+                               const u8 kop[5],
+                               const u8 *klaar, int lengte,
+                               u8 *uit)
+{
+    u8 nonce[12];
+    tls_nonce(iv, volgnummer, nonce);
+    chacha20(sleutel, nonce, klaar, uit, lengte);
+    tls_aead_zegel(sleutel, nonce, kop, 5, uit, lengte,
+                   uit + lengte);
+    return lengte + 16;
+}
+
+/* Ontsleutel een record; geeft de lengte van de klare
+ * tekst, of -1 als het zegel niet klopt (geknoeid). */
+static int tls_aead_ontsleutel(const u8 sleutel[32],
+                               const u8 iv[12], u32 volgnummer,
+                               const u8 kop[5],
+                               const u8 *cijfertekst, int lengte,
+                               u8 *klaar)
+{
+    if (lengte < 16)
+        return -1;
+    int klaar_lengte = lengte - 16;
+    u8 nonce[12];
+    tls_nonce(iv, volgnummer, nonce);
+    u8 zegel[16];
+    tls_aead_zegel(sleutel, nonce, kop, 5, cijfertekst,
+                   klaar_lengte, zegel);
+    int verschil = 0;
+    for (int i = 0; i < 16; i++)
+        verschil |= zegel[i] ^ cijfertekst[klaar_lengte + i];
+    if (verschil != 0)
+        return -1;
+    chacha20(sleutel, nonce, cijfertekst, klaar, klaar_lengte);
+    return klaar_lengte;
+}
+
+/* --- TLS-records over de TCP-verbinding van les 4 ---
+ * Ontvangen bytes komen in http_antwoord terecht (de
+ * TCP-laag verzamelt ze daar); tls_pos is hoever wij
+ * al gelezen hebben in die stroom. */
+static int tls_pos;
+static u8 tls_record[TLS_MAX_RECORD + 32];
+static u8 tls_payload[TLS_MAX_RECORD];
+static u8 tls_klaar[TLS_MAX_RECORD];
+
+static int tcp_stuur_bytes(const u8 *data, int lengte)
+{
+    int pos = 0;
+    while (pos < lengte) {
+        int stuk = lengte - pos;
+        if (stuk > 1200)
+            stuk = 1200;
+        if (!tcp_stuur(TCP_PSH | TCP_ACK,
+                       (const char *)(data + pos), stuk, 0))
+            return 0;
+        tcp_seq += (u32)stuk;
+        pos += stuk;
+    }
+    return 1;
+}
+
+static int tls_wacht_bytes(int nodig, int timeout_ms)
+{
+    int gewacht = 0;
+    while (http_lengte - tls_pos < nodig) {
+        if (tcp_reset || tcp_server_gesloten)
+            return 0;
+        if (gewacht >= timeout_ms)
+            return 0;
+        /* Stroom opschuiven als de buffer bijna vol is */
+        if (tls_pos > 0 && http_lengte > HTTP_MAX - 2048) {
+            int rest = http_lengte - tls_pos;
+            for (int i = 0; i < rest; i++)
+                http_antwoord[i] = http_antwoord[tls_pos + i];
+            http_lengte = rest;
+            http_antwoord[http_lengte] = '\0';
+            tls_pos = 0;
+        }
+        rtl_wacht(net_io, 250, tcp_verwerk);
+        gewacht += 250;
+    }
+    return 1;
+}
+
+/* Een TLS-record lezen. Geeft de payload-lengte, of -1
+ * bij timeout/sluiting, -2 als het record te groot is. */
+static int tls_lees_record(u8 *type_uit, u8 kop_uit[5],
+                           int timeout_ms)
+{
+    if (!tls_wacht_bytes(5, timeout_ms))
+        return -1;
+    const u8 *stroom = (const u8 *)http_antwoord + tls_pos;
+    for (int i = 0; i < 5; i++)
+        kop_uit[i] = stroom[i];
+    *type_uit = stroom[0];
+    int lengte = lees16be(stroom + 3);
+    if (lengte > TLS_MAX_RECORD)
+        return -2;
+    if (!tls_wacht_bytes(5 + lengte, timeout_ms))
+        return -1;
+    stroom = (const u8 *)http_antwoord + tls_pos;
+    for (int i = 0; i < lengte; i++)
+        tls_payload[i] = stroom[5 + i];
+    tls_pos += 5 + lengte;
+    return lengte;
+}
+
+static int tls_stuur_record(u8 type, const u8 *payload,
+                            int lengte)
+{
+    tls_record[0] = type;
+    tls_record[1] = 0x03;
+    tls_record[2] = 0x03;
+    zet16be(tls_record + 3, (u16)lengte);
+    for (int i = 0; i < lengte; i++)
+        tls_record[5 + i] = payload[i];
+    return tcp_stuur_bytes(tls_record, 5 + lengte);
+}
+
+/* Versleuteld record sturen: klare tekst + type-byte
+ * erachter, zoals TLS 1.3 dat doet. */
+static int tls_stuur_versleuteld(const u8 sleutel[32],
+                                 const u8 iv[12],
+                                 u32 volgnummer, u8 binnen_type,
+                                 const u8 *klaar, int lengte)
+{
+    static u8 binnen[TLS_MAX_RECORD];
+    for (int i = 0; i < lengte; i++)
+        binnen[i] = klaar[i];
+    binnen[lengte] = binnen_type;
+    int totaal = lengte + 1 + 16;
+    tls_record[0] = 23;                    /* application_data */
+    tls_record[1] = 0x03;
+    tls_record[2] = 0x03;
+    zet16be(tls_record + 3, (u16)totaal);
+    tls_aead_versleutel(sleutel, iv, volgnummer, tls_record,
+                        binnen, lengte + 1, tls_record + 5);
+    return tcp_stuur_bytes(tls_record, 5 + totaal);
+}
+
+/* Transcript: alle handshake-berichten achter elkaar,
+ * voor de hashes in de sleutelafleiding. */
+static u8 tls_transcript[2048];
+static int tls_transcript_lengte;
+
+static void tls_transcript_voeg(const u8 *bericht, int lengte)
+{
+    for (int i = 0; i < lengte &&
+         tls_transcript_lengte < (int)sizeof(tls_transcript);
+         i++)
+        tls_transcript[tls_transcript_lengte++] = bericht[i];
+}
+
+static void tls_transcript_hash(u8 uit[32])
+{
+    sha256(tls_transcript, tls_transcript_lengte, uit);
+}
+
+/* ClientHello bouwen (handshake-bericht, zonder record-kop) */
+static int tls_client_hello(const char *host, int is_ip,
+                            const u8 toeval[32],
+                            const u8 openbaar[32], u8 *msg)
+{
+    int pos = 0;
+    msg[pos++] = 1;                        /* ClientHello */
+    int lengte_pos = pos;
+    pos += 3;
+    msg[pos++] = 0x03;
+    msg[pos++] = 0x03;                     /* legacy version */
+    for (int i = 0; i < 32; i++)
+        msg[pos++] = toeval[i];
+    msg[pos++] = 0;                        /* geen session id */
+    zet16be(msg + pos, 2);
+    pos += 2;
+    zet16be(msg + pos, 0x1303);            /* ChaCha20-Poly1305 */
+    pos += 2;
+    msg[pos++] = 1;                        /* compressie: alleen nul */
+    msg[pos++] = 0;
+    int ext_lengte_pos = pos;
+    pos += 2;
+    if (!is_ip) {                          /* server_name (SNI) */
+        int naam_lengte = str_len(host);
+        zet16be(msg + pos, 0);
+        pos += 2;
+        zet16be(msg + pos, (u16)(naam_lengte + 5));
+        pos += 2;
+        zet16be(msg + pos, (u16)(naam_lengte + 3));
+        pos += 2;
+        msg[pos++] = 0;
+        zet16be(msg + pos, (u16)naam_lengte);
+        pos += 2;
+        for (int i = 0; i < naam_lengte; i++)
+            msg[pos++] = (u8)host[i];
+    }
+    /* supported_groups: alleen x25519 */
+    zet16be(msg + pos, 10);
+    pos += 2;
+    zet16be(msg + pos, 4);
+    pos += 2;
+    zet16be(msg + pos, 2);
+    pos += 2;
+    zet16be(msg + pos, 0x001d);
+    pos += 2;
+    /* signature_algorithms: ecdsa, ed25519, rsa */
+    zet16be(msg + pos, 13);
+    pos += 2;
+    zet16be(msg + pos, 8);
+    pos += 2;
+    zet16be(msg + pos, 6);
+    pos += 2;
+    zet16be(msg + pos, 0x0403);
+    pos += 2;
+    zet16be(msg + pos, 0x0804);
+    pos += 2;
+    zet16be(msg + pos, 0x0401);
+    pos += 2;
+    /* supported_versions: TLS 1.3 */
+    zet16be(msg + pos, 43);
+    pos += 2;
+    zet16be(msg + pos, 3);
+    pos += 2;
+    msg[pos++] = 2;
+    zet16be(msg + pos, 0x0304);
+    pos += 2;
+    /* key_share: onze X25519 openbare sleutel */
+    zet16be(msg + pos, 51);
+    pos += 2;
+    zet16be(msg + pos, 38);
+    pos += 2;
+    zet16be(msg + pos, 36);
+    pos += 2;
+    zet16be(msg + pos, 0x001d);
+    pos += 2;
+    zet16be(msg + pos, 32);
+    pos += 2;
+    for (int i = 0; i < 32; i++)
+        msg[pos++] = openbaar[i];
+    zet16be(msg + ext_lengte_pos,
+            (u16)(pos - ext_lengte_pos - 2));
+    int bericht_lengte = pos - 4;
+    msg[lengte_pos] = (u8)(bericht_lengte >> 16);
+    msg[lengte_pos + 1] = (u8)(bericht_lengte >> 8);
+    msg[lengte_pos + 2] = (u8)bericht_lengte;
+    return pos;
+}
+
+/* ServerHello lezen: haal de X25519 key share van de
+ * server eruit. Geeft 1 als alles klopt. */
+static int tls_server_hello(const u8 *msg, int lengte,
+                            u8 server_openbaar[32])
+{
+    if (lengte < 4 + 2 + 32 + 1 + 2 + 1 + 2)
+        return 0;
+    if (msg[0] != 2)                       /* ServerHello */
+        return 0;
+    int bericht_lengte = (msg[1] << 16) | (msg[2] << 8) | msg[3];
+    if (bericht_lengte != lengte - 4)
+        return 0;
+    int pos = 4;
+    if (msg[pos] != 0x03 || msg[pos + 1] != 0x03)
+        return 0;
+    pos += 2 + 32;                         /* versie + toeval */
+    int sid_lengte = msg[pos++];
+    pos += sid_lengte;
+    if (pos + 2 + 1 + 2 > lengte)
+        return 0;
+    if (lees16be(msg + pos) != 0x1303)     /* onze cipher */
+        return 0;
+    pos += 2;
+    pos++;                                 /* compressie */
+    int ext_lengte = lees16be(msg + pos);
+    pos += 2;
+    int ext_einde = pos + ext_lengte;
+    if (ext_einde > lengte)
+        return 0;
+    int gevonden = 0;
+    while (pos + 4 <= ext_einde) {
+        int type = lees16be(msg + pos);
+        int ext_len = lees16be(msg + pos + 2);
+        pos += 4;
+        if (pos + ext_len > ext_einde)
+            return 0;
+        if (type == 51) {                  /* key_share */
+            if (ext_len != 2 + 2 + 32)
+                return 0;
+            if (lees16be(msg + pos) != 0x001d)
+                return 0;
+            if (lees16be(msg + pos + 2) != 32)
+                return 0;
+            for (int i = 0; i < 32; i++)
+                server_openbaar[i] = msg[pos + 4 + i];
+            gevonden = 1;
+        }
+        if (type == 43) {                  /* supported_versions */
+            if (ext_len != 2 || lees16be(msg + pos) != 0x0304)
+                return 0;
+        }
+        pos += ext_len;
+    }
+    return gevonden;
+}
+
+static void tls_sluit(void)
+{
+    if (!tcp_reset && tcp_verbonden) {
+        tcp_stuur(TCP_FIN | TCP_ACK, 0, 0, 0);
+        tcp_seq++;
+        rtl_wacht(net_io, 500, tcp_verwerk);
+    }
+    tcp_verbonden = 0;
+}
+
+/* Commando 'veilig <adres>': TLS-handshake echt over TCP,
+ * daarna een versleuteld HTTP-verzoek. Zonder adres
+ * probeert hij coldmania.be (poort 443). */
+static void veilig(const char *arg)
+{
+    char invoer[160];
+    const char *gevraagd = (arg && *arg) ? arg : "coldmania.be";
+    int i = 0;
+    while (gevraagd[i] && gevraagd[i] != ' ' && i < 159) {
+        invoer[i] = gevraagd[i];
+        i++;
+    }
+    invoer[i] = '\0';
+    const char *rest = invoer;
+    if (begint_met_ci(rest, "https://"))
+        rest += 8;
+    else if (begint_met_ci(rest, "http://"))
+        rest += 7;
+
+    char host[64];
+    char pad[128];
+    int poort = 443;
+    int h = 0;
+    while (rest[h] && rest[h] != '/' && rest[h] != ':' && h < 63) {
+        host[h] = rest[h];
+        h++;
+    }
+    host[h] = '\0';
+    const char *na_host = rest + h;
+    if (*na_host == ':') {
+        na_host++;
+        poort = 0;
+        int cijfers = 0;
+        while (*na_host >= '0' && *na_host <= '9') {
+            poort = poort * 10 + (*na_host - '0');
+            na_host++;
+            cijfers++;
+        }
+        if (!cijfers || poort < 1 || poort > 65535) {
+            print("Die poort klopt niet. Bijvoorbeeld:\n");
+            print("veilig coldmania.be\n");
+            return;
+        }
+    }
+    if (*na_host == '/')
+        kopieer_tekst(pad, na_host, sizeof(pad));
+    else if (*na_host == '\0')
+        kopieer_tekst(pad, "/", sizeof(pad));
+    else {
+        print("Dat adres snap ik niet. Bijvoorbeeld:\n");
+        print("veilig coldmania.be\n");
+        return;
+    }
+    u8 server_ip[4];
+    int is_ip = ip_letterlijk(host, server_ip);
+    char schoon[64];
+    if (!is_ip && !dns_naam_geldig(host, schoon, sizeof(schoon))) {
+        print("Dat ziet er niet uit als een geldig adres, ");
+        print(gebruikersnaam);
+        print(".\nBijvoorbeeld: veilig coldmania.be\n");
+        return;
+    }
+    if (!is_ip)
+        kopieer_tekst(host, schoon, sizeof(host));
+
+    print("Internet les 11: TLS-handshake echt over TCP.\n");
+    print("Dag ");
+    print(gebruikersnaam);
+    print(", plezant! Seffens praten we versleuteld\n");
+    print("met ");
+    print(host);
+    print(".\n");
+    if (!netwerk_klaar())
+        return;
+    if (!is_ip) {
+        int uitkomst = dns_opzoeken(host, server_ip, 0);
+        if (uitkomst != 1) {
+            print("DNS: ik vind ");
+            print(host);
+            print(" niet.\nEerlijk: geen verbinding.\n");
+            return;
+        }
+        print("DNS: ");
+        print(host);
+        print(" woont op ");
+        print_ip(server_ip);
+        print(".\n");
+    }
+    u8 server_mac[6];
+    if (!volgende_hop_mac(server_ip, server_mac, 0)) {
+        print("Geen ARP-antwoord, dus ik kan de server\n");
+        print("niet bereiken. Eerlijk: geen verbinding.\n");
+        return;
+    }
+    print("TCP: hallo zeggen tegen ");
+    print_ip(server_ip);
+    print(" poort ");
+    print_number(poort);
+    print(" (SYN)...\n");
+    if (!tcp_verbind(server_ip, server_mac, (u16)poort)) {
+        print(tcp_reset ? "De server weigerde de verbinding (RST).\n"
+                        : "Geen antwoord op mijn SYN.\n");
+        print("Eerlijk: geen verbinding, geen pagina.\n");
+        return;
+    }
+    tls_pos = 0;
+    print("TCP verbonden. Nu de TLS-handshake:\n");
+
+    /* ClientHello met verse X25519-sleutel */
+    static const u8 basis[32] = { 9 };
+    u8 client_geheim[32], client_openbaar[32], client_toeval[32];
+    toeval_bytes(client_geheim, 32);
+    toeval_bytes(client_toeval, 32);
+    x25519(client_geheim, basis, client_openbaar);
+    static u8 hello_msg[512];
+    int hello_lengte = tls_client_hello(host, is_ip, client_toeval,
+                                        client_openbaar, hello_msg);
+    tls_transcript_lengte = 0;
+    tls_transcript_voeg(hello_msg, hello_lengte);
+    if (!tls_stuur_record(22, hello_msg, hello_lengte)) {
+        print("ClientHello versturen lukte niet.\n");
+        tls_sluit();
+        return;
+    }
+    print("1. ClientHello gestuurd: TLS 1.3, X25519\n");
+    print("   key share ");
+    print_hex_kort(client_openbaar, 8);
+    print("\n");
+
+    /* ServerHello terug */
+    u8 type, kop[5];
+    int record_lengte = tls_lees_record(&type, kop, 8000);
+    if (record_lengte < 0 || type != 22) {
+        print("Geen ServerHello ontvangen");
+        if (type == 21)
+            print(" (de server stuurde een alert)");
+        print(".\nEerlijk: handshake mislukt.\n");
+        tls_sluit();
+        return;
+    }
+    static u8 server_hello_msg[512];
+    if (record_lengte > (int)sizeof(server_hello_msg)) {
+        print("ServerHello is te groot voor mij.\n");
+        tls_sluit();
+        return;
+    }
+    for (int j = 0; j < record_lengte; j++)
+        server_hello_msg[j] = tls_payload[j];
+    u8 server_openbaar[32];
+    if (!tls_server_hello(server_hello_msg, record_lengte,
+                          server_openbaar)) {
+        print("ServerHello klopt niet (geen TLS 1.3 met\n");
+        print("X25519 en ChaCha20-Poly1305).\n");
+        print("Eerlijk: handshake mislukt.\n");
+        tls_sluit();
+        return;
+    }
+    tls_transcript_voeg(server_hello_msg, record_lengte);
+    print("2. ServerHello ontvangen: TLS 1.3 en\n");
+    print("   ChaCha20-Poly1305 afgesproken, server\n");
+    print("   key share ");
+    print_hex_kort(server_openbaar, 8);
+    print("\n");
+
+    /* Sleutels afleiden zoals TLS 1.3 (HKDF-SHA256) */
+    u8 gedeeld[32];
+    x25519(client_geheim, server_openbaar, gedeeld);
+    u8 vingerafdruk[32];
+    sha256(gedeeld, 32, vingerafdruk);
+    u8 nul32[32];
+    for (int j = 0; j < 32; j++)
+        nul32[j] = 0;
+    u8 leeg_hash[32];
+    sha256((const u8 *)"", 0, leeg_hash);
+    u8 vroeg[32], afgeleid[32], handshake_geheim[32];
+    hkdf_extract(nul32, nul32, vroeg);
+    derive_secret(vroeg, "derived", leeg_hash, afgeleid);
+    hkdf_extract(afgeleid, gedeeld, handshake_geheim);
+    u8 transcript_hash[32];
+    tls_transcript_hash(transcript_hash);
+    u8 c_hs_geheim[32], s_hs_geheim[32];
+    derive_secret(handshake_geheim, "c hs traffic",
+                  transcript_hash, c_hs_geheim);
+    derive_secret(handshake_geheim, "s hs traffic",
+                  transcript_hash, s_hs_geheim);
+    u8 c_hs_sleutel[32], c_hs_iv[12], s_hs_sleutel[32], s_hs_iv[12];
+    hkdf_expand_label(c_hs_geheim, "key", nul32, 0, c_hs_sleutel, 32);
+    hkdf_expand_label(c_hs_geheim, "iv", nul32, 0, c_hs_iv, 12);
+    hkdf_expand_label(s_hs_geheim, "key", nul32, 0, s_hs_sleutel, 32);
+    hkdf_expand_label(s_hs_geheim, "iv", nul32, 0, s_hs_iv, 12);
+    print("3. Gedeeld geheim uit X25519, vingerafdruk ");
+    print_hex_kort(vingerafdruk, 8);
+    print("\n   Handshake-sleutels afgeleid met HKDF.\n");
+
+    /* Versleutelde handshake van de server: Finished
+     * controleren. Certificaat = eerlijk stoppen. */
+    u32 server_hs_seq = 0;
+    int finished_ok = 0;
+    int certificaat_gezien = 0;
+    while (!finished_ok && !certificaat_gezien) {
+        record_lengte = tls_lees_record(&type, kop, 8000);
+        if (record_lengte < 0) {
+            print("Geen versleutelde handshake ontvangen.\n");
+            print("Eerlijk: handshake mislukt.\n");
+            tls_sluit();
+            return;
+        }
+        if (type == 20)
+            continue;                      /* ChangeCipherSpec */
+        if (type != 23) {
+            print("Onverwacht record van de server.\n");
+            tls_sluit();
+            return;
+        }
+        int klaar_lengte = tls_aead_ontsleutel(
+            s_hs_sleutel, s_hs_iv, server_hs_seq, kop,
+            tls_payload, record_lengte, tls_klaar);
+        server_hs_seq++;
+        if (klaar_lengte < 1) {
+            print("Zegel van de server klopt NIET!\n");
+            print("Er is geknoeid of de sleutels verschillen.\n");
+            print("Eerlijk: ik stop de verbinding.\n");
+            tls_sluit();
+            return;
+        }
+        int einde = klaar_lengte;
+        while (einde > 0 && tls_klaar[einde - 1] == 0)
+            einde--;
+        if (einde < 1 || tls_klaar[einde - 1] != 22) {
+            print("Onverwacht versleuteld bericht.\n");
+            tls_sluit();
+            return;
+        }
+        int inhoud_lengte = einde - 1;
+        int pos = 0;
+        while (pos + 4 <= inhoud_lengte) {
+            int bericht_type = tls_klaar[pos];
+            int bericht_lengte = (tls_klaar[pos + 1] << 16) |
+                                 (tls_klaar[pos + 2] << 8) |
+                                 tls_klaar[pos + 3];
+            if (pos + 4 + bericht_lengte > inhoud_lengte) {
+                print("Handshake-bericht is afgekapt.\n");
+                tls_sluit();
+                return;
+            }
+            if (bericht_type == 11 || bericht_type == 15) {
+                certificaat_gezien = 1;
+                break;
+            }
+            if (bericht_type == 20) {      /* Finished */
+                if (bericht_lengte != 32) {
+                    print("Finished van de server klopt niet.\n");
+                    tls_sluit();
+                    return;
+                }
+                u8 finished_sleutel[32], verwacht[32];
+                hkdf_expand_label(s_hs_geheim, "finished",
+                                  nul32, 0, finished_sleutel, 32);
+                tls_transcript_hash(transcript_hash);
+                hmac_sha256(finished_sleutel, 32,
+                            transcript_hash, 32, verwacht);
+                int verschil = 0;
+                for (int j = 0; j < 32; j++)
+                    verschil |= verwacht[j] ^ tls_klaar[pos + 4 + j];
+                if (verschil != 0) {
+                    print("Finished van de server klopt NIET!\n");
+                    print("Eerlijk: ik stop de verbinding.\n");
+                    tls_sluit();
+                    return;
+                }
+                tls_transcript_voeg(tls_klaar + pos,
+                                    4 + bericht_lengte);
+                finished_ok = 1;
+            } else if (bericht_type == 8) {
+                /* EncryptedExtensions: mee in transcript */
+                tls_transcript_voeg(tls_klaar + pos,
+                                    4 + bericht_lengte);
+            } else {
+                print("Onbekend handshake-bericht van server.\n");
+                tls_sluit();
+                return;
+            }
+            pos += 4 + bericht_lengte;
+        }
+    }
+    if (certificaat_gezien) {
+        print("4. De server stuurt een certificaat mee.\n");
+        print("Eerlijk: dat kan ik nog niet controleren\n");
+        print("(X.509 lezen en ECDSA/RSA-handtekening\n");
+        print("zijn volgende lessen), dus ik stop hier\n");
+        print("in plaats van te doen alsof het klopt.\n");
+        tls_sluit();
+        return;
+    }
+    print("4. Finished van de server klopt: hij heeft\n");
+    print("   dezelfde sleutels als wij. Plezant!\n");
+
+    /* Applicatie-sleutels afleiden */
+    u8 master_geheim[32], c_app_geheim[32], s_app_geheim[32];
+    derive_secret(handshake_geheim, "derived", leeg_hash, afgeleid);
+    hkdf_extract(afgeleid, nul32, master_geheim);
+    tls_transcript_hash(transcript_hash);
+    derive_secret(master_geheim, "c ap traffic",
+                  transcript_hash, c_app_geheim);
+    derive_secret(master_geheim, "s ap traffic",
+                  transcript_hash, s_app_geheim);
+    u8 c_app_sleutel[32], c_app_iv[12];
+    u8 s_app_sleutel[32], s_app_iv[12];
+    hkdf_expand_label(c_app_geheim, "key", nul32, 0,
+                      c_app_sleutel, 32);
+    hkdf_expand_label(c_app_geheim, "iv", nul32, 0, c_app_iv, 12);
+    hkdf_expand_label(s_app_geheim, "key", nul32, 0,
+                      s_app_sleutel, 32);
+    hkdf_expand_label(s_app_geheim, "iv", nul32, 0, s_app_iv, 12);
+
+    /* Ons Finished-bericht, versleuteld met handshake-sleutel */
+    u8 finished_msg[36];
+    finished_msg[0] = 20;
+    finished_msg[1] = 0;
+    finished_msg[2] = 0;
+    finished_msg[3] = 32;
+    u8 finished_sleutel[32];
+    hkdf_expand_label(c_hs_geheim, "finished", nul32, 0,
+                      finished_sleutel, 32);
+    hmac_sha256(finished_sleutel, 32, transcript_hash, 32,
+                finished_msg + 4);
+    if (!tls_stuur_versleuteld(c_hs_sleutel, c_hs_iv, 0, 22,
+                               finished_msg, 36)) {
+        print("Ons Finished versturen lukte niet.\n");
+        tls_sluit();
+        return;
+    }
+    print("5. Ons Finished versleuteld gestuurd.\n");
+    print("   Applicatie-sleutels klaar (HKDF).\n");
+
+    /* HTTP-verzoek versleuteld sturen */
+    char verzoek[384];
+    int n = voeg_toe(verzoek, 0, "GET ");
+    n = voeg_toe(verzoek, n, pad);
+    n = voeg_toe(verzoek, n, " HTTP/1.1\r\nHost: ");
+    n = voeg_toe(verzoek, n, host);
+    if (poort != 443) {
+        n = voeg_toe(verzoek, n, ":");
+        n = voeg_getal_toe(verzoek, n, poort);
+    }
+    n = voeg_toe(verzoek, n,
+                 "\r\nUser-Agent: Geert-Browser/1.0 (Netscape-stijl)"
+                 "\r\nAccept: text/html, text/plain"
+                 "\r\nConnection: close\r\n\r\n");
+    u32 client_app_seq = 0;
+    if (!tls_stuur_versleuteld(c_app_sleutel, c_app_iv,
+                               client_app_seq, 23,
+                               (const u8 *)verzoek, n)) {
+        print("Versleuteld verzoek versturen lukte niet.\n");
+        tls_sluit();
+        return;
+    }
+    client_app_seq++;
+    print("6. HTTP GET ");
+    print(pad);
+    print(" versleuteld gestuurd.\n");
+
+    /* Antwoord versleuteld ontvangen en ontsleutelen */
+    static char antwoord[TLS_MAX_RECORD];
+    int antwoord_lengte = 0;
+    u32 server_app_seq = 0;
+    int alert_gezien = 0;
+    while (!alert_gezien &&
+           antwoord_lengte < (int)sizeof(antwoord) - 1) {
+        record_lengte = tls_lees_record(
+            &type, kop, antwoord_lengte > 0 ? 3000 : 8000);
+        if (record_lengte < 0)
+            break;
+        if (type == 20)
+            continue;
+        if (type != 23)
+            break;
+        int klaar_lengte = tls_aead_ontsleutel(
+            s_app_sleutel, s_app_iv, server_app_seq, kop,
+            tls_payload, record_lengte, tls_klaar);
+        server_app_seq++;
+        if (klaar_lengte < 1) {
+            print("Zegel van het antwoord klopt NIET!\n");
+            print("Eerlijk: antwoord geweigerd.\n");
+            tls_sluit();
+            return;
+        }
+        int einde = klaar_lengte;
+        while (einde > 0 && tls_klaar[einde - 1] == 0)
+            einde--;
+        if (einde < 1)
+            continue;
+        int binnen_type = tls_klaar[einde - 1];
+        int inhoud_lengte = einde - 1;
+        if (binnen_type == 21) {           /* alert: close_notify */
+            alert_gezien = 1;
+            break;
+        }
+        if (binnen_type != 23)
+            continue;                      /* bijv. session ticket */
+        for (int j = 0; j < inhoud_lengte &&
+             antwoord_lengte < (int)sizeof(antwoord) - 1; j++)
+            antwoord[antwoord_lengte++] = (char)tls_klaar[j];
+    }
+    antwoord[antwoord_lengte] = '\0';
+    if (antwoord_lengte == 0) {
+        print("Geen versleuteld antwoord ontvangen.\n");
+        print("Eerlijk: geen pagina om te tonen.\n");
+        tls_sluit();
+        return;
+    }
+    print("7. Antwoord ontsleuteld: ");
+    print_number(antwoord_lengte);
+    print(" bytes, zegels klopten.\n");
+
+    /* Netjes afsluiten: close_notify + FIN */
+    static const u8 close_notify[2] = { 1, 0 };
+    tls_stuur_versleuteld(c_app_sleutel, c_app_iv,
+                          client_app_seq, 21, close_notify, 2);
+    tls_sluit();
+
+    for (int j = 0; j < antwoord_lengte; j++)
+        http_antwoord[j] = antwoord[j];
+    http_lengte = antwoord_lengte;
+    http_antwoord[http_lengte] = '\0';
+    http_afgekapt = 0;
+    http_verwerk_antwoord();
+
+    char adres[224];
+    int a = voeg_toe(adres, 0, "https://");
+    a = voeg_toe(adres, a, host);
+    if (poort != 443) {
+        a = voeg_toe(adres, a, ":");
+        a = voeg_getal_toe(adres, a, poort);
+    }
+    voeg_toe(adres, a, pad);
+    browser_venster(adres);
+    print("Terug bij Alissa, ");
+    print(gebruikersnaam);
+    print(". ");
+    print(http_status);
+    print("\nVersleuteld gepraat met TLS 1.3-achtige\n");
+    print("handshake over TCP. Eerlijk: het certificaat\n");
+    print("van de site is nog niet gecontroleerd\n");
+    print("(X.509/ECDSA zijn volgende lessen), dus dat\n");
+    print("de site echt is wie hij zegt, is nog niet\n");
+    print("bewezen. Waarmee kan ik helpen?\n");
+}
+
 
 static void internet(void)
 {
@@ -5671,7 +6587,8 @@ static void internet(void)
     print("op te zoeken waar je site woont, of open met\n");
     print("les 4 (TCP + browser) een http-site:\n");
     print("browser example.com\n");
-    print("Eerlijk: https kan nog niet, alleen http.\n");
+    print("Versleuteld kan ook: veilig coldmania.be\n");
+    print("Eerlijk: certificaat controleren nog niet.\n");
 }
 
 static int grap_index = 0;
@@ -6187,7 +7104,8 @@ static void voer_commando_uit(const char *cmd)
         print("  bureaublad - iMac-look: menubalk, vensters, dock\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP opzoeken\n");
-        print("  browser <adres> - http-site openen (https nog niet)\n");
+        print("  browser <adres> - http-site openen\n");
+        print("  veilig <adres> - TLS over TCP, versleuteld (les 11)\n");
         print("  versleutel <tekst>, ontsleutel, hash <tekst>\n");
         print("  https, certificaat - uitleg TLS en certificaten\n");
         print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
@@ -6319,6 +7237,8 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "handtekening") ||
                str_equal_ci(woord, "ed25519")) {
         handtekening(arg);
+    } else if (str_equal_ci(woord, "veilig")) {
+        veilig(arg);
     } else if (str_equal_ci(woord, "agenda")) {
         agenda(arg);
     } else if (str_equal_ci(woord, "koop")) {
