@@ -1559,3 +1559,91 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   herstart (`bewaar`, ATA PIO in de QEMU-image)
 - [ ] Usb-driver, zodat Geert ook op een echte
   usb-stick kan bewaren
+- [x] Vensterrand (les 1 van 30): `vensterrand
+  uit/dun/dik/accent` rond alle vensters en kaarten
+- [x] Titellocatie (les 2 van 30): `titellocatie
+  midden/links/rechts` in de titelbalk
+- [x] Stoplicht rechts (les 3 van 30): `stoplicht
+  links/rechts` voor de rood/geel/groen-knoppen
+- [x] Icoonvorm (les 4 van 30): `icoonvorm
+  rond/zacht/vierkant` in dock en snelkoppelingen
+- [x] Patroon (les 5 van 30): `patroon
+  uit/stippen/strepen/raster` over de achtergrond
+- [x] Begroetingkleur (les 6 van 30):
+  `begroetingkleur wit/accent/geel/roze`
+- [x] Klokformaat (les 7 van 30): `klokformaat
+  24/12` in de menubalk, met AM/PM bij 12 uur
+- [x] Datumstijl (les 8 van 30): `datumstijl
+  kort/lang/cijfers` in de menubalk
+- [x] Dockgrootte (les 9 van 30): `dockgrootte
+  normaal/klein/groot` voor de dock-iconen
+- [x] Kaartenstijl (les 10 van 30): `kaartenstijl
+  normaal/glas/metal` voor kaarten en vensters
+- [x] Meldingenstijl (les 11 van 30):
+  `meldingenstijl pil/balk/compact` rechtsboven
+- [x] Widgetstijl (les 12 van 30): `widgetstijl
+  pil/kaart/compact` voor de widget rechtsboven
+- [x] Vastlabels (les 13 van 30): `vastlabels
+  aan/uit` onder snelkoppelingen linksboven
+- [x] Menulabels (les 14 van 30): `menulabels
+  aan/uit` voor de namen in de menubalk;
+  klikzones blijven werken
+- [x] Werkplekstart (les 15 van 30):
+  `werkplekstart overzicht/programmas/uiterlijk/
+  logboek` kiest de eerste Werkplek-tab.
+  `bewaar` zet alle 15 uiterlijk-keuzes op schijf
+- [x] Verhoog en verlaag (les 16 van 30):
+  bytecode `verhoog` en `verlaag` doen A + 1
+  en A - 1
+- [x] Wissel (les 17 van 30): bytecode `wissel`
+  ruilt registers A en B om
+- [x] Rest (les 18 van 30): bytecode `rest 3`
+  zet de rest van A gedeeld door 3 in A;
+  delen door nul is netjes fout
+- [x] Macht (les 19 van 30): bytecode `macht 2`
+  doet A tot de macht 2 (0 tot 10, begrensd)
+- [x] Kleinste en grootste (les 20 van 30):
+  bytecode `kleinste 5` en `grootste 5`
+  vergelijken A met een getal
+- [x] Positief en omkeer (les 21 van 30):
+  bytecode `positief` maakt A positief,
+  `omkeer` draait het teken om
+- [x] Toon (les 22 van 30): bytecode `toon 880`
+  piept via de PC-speaker (100 tot 2000 Hz)
+- [x] Tekst vragen (les 23 van 30): bytecode
+  `vraagtekst` vraagt een tekst, te tonen met
+  `zeg $tekst`
+- [x] Lengte (les 24 van 30): bytecode `lengte`
+  zet het aantal tekens van de gevraagde
+  tekst in A
+- [x] Schrijf bestand (les 25 van 30): bytecode
+  `schrijf brief Hallo` zet brief.txt klaar
+  als bestand, te lezen met `lees brief.txt`
+- [x] Versie (les 26 van 30): `versieprogramma
+  ochtend 2` zet de versie, zonder getal toont
+  Alissa hem; `info ochtend` toont hem ook en
+  `bewaar` zet hem op schijf
+- [x] Beschrijving (les 27 van 30):
+  `beschrijfprogramma ochtend Mijn routine`
+  bewaart een beschrijving bij je programma,
+  ook zichtbaar in `info ochtend`
+- [x] Vergelijken (les 28 van 30):
+  `vergelijkprogramma ochtend feest` toont
+  regels, tekens en versie van allebei en of
+  ze hetzelfde zijn
+- [x] Samenvoegen (les 29 van 30):
+  `samenvoegprogramma ochtend feest samen`
+  maakt een nieuw programma uit twee andere
+  (samen maximaal 63 tekens)
+- [x] Willekeurig programma (les 30 van 30,
+  reeks voltooid): `willekeurigprogramma`
+  laat Alissa zelf een eigen programma kiezen
+  en draaien. `help`, Tab-aanvulling,
+  grafische Help en Alissa-chat kennen de
+  nieuwe commando's. Eerlijk: bytecode blijft
+  code die Coldcore zelf uitvoert en eigen
+  programma's blijven reeksen commando's die
+  Alissa uitvoert, nog geen Windows- of
+  Mac-machinecode. Kernelruimte is verhoogd
+  naar 504 KiB zodat Coldcore kan blijven
+  groeien
