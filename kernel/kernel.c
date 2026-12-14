@@ -637,7 +637,57 @@ static const char *const commando_namen[] = {
     "widgetlabel", "patroondikte", "cursorkleur", "hovergrootte", "dockletter", "vastlabelkleur", "onderbalkstijl",
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
-    "preset", "presets", "lessen500", "les500", 0
+    "preset", "presets", "lessen500", "les500",
+    "programmasmetzeg",
+    "programmasmetvandaag",
+    "programmasmetdraai",
+    "programmasmetals",
+    "programmasmetvraag",
+    "programmasmetzet",
+    "programmasmetherhaal",
+    "programmasmetzolang",
+    "programmaszonderzeg",
+    "programmasmetversie",
+    "programmasmetbeschrijving",
+    "programmasmetgroep",
+    "programmasmetfavoriet",
+    "programmaszonderfavoriet",
+    "langstenaamprogramma",
+    "kortstenaamprogramma",
+    "gemiddeldenaamlengte",
+    "totaalregelsprogrammas",
+    "totaaltekensprogrammas",
+    "gemiddelderegels",
+    "gemiddeldetekens",
+    "meestewoordenprogramma",
+    "minstewoordenprogramma",
+    "programmasmetcijfer",
+    "programmasmetklinker",
+    "programmasmetmedeklinker",
+    "alfabetischeerste",
+    "alfabetischlaatste",
+    "codemetspring",
+    "codemetals",
+    "codemetzeg",
+    "codemetvraagtekst",
+    "codemetvraaggetal",
+    "codemetduw",
+    "codemetroep",
+    "codemettoon",
+    "codemetwacht",
+    "codemetsomcijfers",
+    "codemethoofdtekst",
+    "totaalcodeinstructies",
+    "gemiddeldecodeinstructies",
+    "langstecodenaam",
+    "kortstecodenaam",
+    "codemetlabel",
+    "programmasencodesamen",
+    "verhoudingprogrammacode",
+    "leegsteprogramma",
+    "volsteprogramma",
+    "nieuwsteprogramma",
+    "oudsteprogramma", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -12929,7 +12979,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "PRESET + BYTECODE TEKST/REGISTERS",
+            "PRESET + BYTECODE + RAPPORTEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -24695,9 +24745,302 @@ static int lessen500_code_op2(const char *woord, int *a,
         return -1;
     return 1;
 }
+
+/* --- 500-lessenreeks, batch 4 (lessen 151-200):
+ * 50 rapporten over eigen programma's en
+ * machineprogramma's in de huidige map. Elk
+ * commando telt of zoekt echt in je programma's. */
+static const struct { const char *naam; int soort;
+    const char *param; } lessen500_rapporten[50] = {
+    {"programmasmetzeg",0,"zeg"},
+    {"programmasmetvandaag",0,"vandaag"},
+    {"programmasmetdraai",0,"draai"},
+    {"programmasmetals",0,"als"},
+    {"programmasmetvraag",0,"vraag"},
+    {"programmasmetzet",0,"zet"},
+    {"programmasmetherhaal",0,"herhaal"},
+    {"programmasmetzolang",0,"zolang"},
+    {"programmaszonderzeg",1,"zeg"},
+    {"programmasmetversie",2,"versie"},
+    {"programmasmetbeschrijving",2,"beschrijf"},
+    {"programmasmetgroep",2,"groep"},
+    {"programmasmetfavoriet",2,"favoriet"},
+    {"programmaszonderfavoriet",2,"geenfavoriet"},
+    {"langstenaamprogramma",3,"langste"},
+    {"kortstenaamprogramma",3,"kortste"},
+    {"gemiddeldenaamlengte",3,"gemiddelde"},
+    {"totaalregelsprogrammas",4,"regels"},
+    {"totaaltekensprogrammas",4,"tekens"},
+    {"gemiddelderegels",4,"gemregels"},
+    {"gemiddeldetekens",4,"gemtekens"},
+    {"meestewoordenprogramma",4,"meestewoorden"},
+    {"minstewoordenprogramma",4,"minstewoorden"},
+    {"programmasmetcijfer",3,"cijfer"},
+    {"programmasmetklinker",3,"klinker"},
+    {"programmasmetmedeklinker",3,"medeklinker"},
+    {"alfabetischeerste",3,"eerste"},
+    {"alfabetischlaatste",3,"laatste"},
+    {"codemetspring",5,"spring"},
+    {"codemetals",5,"als"},
+    {"codemetzeg",5,"zeg"},
+    {"codemetvraagtekst",5,"vraagtekst"},
+    {"codemetvraaggetal",5,"vraaggetal"},
+    {"codemetduw",5,"duw"},
+    {"codemetroep",5,"roep"},
+    {"codemettoon",5,"toon"},
+    {"codemetwacht",5,"wacht"},
+    {"codemetsomcijfers",5,"somcijfers"},
+    {"codemethoofdtekst",5,"hoofdtekst"},
+    {"totaalcodeinstructies",6,"totaal"},
+    {"gemiddeldecodeinstructies",6,"gemiddelde"},
+    {"langstecodenaam",6,"langste"},
+    {"kortstecodenaam",6,"kortste"},
+    {"codemetlabel",6,"label"},
+    {"programmasencodesamen",7,"samen"},
+    {"verhoudingprogrammacode",7,"verhouding"},
+    {"leegsteprogramma",4,"minregels"},
+    {"volsteprogramma",4,"maxregels"},
+    {"nieuwsteprogramma",3,"nieuwste"},
+    {"oudsteprogramma",3,"oudste"}
+};
+static int tekst_bevat_ci(const char *tekst, const char *woord)
+{
+    int wl = str_len(woord);
+    for (int i = 0; tekst[i]; i++) {
+        int j = 0;
+        while (j < wl && tekst[i+j]) {
+            char a = tekst[i+j], b = woord[j];
+            if (a >= 'A' && a <= 'Z') a = (char)(a+32);
+            if (b >= 'A' && b <= 'Z') b = (char)(b+32);
+            if (a != b) break;
+            j++;
+        }
+        if (j == wl) return 1;
+    }
+    return 0;
+}
+static int woorden_tellen(const char *tekst)
+{
+    int n = 0, in = 0;
+    for (int i = 0; tekst[i]; i++) {
+        if (tekst[i] != ' ' && tekst[i] != ';') {
+            if (!in) n++;
+            in = 1;
+        } else in = 0;
+    }
+    return n;
+}
+static void korte_naam(const char *vol, int staart,
+                       char *uit, int max)
+{
+    int l = str_len(vol) - staart;
+    if (l < 0) l = 0;
+    int j = 0;
+    while (j < l && j < max - 1) { uit[j] = vol[j]; j++; }
+    uit[j] = '\0';
+}
+static int lessen500_rapport(const char *woord)
+{
+    int idx = -1;
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen500_rapporten[i].naam))
+            idx = i;
+    if (idx < 0) return 0;
+    int soort = lessen500_rapporten[idx].soort;
+    const char *param = lessen500_rapporten[idx].param;
+    int eigen = 0, code = 0, treffers = 0;
+    int totaal_regels = 0, totaal_tekens = 0;
+    int totaal_instr = 0, naam_som = 0;
+    char beste[24] = "", eerste[24] = "", laatste[24] = "";
+    int beste_waarde = -1;
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        if (!bestanden_lijst[i].actief ||
+            bestanden_lijst[i].map != huidige_map)
+            continue;
+        const char *vol = bestanden_lijst[i].naam;
+        int l = str_len(vol);
+        int is_eigen = l > 10 &&
+            str_equal_ci(vol + l - 10, ".programma");
+        int is_code = l > 5 &&
+            str_equal_ci(vol + l - 5, ".code");
+        if (!is_eigen && !is_code) continue;
+        char naam[24];
+        korte_naam(vol, is_eigen ? 10 : 5, naam, sizeof(naam));
+        const char *inhoud = bestanden_lijst[i].inhoud;
+        if (is_eigen) {
+            eigen++;
+            naam_som += str_len(naam);
+            totaal_regels += regels_tellen(inhoud);
+            totaal_tekens += str_len(inhoud);
+            if (!eerste[0] || str_equal_ci(naam, eerste) ||
+                naam[0] < eerste[0])
+                kopieer_tekst(eerste, naam, sizeof(eerste));
+            if (!laatste[0] || naam[0] > laatste[0])
+                kopieer_tekst(laatste, naam, sizeof(laatste));
+        } else {
+            code++;
+            totaal_instr += regels_tellen(inhoud);
+        }
+        int waarde = -1, treffer = 0;
+        if (soort == 0 && is_eigen)
+            treffer = tekst_bevat_ci(inhoud, param);
+        else if (soort == 1 && is_eigen)
+            treffer = !tekst_bevat_ci(inhoud, param);
+        else if (soort == 2 && is_eigen) {
+            if (str_equal_ci(param, "versie"))
+                treffer = versie_van(naam) > 0;
+            else if (str_equal_ci(param, "beschrijf"))
+                treffer = beschrijf_van(naam) != 0;
+            else if (str_equal_ci(param, "groep"))
+                treffer = groep_van(naam) != 0;
+            else if (str_equal_ci(param, "favoriet"))
+                treffer = is_favoriet(naam);
+            else treffer = !is_favoriet(naam);
+        } else if (soort == 3 && is_eigen) {
+            if (str_equal_ci(param, "langste") ||
+                str_equal_ci(param, "kortste"))
+                waarde = str_len(naam);
+            else if (str_equal_ci(param, "cijfer")) {
+                for (int j = 0; naam[j]; j++)
+                    if (naam[j] >= '0' && naam[j] <= '9')
+                        treffer = 1;
+            } else if (str_equal_ci(param, "klinker"))
+                treffer = is_klinker(naam[0]);
+            else if (str_equal_ci(param, "medeklinker"))
+                treffer = is_letter(naam[0]) &&
+                          !is_klinker(naam[0]);
+            else if (str_equal_ci(param, "oudste") && eigen == 1)
+                treffer = 1;
+            else if (str_equal_ci(param, "nieuwste"))
+                waarde = i;
+        } else if (soort == 4 && is_eigen) {
+            if (str_equal_ci(param, "meestewoorden") ||
+                str_equal_ci(param, "minstewoorden"))
+                waarde = woorden_tellen(inhoud);
+            else if (str_equal_ci(param, "minregels") ||
+                     str_equal_ci(param, "maxregels"))
+                waarde = regels_tellen(inhoud);
+        } else if (soort == 5 && is_code)
+            treffer = tekst_bevat_ci(inhoud, param);
+        else if (soort == 6 && is_code) {
+            if (str_equal_ci(param, "langste") ||
+                str_equal_ci(param, "kortste"))
+                waarde = str_len(naam);
+            else if (str_equal_ci(param, "label"))
+                treffer = tekst_bevat_ci(inhoud, ":");
+        }
+        if (treffer) {
+            treffers++;
+            print("  ");
+            print(naam);
+            print("\n");
+        }
+        if (waarde >= 0) {
+            int beter = beste_waarde < 0 ||
+                (str_equal_ci(param, "kortste") ||
+                 str_equal_ci(param, "minstewoorden") ||
+                 str_equal_ci(param, "minregels")
+                     ? waarde < beste_waarde
+                     : waarde > beste_waarde);
+            if (beter) {
+                beste_waarde = waarde;
+                kopieer_tekst(beste, naam, sizeof(beste));
+            }
+        }
+    }
+    print(lessen500_rapporten[idx].naam);
+    print(": ");
+    if (soort == 0 || soort == 1 || soort == 2) {
+        print_number(treffers);
+        print(" van ");
+        print_number(eigen);
+        print(" eigen programma's.\n");
+    } else if (soort == 5) {
+        print_number(treffers);
+        print(" van ");
+        print_number(code);
+        print(" machineprogramma's.\n");
+    } else if (soort == 3) {
+        if (str_equal_ci(param, "gemiddelde")) {
+            print_number(eigen ? naam_som / eigen : 0);
+            print(" tekens gemiddeld.\n");
+        } else if (str_equal_ci(param, "eerste")) {
+            print(eerste[0] ? eerste : "nog geen");
+            print("\n");
+        } else if (str_equal_ci(param, "laatste")) {
+            print(laatste[0] ? laatste : "nog geen");
+            print("\n");
+        } else if (str_equal_ci(param, "cijfer") ||
+                   str_equal_ci(param, "klinker") ||
+                   str_equal_ci(param, "medeklinker") ||
+                   str_equal_ci(param, "oudste")) {
+            print_number(treffers);
+            print(" van ");
+            print_number(eigen);
+            print(" eigen programma's.\n");
+        } else {
+            print(beste[0] ? beste : "nog geen");
+            print(" (");
+            print_number(beste_waarde < 0 ? 0 : beste_waarde);
+            print(")\n");
+        }
+    } else if (soort == 4) {
+        if (str_equal_ci(param, "regels")) {
+            print_number(totaal_regels); print(" regels.\n");
+        } else if (str_equal_ci(param, "tekens")) {
+            print_number(totaal_tekens); print(" tekens.\n");
+        } else if (str_equal_ci(param, "gemregels")) {
+            print_number(eigen ? totaal_regels / eigen : 0);
+            print(" regels gemiddeld.\n");
+        } else if (str_equal_ci(param, "gemtekens")) {
+            print_number(eigen ? totaal_tekens / eigen : 0);
+            print(" tekens gemiddeld.\n");
+        } else {
+            print(beste[0] ? beste : "nog geen");
+            print(" (");
+            print_number(beste_waarde < 0 ? 0 : beste_waarde);
+            print(")\n");
+        }
+    } else if (soort == 6) {
+        if (str_equal_ci(param, "totaal")) {
+            print_number(totaal_instr);
+            print(" instructies in ");
+            print_number(code);
+            print(" machineprogramma's.\n");
+        } else if (str_equal_ci(param, "gemiddelde")) {
+            print_number(code ? totaal_instr / code : 0);
+            print(" instructies gemiddeld.\n");
+        } else if (str_equal_ci(param, "label")) {
+            print_number(treffers);
+            print(" van ");
+            print_number(code);
+            print(" machineprogramma's.\n");
+        } else {
+            print(beste[0] ? beste : "nog geen");
+            print(" (");
+            print_number(beste_waarde < 0 ? 0 : beste_waarde);
+            print(")\n");
+        }
+    } else {
+        if (str_equal_ci(param, "samen")) {
+            print_number(eigen + code);
+            print(" programma's samen (");
+            print_number(eigen);
+            print(" eigen, ");
+            print_number(code);
+            print(" machine).\n");
+        } else {
+            int samen = eigen + code;
+            print_number(samen ? code * 100 / samen : 0);
+            print(" procent is machinecode.\n");
+        }
+    }
+    return 1;
+}
+
 /* Overzicht van de 500-lessenreeks: hoeveel er
  * echt af zijn groeit per batch van 50. */
-static int lessen500_klaar(void) { return 150; }
+static int lessen500_klaar(void) { return 200; }
 static void lessen500_commando(const char *arg)
 {
     char woord[24];
@@ -24756,6 +25099,16 @@ static void lessen500_commando(const char *arg)
             print("Dan: draaicode tel\n");
             return;
         }
+        if (nr <= 200) {
+            print("Les ");
+            print_number(nr);
+            print(" van 500: rapport '");
+            print(lessen500_rapporten[nr - 151].naam);
+            print("'. Ik draai het meteen:\n");
+            lessen500_rapport(
+                lessen500_rapporten[nr - 151].naam);
+            return;
+        }
     }
     print("500-lessenreeks: ");
     print_number(lessen500_klaar());
@@ -24766,6 +25119,8 @@ static void lessen500_commando(const char *arg)
     print("zoals tel10 en somcijfers.\n");
     print("Batch 3 (101-150): bytecode tekst, ");
     print("registers, geheugen en stapel.\n");
+    print("Batch 4 (151-200): programma-rapporten ");
+    print("zoals programmasmetzeg.\n");
     print("Een les bekijken/doen: les500 7\n");
 }
 
@@ -27394,6 +27749,7 @@ static void voer_commando_uit(const char *cmd)
         print("  preset lijst, lessen500 - 500-reeks\n");
         print("  bytecode: tel10, maal4, somcijfers\n");
         print("  bytecode: hoofdtekst, telklinkers\n");
+        print("  programmasmetzeg - programma-rapport\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -27804,6 +28160,8 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "lessen500") ||
                str_equal_ci(woord, "les500")) {
         lessen500_commando(arg);
+    } else if (lessen500_rapport(woord)) {
+        /* batch 4: rapporten, al uitgevoerd */
     } else if (str_equal_ci(woord, "hoeken") ||
                str_equal_ci(woord, "schaduw") ||
                str_equal_ci(woord, "docklabels") ||

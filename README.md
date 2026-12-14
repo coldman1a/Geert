@@ -2076,3 +2076,59 @@ tellen zet de uitkomst in register A.
 - [x] Les 148: bytecode `maxgeheugen`
 - [x] Les 149: bytecode `telgeheugen`
 - [x] Les 150: bytecode `stapelhoogte`
+
+### Batch 4: lessen 151-200, programma-rapporten
+
+Elk rapport telt of zoekt echt in je eigen en
+machineprogramma's in de huidige map.
+
+- [x] Les 151: rapport `programmasmetzeg`
+- [x] Les 152: rapport `programmasmetvandaag`
+- [x] Les 153: rapport `programmasmetdraai`
+- [x] Les 154: rapport `programmasmetals`
+- [x] Les 155: rapport `programmasmetvraag`
+- [x] Les 156: rapport `programmasmetzet`
+- [x] Les 157: rapport `programmasmetherhaal`
+- [x] Les 158: rapport `programmasmetzolang`
+- [x] Les 159: rapport `programmaszonderzeg`
+- [x] Les 160: rapport `programmasmetversie`
+- [x] Les 161: rapport `programmasmetbeschrijving`
+- [x] Les 162: rapport `programmasmetgroep`
+- [x] Les 163: rapport `programmasmetfavoriet`
+- [x] Les 164: rapport `programmaszonderfavoriet`
+- [x] Les 165: rapport `langstenaamprogramma`
+- [x] Les 166: rapport `kortstenaamprogramma`
+- [x] Les 167: rapport `gemiddeldenaamlengte`
+- [x] Les 168: rapport `totaalregelsprogrammas`
+- [x] Les 169: rapport `totaaltekensprogrammas`
+- [x] Les 170: rapport `gemiddelderegels`
+- [x] Les 171: rapport `gemiddeldetekens`
+- [x] Les 172: rapport `meestewoordenprogramma`
+- [x] Les 173: rapport `minstewoordenprogramma`
+- [x] Les 174: rapport `programmasmetcijfer`
+- [x] Les 175: rapport `programmasmetklinker`
+- [x] Les 176: rapport `programmasmetmedeklinker`
+- [x] Les 177: rapport `alfabetischeerste`
+- [x] Les 178: rapport `alfabetischlaatste`
+- [x] Les 179: rapport `codemetspring`
+- [x] Les 180: rapport `codemetals`
+- [x] Les 181: rapport `codemetzeg`
+- [x] Les 182: rapport `codemetvraagtekst`
+- [x] Les 183: rapport `codemetvraaggetal`
+- [x] Les 184: rapport `codemetduw`
+- [x] Les 185: rapport `codemetroep`
+- [x] Les 186: rapport `codemettoon`
+- [x] Les 187: rapport `codemetwacht`
+- [x] Les 188: rapport `codemetsomcijfers`
+- [x] Les 189: rapport `codemethoofdtekst`
+- [x] Les 190: rapport `totaalcodeinstructies`
+- [x] Les 191: rapport `gemiddeldecodeinstructies`
+- [x] Les 192: rapport `langstecodenaam`
+- [x] Les 193: rapport `kortstecodenaam`
+- [x] Les 194: rapport `codemetlabel`
+- [x] Les 195: rapport `programmasencodesamen`
+- [x] Les 196: rapport `verhoudingprogrammacode`
+- [x] Les 197: rapport `leegsteprogramma`
+- [x] Les 198: rapport `volsteprogramma`
+- [x] Les 199: rapport `nieuwsteprogramma`
+- [x] Les 200: rapport `oudsteprogramma`
