@@ -11,7 +11,8 @@
  *             coldmania, site, internet, netwerk, dns, zoek,
  *             browser, open, versleutel, ontsleutel, hash, https,
  *             toevalsgetal, willekeurig, sleutel,
- *             geheim, ongeheim,
+ *             geheim, ongeheim, bewaak, controleer,
+ *             knoei, certificaat,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -3646,7 +3647,7 @@ static void hash(const char *arg)
  * wat Geert nog moet leren voor coldmania.be echt open kan. */
 static void https_uitleg(void)
 {
-    print("Internet les 5, 6 en 7: wat doet https (TLS)?\n");
+    print("Internet les 5 tot 8: wat doet https (TLS)?\n");
     print("Bij http kan iedereen onderweg meelezen en zelfs\n");
     print("de pagina veranderen. Bij https spreken browser\n");
     print("en site eerst geheime sleutels af (de handshake),\n");
@@ -3661,11 +3662,13 @@ static void https_uitleg(void)
     print("getallen en sleutels afspreken kan hij nu als\n");
     print("oefening (typ 'toevalsgetal' en 'sleutel'), en\n");
     print("echt versleutelen met ChaCha20 kan hij ook\n");
-    print("(typ 'geheim hallo geert' en 'ongeheim').\n");
+    print("(typ 'geheim hallo geert' en 'ongeheim'), en\n");
+    print("bewaken tegen knoeien met Poly1305 ook\n");
+    print("(typ 'bewaak hallo geert' en 'controleer').\n");
     print("Echte https naar coldmania.be vraagt nog lessen:\n");
-    print("certificaten controleren, de TLS-handshake zelf,\n");
-    print("echte sleutels (X25519) en bewaking tegen\n");
-    print("veranderingen onderweg (Poly1305).\n");
+    print("certificaten controleren (typ 'certificaat'),\n");
+    print("de TLS-handshake zelf en echte sleutels\n");
+    print("(X25519) in plaats van de kleine oefening.\n");
 }
 
 /* --- Internet, les 6: toevalsgetallen en sleutels afspreken ---
@@ -4078,8 +4081,8 @@ static void geheim(const char *arg)
             "als in https (TLS), geen speelgoed meer.\n"
           : "Zelftest: ChaCha20 klopt NIET.\n");
     print("Eerlijk: de sleutel komt nog uit de kleine\n");
-    print("Diffie-Hellman-oefening van les 6 en bewaking\n");
-    print("tegen veranderingen (Poly1305) ontbreekt nog.\n");
+    print("Diffie-Hellman-oefening van les 6. Bewaking\n");
+    print("tegen knoeien kan sinds les 8 met 'bewaak'.\n");
 }
 
 /* Commando 'ongeheim': ontsleutelt het laatste 'geheim'.
@@ -4134,6 +4137,309 @@ static void ongeheim(const char *arg)
         put_char(c >= ' ' && c < 127 ? c : '?');
     }
     put_char('\n');
+}
+
+/* --- Internet, les 8: bewaking met Poly1305 + certificaten ---
+ * Versleutelen alleen (les 7) verbergt de tekst, maar een
+ * aanvaller kan onderweg bits omdraaien en de ontvanger
+ * merkt niets. https gebruikt daarom ChaCha20-Poly1305:
+ * eerst versleutelen, daarna een zegel (Poly1305) over de
+ * cijfertekst. Klopt het zegel niet, dan is er geknoeid
+ * en wordt het bericht geweigerd.
+ * Poly1305 rekent met een geheim getal r (geklemd) modulo
+ * het priemgetal 2^130-5, in stukjes van 26 bits, en telt
+ * er een tweede geheim s bij op. De eenmalige Poly1305-
+ * sleutel komt, net als in TLS, uit ChaCha20-blok 0; de
+ * tekst zelf wordt versleuteld vanaf blok 1.
+ * Eerlijk: algoritme en opbouw zijn echt (RFC 8439), maar
+ * onze sessiesleutel komt nog uit de kleine Diffie-
+ * Hellman-oefening en certificaten controleren kan nog
+ * niet. Dit is dus nog geen echte https. */
+
+typedef unsigned long long u64;
+
+static void poly1305(const u8 sleutel[32], const u8 *bericht,
+                     int lengte, u8 zegel[16])
+{
+    u32 t0 = laad32_le(sleutel);
+    u32 t1 = laad32_le(sleutel + 4);
+    u32 t2 = laad32_le(sleutel + 8);
+    u32 t3 = laad32_le(sleutel + 12);
+    /* r in 5 stukjes van 26 bits, met de klem van RFC 8439 */
+    u64 r0 = t0 & 0x3ffffffu;
+    u64 r1 = ((t0 >> 26) | (t1 << 6)) & 0x3ffff03u;
+    u64 r2 = ((t1 >> 20) | (t2 << 12)) & 0x3ffc0ffu;
+    u64 r3 = ((t2 >> 14) | (t3 << 18)) & 0x3f03fffu;
+    u64 r4 = (t3 >> 8) & 0x00fffffu;
+    u64 s1 = r1 * 5, s2 = r2 * 5, s3 = r3 * 5, s4 = r4 * 5;
+    u64 h0 = 0, h1 = 0, h2 = 0, h3 = 0, h4 = 0;
+
+    while (lengte > 0) {
+        int blok_lengte = lengte > 16 ? 16 : lengte;
+        u8 buf[16];
+        for (int i = 0; i < 16; i++)
+            buf[i] = 0;
+        for (int i = 0; i < blok_lengte; i++)
+            buf[i] = bericht[i];
+        u64 hibit;
+        if (blok_lengte == 16) {
+            hibit = (u64)1 << 24;  /* de extra 1-bit bovenaan */
+        } else {
+            buf[blok_lengte] = 1;  /* 1-byte achter kort blok */
+            hibit = 0;
+        }
+        t0 = laad32_le(buf);
+        t1 = laad32_le(buf + 4);
+        t2 = laad32_le(buf + 8);
+        t3 = laad32_le(buf + 12);
+        h0 += t0 & 0x3ffffffu;
+        h1 += ((t0 >> 26) | (t1 << 6)) & 0x3ffffffu;
+        h2 += ((t1 >> 20) | (t2 << 12)) & 0x3ffffffu;
+        h3 += ((t2 >> 14) | (t3 << 18)) & 0x3ffffffu;
+        h4 += (t3 >> 8) | hibit;
+
+        /* h = h * r modulo 2^130-5 (stukjes boven 130 bits
+         * tellen 5 keer mee aan de onderkant) */
+        u64 d0 = h0 * r0 + h1 * s4 + h2 * s3 + h3 * s2 + h4 * s1;
+        u64 d1 = h0 * r1 + h1 * r0 + h2 * s4 + h3 * s3 + h4 * s2;
+        u64 d2 = h0 * r2 + h1 * r1 + h2 * r0 + h3 * s4 + h4 * s3;
+        u64 d3 = h0 * r3 + h1 * r2 + h2 * r1 + h3 * r0 + h4 * s4;
+        u64 d4 = h0 * r4 + h1 * r3 + h2 * r2 + h3 * r1 + h4 * r0;
+        u64 c;
+        c = d0 >> 26; h0 = d0 & 0x3ffffffu; d1 += c;
+        c = d1 >> 26; h1 = d1 & 0x3ffffffu; d2 += c;
+        c = d2 >> 26; h2 = d2 & 0x3ffffffu; d3 += c;
+        c = d3 >> 26; h3 = d3 & 0x3ffffffu; d4 += c;
+        c = d4 >> 26; h4 = d4 & 0x3ffffffu; h0 += c * 5;
+        c = h0 >> 26; h0 &= 0x3ffffffu; h1 += c;
+
+        bericht += blok_lengte;
+        lengte -= blok_lengte;
+    }
+
+    /* Laatste overdrachten netjes verdelen */
+    u64 c;
+    c = h1 >> 26; h1 &= 0x3ffffffu; h2 += c;
+    c = h2 >> 26; h2 &= 0x3ffffffu; h3 += c;
+    c = h3 >> 26; h3 &= 0x3ffffffu; h4 += c;
+    c = h4 >> 26; h4 &= 0x3ffffffu; h0 += c * 5;
+    c = h0 >> 26; h0 &= 0x3ffffffu; h1 += c;
+
+    /* Als h nog groter is dan 2^130-5, trek dat eraf */
+    u64 h[5] = {h0, h1, h2, h3, h4};
+    const u64 p[5] = {0x3fffffbu, 0x3ffffffu, 0x3ffffffu,
+                      0x3ffffffu, 0x3ffffffu};
+    int groter = 1;
+    for (int i = 4; i >= 0; i--) {
+        if (h[i] > p[i]) { groter = 1; break; }
+        if (h[i] < p[i]) { groter = 0; break; }
+    }
+    if (groter) {
+        int leen = 0;
+        for (int i = 0; i < 5; i++) {
+            u64 aftrek = p[i] + (u64)leen;
+            if (h[i] >= aftrek) {
+                h[i] -= aftrek;
+                leen = 0;
+            } else {
+                h[i] += ((u64)1 << 26) - aftrek;
+                leen = 1;
+            }
+        }
+    }
+
+    /* Zegel = (h + s) modulo 2^128, s is de tweede helft
+     * van de sleutel */
+    u32 f[4];
+    f[0] = (u32)h[0] | ((u32)h[1] << 26);
+    f[1] = (u32)(h[1] >> 6) | ((u32)h[2] << 20);
+    f[2] = (u32)(h[2] >> 12) | ((u32)h[3] << 14);
+    f[3] = (u32)(h[3] >> 18) | ((u32)h[4] << 8);
+    u64 som = 0;
+    for (int i = 0; i < 4; i++) {
+        som += (u64)f[i] + laad32_le(sleutel + 16 + i * 4);
+        bewaar32_le(zegel + i * 4, (u32)som);
+        som >>= 32;
+    }
+}
+
+/* Bekende testvector uit RFC 8439: deze sleutel en tekst
+ * geven zegel a8061dc1...0c0127a9. */
+static int poly1305_zelftest(void)
+{
+    static const u8 sleutel[32] = {
+        0x85, 0xd6, 0xbe, 0x78, 0x57, 0x55, 0x6d, 0x33,
+        0x7f, 0x44, 0x52, 0xfe, 0x42, 0xd5, 0x06, 0xa8,
+        0x01, 0x03, 0x80, 0x8a, 0xfb, 0x0d, 0xb2, 0xfd,
+        0x4a, 0xbf, 0xf6, 0xaf, 0x41, 0x49, 0xf5, 0x1b
+    };
+    static const u8 verwacht[16] = {
+        0xa8, 0x06, 0x1d, 0xc1, 0x30, 0x51, 0x36, 0xc6,
+        0xc2, 0x2b, 0x8b, 0xaf, 0x0c, 0x01, 0x27, 0xa9
+    };
+    const char *tekst = "Cryptographic Forum Research Group";
+    u8 zegel[16];
+    poly1305(sleutel, (const u8 *)tekst, 34, zegel);
+    for (int i = 0; i < 16; i++)
+        if (zegel[i] != verwacht[i])
+            return 0;
+    return 1;
+}
+
+/* Zegel over cijfertekst zoals in TLS (RFC 8439): de
+ * Poly1305-sleutel is ChaCha20-blok 0, het zegel gaat
+ * over de cijfertekst met opvulling en de lengtes erbij.
+ * Er is hier geen extra openlijke data (AAD leeg). */
+static void zegel_bereken(const u8 nonce[12],
+                          const u8 *cijfertekst, int lengte,
+                          u8 zegel[16])
+{
+    u8 blok[64];
+    chacha20_blok(sessiesleutel, nonce, 0, blok);
+    u8 gegevens[128];
+    int pos = 0;
+    for (int i = 0; i < lengte; i++)
+        gegevens[pos++] = cijfertekst[i];
+    while (pos % 16 != 0)
+        gegevens[pos++] = 0;
+    for (int i = 0; i < 8; i++)
+        gegevens[pos++] = 0;          /* lengte openlijke data */
+    bewaar32_le(gegevens + pos, (u32)lengte);
+    pos += 4;
+    bewaar32_le(gegevens + pos, 0);
+    pos += 4;
+    poly1305(blok, gegevens, pos, zegel);
+}
+
+static u8 bewaak_cijfertekst[96];
+static int bewaak_lengte = 0;
+static u8 bewaak_nonce[12];
+static u8 bewaak_zegel[16];
+static int bewaak_gekoeid = 0;
+
+/* Commando 'bewaak <tekst>': versleutel en zet er een
+ * Poly1305-zegel op, zoals https dat doet. */
+static void bewaak(const char *arg)
+{
+    if (!arg || !*arg) {
+        print("Zo bewaak je een bericht: bewaak <tekst>\n");
+        print("Bijvoorbeeld: bewaak hallo geert\n");
+        return;
+    }
+    if (!sessiesleutel_klaar) {
+        print("Eerst een sessiesleutel afspreken (les 6):\n");
+        sleutel();
+        print("\n");
+    }
+    toeval_bytes(bewaak_nonce, 12);
+    bewaak_lengte = 0;
+    while (arg[bewaak_lengte] && bewaak_lengte < 95)
+        bewaak_lengte++;
+    chacha20(sessiesleutel, bewaak_nonce, (const u8 *)arg,
+             bewaak_cijfertekst, bewaak_lengte);
+    zegel_bereken(bewaak_nonce, bewaak_cijfertekst,
+                  bewaak_lengte, bewaak_zegel);
+    bewaak_gekoeid = 0;
+
+    print("Internet les 8: versleuteld + bewaakt\n");
+    print("(ChaCha20-Poly1305, zoals in https).\n");
+    print("Klaar tekst:       ");
+    print(arg);
+    print("\nVersleuteld (hex): ");
+    for (int i = 0; i < bewaak_lengte; i++) {
+        print_hex2(bewaak_cijfertekst[i]);
+        if (i % 2 == 1 && i + 1 < bewaak_lengte)
+            put_char(' ');
+    }
+    print("\nZegel (Poly1305):  ");
+    for (int i = 0; i < 16; i++) {
+        print_hex2(bewaak_zegel[i]);
+        if (i % 2 == 1 && i + 1 < 16)
+            put_char(' ');
+    }
+    print("\nControleer met: controleer\n");
+    print("Of doe alsof een aanvaller knoeit: knoei\n");
+    print(poly1305_zelftest()
+          ? "Zelftest: Poly1305 klopt met de bekende\n"
+            "testvector uit RFC 8439 (a8061dc1...27a9).\n"
+          : "Zelftest: Poly1305 klopt NIET.\n");
+    print("Eerlijk: de sleutel komt nog uit de kleine\n");
+    print("Diffie-Hellman-oefening en certificaten\n");
+    print("controleren kan nog niet (typ 'certificaat').\n");
+}
+
+/* Commando 'knoei': doe alsof een aanvaller onderweg een
+ * bit van de cijfertekst omdraait. */
+static void knoei(void)
+{
+    if (bewaak_lengte == 0) {
+        print("Er is nog geen bewaakt bericht, ");
+        print(gebruikersnaam);
+        print(".\nTyp eerst: bewaak hallo geert\n");
+        return;
+    }
+    bewaak_cijfertekst[0] ^= 1;
+    bewaak_gekoeid = !bewaak_gekoeid;
+    print("Een aanvaller draait stiekem een bit om in\n");
+    print("de cijfertekst... Typ nu: controleer\n");
+}
+
+/* Commando 'controleer': klopt het zegel nog? Alleen dan
+ * wordt het bericht ontsleuteld en getoond. */
+static void controleer(void)
+{
+    if (bewaak_lengte == 0) {
+        print("Er is nog geen bewaakt bericht, ");
+        print(gebruikersnaam);
+        print(".\nTyp eerst: bewaak hallo geert\n");
+        return;
+    }
+    u8 zegel[16];
+    zegel_bereken(bewaak_nonce, bewaak_cijfertekst,
+                  bewaak_lengte, zegel);
+    int verschil = 0;
+    for (int i = 0; i < 16; i++)
+        verschil |= zegel[i] ^ bewaak_zegel[i];
+    if (verschil != 0) {
+        print("Zegel klopt NIET! Er is onderweg geknoeid\n");
+        print("met het bericht, dus ik weiger het te\n");
+        print("ontsleutelen. Zo beschermt https je ook.\n");
+        return;
+    }
+    u8 klaar[96];
+    chacha20(sessiesleutel, bewaak_nonce, bewaak_cijfertekst,
+             klaar, bewaak_lengte);
+    print("Zegel klopt: niemand heeft geknoeid.\n");
+    print("Bericht: ");
+    for (int i = 0; i < bewaak_lengte; i++) {
+        char c = (char)klaar[i];
+        put_char(c >= ' ' && c < 127 ? c : '?');
+    }
+    put_char('\n');
+}
+
+/* Commando 'certificaat': uitleg wat een certificaat is.
+ * Eerlijk: echt controleren kan Geert nog niet. */
+static void certificaat_uitleg(void)
+{
+    print("Internet les 8: wat is een certificaat?\n");
+    print("Versleutelen bewijst niet met wie je praat.\n");
+    print("Een aanvaller kan zich voordoen als\n");
+    print("coldmania.be en zelf sleutels met je\n");
+    print("afspreken. Daarom toont een echte site een\n");
+    print("certificaat: een digitaal paspoort met de\n");
+    print("naam van de site en zijn openbare sleutel,\n");
+    print("ondertekend door een vertrouwde uitgever\n");
+    print("(zoals Let's Encrypt). De browser controleert\n");
+    print("de handtekening, de naam en de vervaldatum.\n");
+    print("Klopt iets niet, dan waarschuwt hij je.\n");
+    print("Eerlijk: Geert kan certificaten nog niet\n");
+    print("controleren. Daarvoor moet hij eerst leren:\n");
+    print("handtekeningen (RSA of ECDSA), het X.509-\n");
+    print("formaat lezen en de TLS-handshake zelf.\n");
+    print("Bewaking tegen knoeien kan hij nu wel:\n");
+    print("typ 'bewaak hallo geert', 'knoei' en\n");
+    print("'controleer'.\n");
 }
 
 static void internet(void)
@@ -4729,9 +5035,10 @@ static void voer_commando_uit(const char *cmd)
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP opzoeken\n");
         print("  browser <adres> - http-site openen (https nog niet)\n");
         print("  versleutel <tekst>, ontsleutel, hash <tekst>\n");
-        print("  https - uitleg over TLS (nog geen echte https)\n");
+        print("  https, certificaat - uitleg TLS en certificaten\n");
         print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
         print("  geheim <tekst>, ongeheim - ChaCha20 echt (les 7)\n");
+        print("  bewaak <tekst>, controleer, knoei - Poly1305\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
@@ -4833,6 +5140,15 @@ static void voer_commando_uit(const char *cmd)
         geheim(arg);
     } else if (str_equal_ci(woord, "ongeheim")) {
         ongeheim(arg);
+    } else if (str_equal_ci(woord, "bewaak")) {
+        bewaak(arg);
+    } else if (str_equal_ci(woord, "controleer")) {
+        controleer();
+    } else if (str_equal_ci(woord, "knoei")) {
+        knoei();
+    } else if (str_equal_ci(woord, "certificaat") ||
+               str_equal_ci(woord, "certificaten")) {
+        certificaat_uitleg();
     } else if (str_equal_ci(woord, "agenda")) {
         agenda(arg);
     } else if (str_equal_ci(woord, "koop")) {
