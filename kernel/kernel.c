@@ -533,7 +533,8 @@ static const char *const commando_namen[] = {
     "wachtwoord", "map", "mappen", "ga", "waar",
     "bestand", "bestanden", "lees", "bewaar", "opslag",
     "schijf", "herstart", "wis", "hallo", "grap",
-    "opnieuw", 0
+    "programmas", "programma", "launchpad", "apps",
+    "start", "opnieuw", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6715,6 +6716,8 @@ static const char *gfx_klik_naam(int x, int y)
         return apps[(x - 43) / 46];         /* dock */
     if (y < 26 && x < 96)
         return "INSTELLINGEN";  /* logo + GEERT in menubalk */
+    if (y < 26 && x >= 308 && x < 404)
+        return "PROGRAMMAS";    /* programma's in menubalk */
     if (y < 26)
         return "MENUBALK";
     if (y < 78)
@@ -7358,6 +7361,43 @@ static void gfx_chat_vraag_stel(const char *vraag)
     a[n] = '\0';
 }
 static const char *gfx_start_app = 0;
+/* Programma's starten (nieuwe reeks les 16 van 20):
+ * een Launchpad zoals op een iMac met alle programma's
+ * als grote iconen. Klikken start het programma in
+ * zijn eigen venster; in tekst kan het ook met
+ * 'programma's' (overzicht) en 'start reken'. Zo leert
+ * Geert programma's draaien: eerst de ingebouwde
+ * programma's netjes starten, later losse programma's. */
+static int gfx_launchpad = 0;
+static const char *const gfx_programmas[] = {
+    "KALENDER", "BROWSER", "NOTITIES", "TAKEN",
+    "BOODSCHAPPEN", "MUZIEK", "SPEL", "BESTANDEN",
+    "COLDMANIA", "REKEN", "TEKEN", "HELP",
+    "KLOK", "ALISSA", "GEWICHT", "INSTELLINGEN"
+};
+static const u32 gfx_programma_kleuren[] = {
+    0x00e04040, 0x0040a0e0, 0x00e0c040, 0x0040c060,
+    0x00e08030, 0x00a060e0, 0x004060e0, 0x0040b0c0,
+    0x00f2f2f5, 0x00208040, 0x00e040a0, 0x00808088,
+    0x001c1c22, 0x00d05090, 0x0030b060, 0x00606878
+};
+#define AANTAL_PROGRAMMAS 16
+/* Naam (ook klein of als bijnaam) -> programma, of 0 */
+static const char *gfx_programma_zoek(const char *naam)
+{
+    for (int i = 0; i < AANTAL_PROGRAMMAS; i++)
+        if (str_equal_ci(naam, gfx_programmas[i]))
+            return gfx_programmas[i];
+    if (str_equal_ci(naam, "agenda")) return "KALENDER";
+    if (str_equal_ci(naam, "notitie")) return "NOTITIES";
+    if (str_equal_ci(naam, "taak")) return "TAKEN";
+    if (str_equal_ci(naam, "boodsch")) return "BOODSCHAPPEN";
+    if (str_equal_ci(naam, "bestand")) return "BESTANDEN";
+    if (str_equal_ci(naam, "rekenmachine")) return "REKEN";
+    if (str_equal_ci(naam, "chat")) return "ALISSA";
+    if (str_equal_ci(naam, "grafiek")) return "GEWICHT";
+    return 0;
+}
 static const int gfx_sin60[60] = {
     0, 105, 208, 309, 407, 500, 588, 669, 743, 809,
     866, 914, 951, 978, 995, 1000, 995, 978, 951, 914,
@@ -7464,7 +7504,10 @@ static void gfx_onderbalk(const char *open_app)
     }
     gfx_rond_vlak(42, 443, 556, 34, 12, 0x00081018);
     gfx_rond_vlak(40, 441, 560, 34, 12, 0x00182844);
-    if (open_app && str_equal_ci(open_app, "NOTITIES")) {
+    if (gfx_launchpad) {
+        gfx_tekst(320, 448, "KLIK EEN PROGRAMMA OM HET TE STARTEN", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "NOTITIES")) {
         gfx_tekst(320, 448, "TYP IN NOTITIES - BACKSPACE WIST", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "TAKEN")) {
@@ -7508,7 +7551,7 @@ static void gfx_onderbalk(const char *open_app)
         gfx_tekst(320, 448, "RODE KNOP SLUIT - SLEEP TITELBALK = VERPLAATS", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "KLIK DOCK OM TE WISSELEN - TOETS = TEKST", 1, 0x0090a8c8);
     } else {
-        gfx_tekst(320, 448, "KLIK OP DOCK OF KAART OM APP TE OPENEN", 1, 0x0090a8c8);
+        gfx_tekst(320, 448, "KLIK DOCK/KAART OF PROGRAMMA'S IN MENUBALK", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "TOETS = TERUG NAAR TEKST", 1, 0x0090a8c8);
     }
 }
@@ -7557,7 +7600,7 @@ static void gfx_muis_lus(void)
 
     u8 pakket[3];
     int idx = 0;
-    const char *open_app = gfx_start_app;
+    const char *open_app = gfx_launchpad ? 0 : gfx_start_app;
     if (open_app) {
         gfx_app_venster(open_app);
         gfx_onderbalk(open_app);
@@ -7607,8 +7650,18 @@ static void gfx_muis_lus(void)
             }
             if (data & 0x80)                /* losgelaten */
                 continue;
-            if (data == 0x01)               /* Esc = terug */
+            if (data == 0x01) {             /* Esc = terug */
+                if (gfx_launchpad) {
+                    gfx_launchpad = 0;
+                    muis_cursor_wis();
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                    if (heeft_muis)
+                        muis_cursor_teken();
+                    continue;
+                }
                 break;
+            }
             if (open_app && (str_equal_ci(open_app, "NOTITIES") ||
                              str_equal_ci(open_app, "TAKEN") ||
                              str_equal_ci(open_app, "KALENDER") ||
@@ -7864,7 +7917,28 @@ static void gfx_muis_lus(void)
         if (klik) {
             const char *naam = gfx_klik_naam(muis_x, muis_y);
             muis_cursor_wis();
-            if (open_app &&
+            if (gfx_launchpad) {
+                /* Klik in het Launchpad: programma starten
+                 * in zijn eigen venster, of terug naar het
+                 * bureaublad als je buiten de iconen klikt. */
+                int kolom = -1, rij = -1;
+                if (muis_x >= 72 && muis_x < 72 + 4 * 132 &&
+                    (muis_x - 72) % 132 < 100)
+                    kolom = (muis_x - 72) / 132;
+                if (muis_y >= 96 && muis_y < 96 + 4 * 84 &&
+                    (muis_y - 96) % 84 < 80)
+                    rij = (muis_y - 96) / 84;
+                gfx_launchpad = 0;
+                gfx_bureaublad_teken();
+                if (kolom >= 0 && rij >= 0) {
+                    open_app = gfx_programmas[rij * 4 + kolom];
+                    gfx_app_venster(open_app);
+                    gfx_onderbalk(open_app);
+                } else {
+                    open_app = 0;
+                    gfx_onderbalk(0);
+                }
+            } else if (open_app &&
                 muis_x >= venster_x + 6 && muis_x < venster_x + 26 &&
                 muis_y >= venster_y + 6 && muis_y < venster_y + 26) {
                 /* Rode stoplichtknop van het app-venster */
@@ -8176,6 +8250,13 @@ static void gfx_muis_lus(void)
                 sleept = 1;
                 sleep_dx = muis_x - venster_x;
                 sleep_dy = muis_y - venster_y;
+            } else if (naam && str_equal_ci(naam, "PROGRAMMAS")) {
+                /* PROGRAMMA'S in de menubalk: Launchpad met
+                 * alle programma's als grote iconen. */
+                gfx_launchpad = 1;
+                open_app = 0;
+                gfx_bureaublad_teken();
+                gfx_onderbalk(0);
             } else if (naam && !str_equal_ci(naam, "MENUBALK") &&
                        (!open_app || muis_y >= 368 ||
                         muis_x < venster_x ||
@@ -8264,6 +8345,7 @@ static void gfx_bureaublad_teken(void)
     gfx_tekst_links(34, 6, "GEERT", 2, GFX_TEKST);
     gfx_tekst_links(108, 10, "ARCHIEF  BEWERK  WEERGAVE  HELP",
                     1, GFX_TEKST);
+    gfx_tekst_links(316, 10, "PROGRAMMA'S", 1, GFX_ACCENT);
     if (t.month >= 1 && t.month <= 12) {
         n = voeg_toe(regel, 0, dagen_kort[weekdag(t.year, t.month, t.day)]);
         n = voeg_toe(regel, n, " ");
@@ -8281,6 +8363,46 @@ static void gfx_bureaublad_teken(void)
                       0x00e8ecf4);
         gfx_tekst_links(GFX_BREED - gfx_tekst_breedte(regel, 1) - 17,
                         10, regel, 1, GFX_TEKST);
+    }
+
+    if (gfx_launchpad) {
+        /* Launchpad (les 16): alle programma's als grote
+         * iconen, zoals op een iMac. Klikken start het
+         * programma in zijn eigen venster. */
+        gfx_tekst(322, 36, "PROGRAMMA'S", 4, 0x000a1428);
+        gfx_tekst(320, 34, "PROGRAMMA'S", 4, 0x00ffffff);
+        gfx_rond_vlak(166, 63, 308, 15, 7, 0x00182844);
+        gfx_tekst(320, 67, "KLIK EEN PROGRAMMA OM HET TE STARTEN",
+                  1, 0x00c8dcf8);
+        for (int i = 0; i < AANTAL_PROGRAMMAS; i++) {
+            int ix = 72 + (i % 4) * 132;
+            int iy = 96 + (i / 4) * 84;
+            u32 kleur = gfx_programma_kleuren[i];
+            gfx_rond_vlak(ix + 18, iy + 5, 64, 64, 14,
+                          0x00081018);
+            gfx_rond_vlak(ix + 18, iy, 64, 64, 14,
+                          gfx_lichter(kleur, -60));
+            gfx_rond_vlak(ix + 18, iy - 1, 64, 64, 14, kleur);
+            gfx_rond_vlak(ix + 22, iy + 3, 56, 26, 11,
+                          gfx_lichter(kleur, 55));
+            if (str_equal_ci(gfx_programmas[i], "COLDMANIA")) {
+                /* echt logo: dik zwart hexagram met
+                 * gevuld klavertjevier, geen vierkant */
+                gfx_logo_teken(ix + 50, iy + 31, 26, 3,
+                               0x00111111, 0x00f2f2f5);
+            } else {
+                char letter[2] = { gfx_programmas[i][0], '\0' };
+                gfx_tekst(ix + 51, iy + 19, letter, 4,
+                          gfx_lichter(kleur, -80));
+                gfx_tekst(ix + 50, iy + 18, letter, 4,
+                          0x00ffffff);
+            }
+            gfx_tekst(ix + 51, iy + 68, gfx_programmas[i], 1,
+                      0x000a1428);
+            gfx_tekst(ix + 50, iy + 67, gfx_programmas[i], 1,
+                      0x00ffffff);
+        }
+        return;
     }
 
     /* Groot Hallo, zoals op het iMac-voorbeeld */
@@ -9120,7 +9242,7 @@ static void gfx_app_venster(const char *naam)
                         1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "HELP")) {
         static const char *regels[] = {
-            "KLIK OP DOCK OF KAART: APP OPENT",
+            "PROGRAMMA'S IN MENUBALK: ALLE APPS",
             "SLEEP TITELBALK: VENSTER VERPLAATSEN",
             "NOTITIES: TYPEN KAN IN HET VENSTER",
             "TAKEN: KLIK VINKT AF, TYP + ENTER NIEUW",
@@ -9336,6 +9458,54 @@ static void grafisch(void)
     print(gebruikersnaam);
     print(". Typ 'bureaublad' voor de iMac-look\n");
     print("in tekstmodus, of 'logo' voor het logo.\n");
+}
+
+/* Programma starten (les 16): 'programma' toont de
+ * lijst, 'start reken' start een programma in zijn
+ * eigen grafische venster en 'programma's' opent het
+ * Launchpad met alle iconen. */
+static void programma_lijst(void)
+{
+    print("Programma's die Geert kan draaien:\n");
+    for (int i = 0; i < AANTAL_PROGRAMMAS; i += 2) {
+        print("  ");
+        print(gfx_programmas[i]);
+        if (i + 1 < AANTAL_PROGRAMMAS) {
+            print("   ");
+            print(gfx_programmas[i + 1]);
+        }
+        print("\n");
+    }
+    print("Typ 'start reken' om er een te starten,\n");
+    print("of 'programma's' voor alle iconen in beeld.\n");
+    print("In het grafische bureaublad kan het ook:\n");
+    print("klik PROGRAMMA'S in de menubalk.\n");
+}
+
+static void programma_start(const char *arg)
+{
+    if (!*arg) {
+        programma_lijst();
+        return;
+    }
+    const char *app = gfx_programma_zoek(arg);
+    if (!app) {
+        print("Sorry ");
+        print(gebruikersnaam);
+        print(", programma '");
+        print(arg);
+        print("' ken ik nog niet.\n");
+        programma_lijst();
+        return;
+    }
+    print("Alissa start ");
+    print(app);
+    print(" voor je, ");
+    print(gebruikersnaam);
+    print(".\n");
+    gfx_start_app = app;
+    grafisch();
+    gfx_start_app = 0;
 }
 
 /* Klein logo in tekstmodus, voor het opstartscherm en
@@ -17996,6 +18166,7 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
         print("  grafisch/muis - klik apps, GEERT=instellingen\n");
+        print("  programma's - alle programma's, start reken\n");
         print("  kalender in grafisch: < > maand, klik een dag\n");
         print("  teken - Teken-app in grafisch bureaublad\n");
         print("  alissa - chat met Alissa in grafisch\n");
@@ -18186,6 +18357,16 @@ static void voer_commando_uit(const char *cmd)
         gfx_start_app = "GEWICHT";
         grafisch();
         gfx_start_app = 0;
+    } else if (str_equal_ci(woord, "programma's") ||
+               str_equal_ci(woord, "programmas") ||
+               str_equal_ci(woord, "launchpad") ||
+               str_equal_ci(woord, "apps")) {
+        gfx_launchpad = 1;
+        grafisch();
+        gfx_launchpad = 0;
+    } else if (str_equal_ci(woord, "programma") ||
+               str_equal_ci(woord, "start")) {
+        programma_start(arg);
     } else if (str_equal_ci(woord, "grafisch") ||
                str_equal_ci(woord, "muis")) {
         grafisch();

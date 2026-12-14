@@ -1002,6 +1002,21 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   zoekt erin en `bewaar` zet het op schijf.
   Alissa betaalt niets en verwacht dividend is
   geen garantie
+- [x] Programma's starten / Launchpad (nieuwe
+  reeks les 16 van 20): klik PROGRAMMA'S in de
+  menubalk van het grafische bureaublad (of typ
+  `programma's`) en alle 16 programma's staan als
+  grote kleurrijke iconen in beeld, zoals op een
+  iMac, met het echte Coldmania-logo erbij.
+  Klikken start het programma in zijn eigen
+  venster; Esc of buiten klikken gaat terug naar
+  het bureaublad. In tekst toont `programma` de
+  lijst en start `start reken` een programma
+  meteen (bijnamen zoals `start chat` en
+  `start grafiek` kunnen ook). Dit is de eerste
+  stap richting programma's draaien: eerst de
+  ingebouwde programma's netjes starten, later
+  losse programma's van schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
