@@ -1911,7 +1911,7 @@ static void gfx_lijn(int x1, int y1, int x2, int y2, int dikte, u32 kleur)
 /* Simpel 5x7-lettertype: heel alfabet, cijfers en
  * leestekens. Kleine letters worden hoofdletters. */
 static const char gfx_letters[] =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :/.!,-+'?()=";
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :/.!,-+'?()=<>";
 static const u8 gfx_font[][7] = {
     {0x0e,0x11,0x11,0x1f,0x11,0x11,0x11}, /* A */
     {0x1e,0x11,0x11,0x1e,0x11,0x11,0x1e}, /* B */
@@ -1962,6 +1962,8 @@ static const u8 gfx_font[][7] = {
     {0x02,0x04,0x08,0x08,0x08,0x04,0x02}, /* ( */
     {0x08,0x04,0x02,0x02,0x02,0x04,0x08}, /* ) */
     {0x00,0x00,0x1f,0x00,0x1f,0x00,0x00}, /* = */
+    {0x02,0x04,0x08,0x10,0x08,0x04,0x02}, /* < */
+    {0x08,0x04,0x02,0x01,0x02,0x04,0x08}, /* > */
 };
 
 static int gfx_tekst_breedte(const char *tekst, int schaal)
@@ -2513,6 +2515,41 @@ static int gfx_stopwatch_verstreken = 0;
 #define TEKEN_HOOG 28
 static u8 gfx_teken_vel[TEKEN_BREED * TEKEN_HOOG];
 static int gfx_teken_kleur = 1;
+/* Grafische Kalender-app (les 14 van 20): bladeren
+ * door maanden met < en >, VANDAAG springt terug,
+ * klikken op een dag kiest die dag. 0 = nog niet
+ * gezet, dan begint Alissa bij vandaag. */
+static int gfx_kal_jaar = 0;
+static int gfx_kal_maand = 0;
+static int gfx_kal_dag = 0;
+static void gfx_kal_naar_vandaag(void)
+{
+    struct rtc t;
+    rtc_lees(&t);
+    if (t.month >= 1 && t.month <= 12) {
+        gfx_kal_jaar = t.year;
+        gfx_kal_maand = t.month;
+        gfx_kal_dag = t.day;
+    }
+}
+static void gfx_kal_blader(int stap)
+{
+    if (!gfx_kal_maand)
+        gfx_kal_naar_vandaag();
+    gfx_kal_maand += stap;
+    while (gfx_kal_maand < 1) {
+        gfx_kal_maand += 12;
+        gfx_kal_jaar--;
+    }
+    while (gfx_kal_maand > 12) {
+        gfx_kal_maand -= 12;
+        gfx_kal_jaar++;
+    }
+    if (gfx_kal_jaar < 1900)
+        gfx_kal_jaar = 1900;
+    if (gfx_kal_jaar > 2200)
+        gfx_kal_jaar = 2200;
+}
 /* Staat er iets op het tekenvel? (les 13 van 20: dan neemt
  * 'bewaar' de tekening mee op schijf) */
 static int gfx_teken_heeft(void)
@@ -2658,7 +2695,7 @@ static void gfx_onderbalk(const char *open_app)
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && (str_equal_ci(open_app, "KALENDER") ||
                             str_equal_ci(open_app, "AGENDA"))) {
-        gfx_tekst(320, 448, "TYP AFSPRAAK + ENTER = IN AGENDA", 1, 0x0090a8c8);
+        gfx_tekst(320, 448, "KLIK < > = MAAND - KLIK DAG = KIEZEN", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app) {
         gfx_tekst(320, 448, "RODE KNOP SLUIT - SLEEP TITELBALK = VERPLAATS", 1, 0x0090a8c8);
@@ -3171,6 +3208,60 @@ static void gfx_muis_lus(void)
                 gfx_app_venster(open_app);
                 gfx_onderbalk(open_app);
             } else if (open_app &&
+                       (str_equal_ci(open_app, "KALENDER") ||
+                        str_equal_ci(open_app, "AGENDA")) &&
+                       muis_y >= venster_y + 44 &&
+                       muis_y < venster_y + 72 &&
+                       ((muis_x >= venster_x + 24 &&
+                         muis_x < venster_x + 68) ||
+                        (muis_x >= venster_x + VENSTER_W - 68 &&
+                         muis_x < venster_x + VENSTER_W - 24))) {
+                /* < en > in de Kalender-app: maand bladeren */
+                gfx_kal_blader(muis_x < venster_x + 100 ? -1 : 1);
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       (str_equal_ci(open_app, "KALENDER") ||
+                        str_equal_ci(open_app, "AGENDA")) &&
+                       muis_x >= venster_x + 175 &&
+                       muis_x < venster_x + 285 &&
+                       muis_y >= venster_y + 76 &&
+                       muis_y < venster_y + 96) {
+                /* Knop VANDAAG in de Kalender-app */
+                gfx_kal_naar_vandaag();
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       (str_equal_ci(open_app, "KALENDER") ||
+                        str_equal_ci(open_app, "AGENDA")) &&
+                       muis_x >= venster_x + 24 &&
+                       muis_x < venster_x + 24 + 7 * 58 &&
+                       muis_y >= venster_y + 114 &&
+                       muis_y < venster_y + 114 + 6 * 18) {
+                /* Klik op een dag in de Kalender-app */
+                static const int dagen_pm[] = {
+                    31, 28, 31, 30, 31, 30,
+                    31, 31, 30, 31, 30, 31
+                };
+                if (!gfx_kal_maand)
+                    gfx_kal_naar_vandaag();
+                int dagen = dagen_pm[gfx_kal_maand - 1];
+                if (gfx_kal_maand == 2 &&
+                    schrikkeljaar(gfx_kal_jaar))
+                    dagen = 29;
+                int eerste = (weekdag(gfx_kal_jaar,
+                                      gfx_kal_maand, 1) + 6) % 7;
+                int kolom = (muis_x - (venster_x + 24)) / 58;
+                int rij = (muis_y - (venster_y + 114)) / 18;
+                int dag = rij * 7 + kolom - eerste + 1;
+                if (dag >= 1 && dag <= dagen)
+                    gfx_kal_dag = dag;
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
                        str_equal_ci(open_app, "INSTELLINGEN") &&
                        muis_x >= venster_x + 24 &&
                        muis_x < venster_x + VENSTER_W - 24 &&
@@ -3589,21 +3680,86 @@ static void gfx_app_venster(const char *naam)
                         1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "KALENDER") ||
                str_equal_ci(naam, "AGENDA")) {
-        n = voeg_twee_toe(regel, 0, t.day);
-        n = voeg_toe(regel, n, "/");
-        n = voeg_twee_toe(regel, n, t.month);
-        n = voeg_toe(regel, n, "/");
-        n = voeg_getal_toe(regel, n, t.year);
-        gfx_tekst(x + w / 2, ty, regel, 4, GFX_ACCENT);
-        if (aantal_agenda == 0)
-            gfx_tekst_links(tx, ty + 56, "GEEN AFSPRAKEN.",
-                            2, GFX_ZACHT);
-        for (int i = 0; i < aantal_agenda && i < 6; i++) {
-            n = voeg_getal_toe(regel, 0, i + 1);
-            n = voeg_toe(regel, n, ". ");
-            n = voeg_toe(regel, n, agenda_lijst[i]);
-            gfx_tekst_max(tx, ty + 56 + i * 24, regel, 52, 2, GFX_TEKST);
+        /* Kalender-app (les 14 van 20): maandgrid met
+         * < en > om te bladeren, VANDAAG om terug te
+         * springen en klikken op een dag om die te
+         * kiezen. Vandaag is blauw, de gekozen dag
+         * groen. Onderaan typ je nog altijd een
+         * afspraak in dezelfde agenda als 'agenda'. */
+        static const int dagen_pm[] = {
+            31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+        };
+        static const char *kop[] = {
+            "MA", "DI", "WO", "DO", "VR", "ZA", "ZO"
+        };
+        if (!gfx_kal_maand)
+            gfx_kal_naar_vandaag();
+        if (!gfx_kal_maand) {       /* klok ongeldig */
+            gfx_kal_jaar = 2026;
+            gfx_kal_maand = 1;
+            gfx_kal_dag = 1;
         }
+        int dagen = dagen_pm[gfx_kal_maand - 1];
+        if (gfx_kal_maand == 2 && schrikkeljaar(gfx_kal_jaar))
+            dagen = 29;
+        if (gfx_kal_dag < 1)
+            gfx_kal_dag = 1;
+        if (gfx_kal_dag > dagen)
+            gfx_kal_dag = dagen;
+        /* Knoppen < en > en de maand in het midden */
+        gfx_vlak(tx, ty, 44, 28, 0x004060e0);
+        gfx_tekst(tx + 22, ty + 5, "<", 3, 0x00ffffff);
+        gfx_vlak(x + w - 68, ty, 44, 28, 0x004060e0);
+        gfx_tekst(x + w - 46, ty + 5, ">", 3, 0x00ffffff);
+        n = voeg_toe(regel, 0, maanden[gfx_kal_maand - 1]);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_getal_toe(regel, n, gfx_kal_jaar);
+        gfx_tekst(x + w / 2, ty + 2, regel, 3, GFX_ACCENT);
+        /* Knop VANDAAG */
+        gfx_vlak(x + 175, ty + 32, 110, 20, 0x0040c060);
+        gfx_tekst(x + w / 2, ty + 36, "VANDAAG", 2, 0x00ffffff);
+        /* Weekdagen en daggrid */
+        for (int i = 0; i < 7; i++)
+            gfx_tekst(tx + 29 + i * 58, ty + 56, kop[i], 1,
+                      i >= 5 ? 0x00e04040 : GFX_ZACHT);
+        int eerste = (weekdag(gfx_kal_jaar, gfx_kal_maand, 1) + 6) % 7;
+        for (int dag = 1; dag <= dagen; dag++) {
+            int kolom = (eerste + dag - 1) % 7;
+            int rij = (eerste + dag - 1) / 7;
+            int cx = tx + 29 + kolom * 58;
+            int cy = ty + 70 + rij * 18;
+            int is_vandaag = gfx_kal_jaar == t.year &&
+                             gfx_kal_maand == t.month &&
+                             dag == t.day;
+            int is_gekozen = dag == gfx_kal_dag;
+            n = voeg_getal_toe(regel, 0, dag);
+            if (is_gekozen) {
+                gfx_schijf(cx, cy + 6, 11, 0x0040c060);
+                gfx_tekst(cx, cy, regel, 2, 0x00ffffff);
+            } else if (is_vandaag) {
+                gfx_schijf(cx, cy + 6, 11, GFX_ACCENT);
+                gfx_tekst(cx, cy, regel, 2, 0x00ffffff);
+            } else {
+                gfx_tekst(cx, cy, regel, 2,
+                          kolom >= 5 ? GFX_ZACHT : GFX_TEKST);
+            }
+        }
+        /* Gekozen dag en aantal afspraken */
+        n = voeg_toe(regel, 0, "GEKOZEN: ");
+        n = voeg_getal_toe(regel, n, gfx_kal_dag);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_toe(regel, n, maanden[gfx_kal_maand - 1]);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_getal_toe(regel, n, gfx_kal_jaar);
+        n = voeg_toe(regel, n, " - ");
+        n = voeg_getal_toe(regel, n, aantal_agenda);
+        n = voeg_toe(regel, n, aantal_agenda == 1
+                                   ? " AFSPRAAK" : " AFSPRAKEN");
+        if (aantal_agenda > 0) {
+            n = voeg_toe(regel, n, ": ");
+            n = voeg_toe(regel, n, agenda_lijst[0]);
+        }
+        gfx_tekst_max(tx, y + h - 82, regel, 68, 1, GFX_ZACHT);
         /* Invoerregel voor een nieuwe afspraak */
         gfx_vlak(tx, y + h - 66, w - 48, 26, 0x00ffffff);
         gfx_vlak(tx, y + h - 66, w - 48, 1, GFX_RAND);
@@ -3625,7 +3781,7 @@ static void gfx_app_venster(const char *naam)
                             "TYP AFSPRAAK + ENTER", 2, GFX_ZACHT);
         }
         gfx_tekst_links(tx, y + h - 32,
-                        "ZELFDE AGENDA ALS: AGENDA TEKST",
+                        "KLIK < > MAAND - VANDAAG - KLIK EEN DAG",
                         1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "BESTANDEN")) {
         /* Mappen links, bestanden rechts; klikken opent
@@ -3833,7 +3989,7 @@ static void gfx_app_venster(const char *naam)
             "SLEEP TITELBALK: VENSTER VERPLAATSEN",
             "NOTITIES: TYPEN KAN IN HET VENSTER",
             "TAKEN: KLIK VINKT AF, TYP + ENTER NIEUW",
-            "AGENDA: TYP AFSPRAAK + ENTER",
+            "KALENDER: < > MAAND, KLIK DAG, TYP AFSPRAAK",
             "BOODSCH: KLIK = GEKOCHT, TYP + ENTER",
             "BESTAND: KLIK MAP OF BESTAND OM TE LEZEN",
             "GEERT IN MENUBALK: INSTELLINGEN",
@@ -4026,7 +4182,9 @@ static void grafisch(void)
         print("en de Klok toont een analoge klok met\n");
         print("stopwatch (START/STOP en RESET klikken),\n");
         print("en in Teken kies je een kleur en sleep je\n");
-        print("met de muisknop ingedrukt om te tekenen.\n");
+        print("met de muisknop ingedrukt om te tekenen,\n");
+        print("en in Kalender blader je met < en > door\n");
+        print("de maanden en klik je een dag aan.\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
@@ -11797,6 +11955,7 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
         print("  grafisch/muis - klik apps, GEERT=instellingen\n");
+        print("  kalender in grafisch: < > maand, klik een dag\n");
         print("  teken - Teken-app in grafisch bureaublad\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");

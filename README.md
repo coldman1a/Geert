@@ -174,10 +174,17 @@ Na de setup begroet Alissa je:
   typ je onderaan een nieuwe taak met Enter; dat
   is dezelfde takenlijst als bij `taak <tekst>` en
   `klaar <nummer>`, dus `bewaar` neemt ook die mee.
-  In de Kalender/Agenda-app typ je onderaan een
-  nieuwe afspraak met Enter; dat is dezelfde agenda
-  als bij `agenda <tekst>`, dus `bewaar` neemt ook
-  die mee op schijf.
+  In de Kalender/Agenda-app zie je de hele maand
+  als grid (maandag eerst, weekend zacht, vandaag
+  blauw). Met de knoppen < en > blader je door de
+  maanden (ook over de jaargrens), met VANDAAG
+  spring je terug naar vandaag en klikken op een
+  dag kiest die dag (groen); onderaan staat de
+  gekozen dag met het aantal afspraken. Typen kan
+  ook nog: onderaan typ je een nieuwe afspraak
+  met Enter; dat is dezelfde agenda als bij
+  `agenda <tekst>`, dus `bewaar` neemt ook die
+  mee op schijf.
   In de Boodschappen-app (BOODSCH in het dock)
   klik je op een item om het als gekocht af te
   vinken (of weer open te zetten) en typ je
@@ -632,7 +639,11 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Klok-app grafisch bedienen: analoge klok
   die live meeloopt + stopwatch START/STOP/RESET
 - [x] Teken-app grafisch bedienen: kleur kiezen,
-  slepen met muisknop ingedrukt, WIS maakt leeg
+  slepen met muisknop ingedrukt, WIS maakt leeg,
+  `bewaar` neemt de tekening mee op schijf
+- [x] Kalender-app grafisch bedienen: < en > om
+  door maanden te bladeren, VANDAAG springt terug,
+  klik een dag om die te kiezen (groen)
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
