@@ -639,6 +639,7 @@ static const char *const commando_namen[] = {
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
     "preset", "presets", "lessen500", "les500", "leer", "veiligcheck", "alissakent",
+    "veilig2", "ipcheck", "maccheck", "poortcheck",
     "naammetb", "naammetc", "naammetd", "naammetf", "naammetg", "naammeth", "naammetj", "naammetk", "naammetl", "naammetm", "naammetn", "naammetp", "naammetq", "naammetr", "naammets", "naammett", "naammetv", "naammetw", "naammetx", "naammetz", "naammet1", "naammet2", "naammet3", "naammet9", "naammet0", "inhoudmetzeg", "inhoudmetdraai", "inhoudmetals", "inhoudmetvraag", "inhoudmetzet", "inhoudmetherhaal", "inhoudmetzolang", "inhoudmetmelk", "inhoudmetwater", "inhoudmettaak", "inhoudmetagenda", "inhoudmetkoop", "inhoudmetnotitie", "inhoudmetgewicht", "inhoudmetcalorie", "inhoudmetroutine", "inhoudmetplant", "inhoudmetsport", "inhoudmethelp", "inhoudmethallo", "inhoudmetmuziek", "inhoudmetspel", "inhoudmetklok", "inhoudmetreken", "inhoudmetteken", "formaat", "hexdump",
     "omtrekcirkel", "oppervlaktecirkel", "oppervlakterechthoek", "omtrekrechthoek", "inhoudkubus", "procentvan", "promillevan", "breukprocent", "gemiddelde2", "som1tot", "kwadraatgetal", "derdemacht", "vierkantswortel", "kubiekwortel", "faculteit", "priemgetal", "evengetal", "onevengetal", "deelbaardoor", "ggddeler", "kgv", "waterperkg", "eiwitpermaaltijd", "calorieenpermaaltijd", "maandhuurjaar", "weekkostenmaand", "dagkostenmaand", "uurloonmaand", "weekloon", "jaarloon", "belasting30", "netto70", "secondenminuten", "minutenuren", "urenminuten", "dagenuren", "wekenuren", "maandendagen", "jarendagen", "kmnaarmijl", "mijlnaarkm", "meternaarcm", "cmnaarmm", "liternaarmilliliter", "kgnaargram", "gramnaarkg", "tonnaarkg", "gradenkelvin", "kelvinnaarcelsius", "snelheidms",
     "leer2",
@@ -27109,11 +27110,186 @@ static void formaat_commando(const char *arg, int hex)
     print("\n");
 }
 
+
+/* --- Lessen 901-950 (batch 9 van nieuwe 500):
+ * 50 veiligheid- en internetlessen deel 2.
+ * Plus echte controles: ipcheck (IPv4, RFC 791),
+ * maccheck en poortcheck met bekende poorten. */
+static const struct { const char *naam;
+    const char *uitleg; } lessen1000_veilig[50] = {
+    {"wachtwoordzin","Een wachtwoordzin van vier\nwoorden is lang en makkelijk\nte onthouden voor jou."},
+    {"herstelcodes","Herstelcodes helpen als je gsm\nweg is. Bewaar ze op papier,\nniet alleen op de gsm."},
+    {"inlogmeldingen","Zet meldingen aan voor nieuwe\ninlogpogingen. Zo zie je snel\nals iemand anders probeert."},
+    {"sessiescontroleren","Controleer af en toe waar je\naccount ingelogd is en meld\nonbekende toestellen af."},
+    {"apparatenlijst","De apparatenlijst toont wie\ntoegang heeft. Verwijder wat\nje niet herkent."},
+    {"onbekendapparaat","Een onbekend apparaat op je\naccount is een alarmsignaal:\nwachtwoord meteen veranderen."},
+    {"simkaart","Je simkaart is je nummer.\nVraag je provider om een\nsim-lock met pincode."},
+    {"nummerovername","Oplichters proberen je nummer\nover te nemen voor codes.\nWees alert bij provider-mail."},
+    {"telefoondiefstal","Gsm gestolen? Blokkeer sim,\nverander wachtwoorden en\nmeld het bij de politie."},
+    {"schermtijd","Schermtijd-instellingen helpen\nom apps en aankopen te\nbeperken, ook voor kinderen."},
+    {"appupdates","App-updates dichten gaten.\nZet automatisch updaten aan\nwaar het kan."},
+    {"automatischeupdates","Automatische updates houden\nsysteem en browser veilig\nzonder eraan te denken."},
+    {"reservekopietelefoon","Een reservekopie van je gsm\nredt foto's en contacten als\nhij stuk of weg is."},
+    {"versleuteldebackup","Versleutel je backup met een\nsterk wachtwoord, zodat alleen\njij erin kunt."},
+    {"clouddelen","Delen via cloud is handig,\nmaar controleer wie de link\nmag openen."},
+    {"linkdelen","Een deellink kan iedereen\nopenen die hem heeft. Zet een\nvervaldatum waar het kan."},
+    {"documentdelen","Deel documenten met alleen\nlezen als bewerken niet\nnodig is."},
+    {"schermdelen","Deel je scherm alleen met wie\nje vertrouwt en stop het\nmeteen na afloop."},
+    {"webcamafdekken","Een schuifje over de webcam\ngeeft rust. Geert vraagt\ncamera alleen waar nodig."},
+    {"microfoonlampje","Brandt het microfoonlampje\nzonder reden? Controleer\nwelke app luistert."},
+    {"locatiegeschiedenis","Locatiegeschiedenis toont waar\nje was. Wis ze af en toe\nin je account."},
+    {"advertentieprofiel","Sites bouwen een profiel voor\nreclame. Weiger cookies en\ngebruik prive-modus."},
+    {"privemodus","Prive-modus bewaart geen\ngeschiedenis op dit toestel,\nmaar maakt je niet anoniem."},
+    {"zoekgeschiedenis","Je zoekgeschiedenis zegt veel\nover je. Wis ze regelmatig\nin browser en account."},
+    {"wachtwoordlek","Controleer of je mail in een\nlek zat en verander dan dat\nwachtwoord overal."},
+    {"datadiefstal","Bij datadiefstal: wachtwoorden\nveranderen, tweestaps aan en\nmeldingen in de gaten houden."},
+    {"identiteitsdiefstal","Identiteitsdiefstal gebruikt je\ngegevens voor fraude. Deel\nkopieen alleen als het moet."},
+    {"kopieidentiteit","Stuur nooit zomaar een kopie\nvan je identiteitskaart.\nStreep door wat niet nodig is."},
+    {"bankapp","Gebruik alleen de echte bankapp\nuit de officiele winkel en\nnooit via een link in mail."},
+    {"betaalverzoek","Controleer betaalverzoeken:\nklopt naam en bedrag? Bel\nbij twijfel de afzender."},
+    {"tikkiefraude","Nep-betaalverzoeken lijken echt.\nOpen je bankapp zelf in plaats\nvan de link te volgen."},
+    {"marktplaatsfraude","Te goedkoop op een marktplaats\nis vaak nep. Betaal nooit\nvooruit aan onbekenden."},
+    {"verzendfraude","Nep-verzendkosten bij verkoop:\nde koper stuurt een valse link\nom je bankgegevens te stelen."},
+    {"liefdesfraude","Online liefde die geld vraagt\nis bijna altijd oplichting.\nPraat er met iemand over."},
+    {"investeringsfraude","Snel rijk met crypto of aandelen\nbestaat niet. Dividend vraagt\ngeduld, geen haast."},
+    {"nepadvertentie","Nep-advertenties gebruiken\nbekende gezichten. Controleer\nbij de echte bron."},
+    {"deepfake","Deepfake-video en -stem lijken\necht. Spreek een codewoord af\nmet familie voor nood."},
+    {"stemnabootsing","Een nagebootste stem kan om\ngeld vragen. Bel terug op het\nbekende nummer."},
+    {"wifinaam","Een wifi-naam als die van een\ncafe kan nep zijn. Vraag het\npersoneel naar de echte."},
+    {"routerswachtwoord","Verander het standaard wachtwoord\nvan je router. Dat staat in\nelke handleiding online."},
+    {"routerupdate","Update je router af en toe.\nHij is de deur van je huis\nnaar internet."},
+    {"gastnetwerk","Een gastnetwerk houdt bezoekers\napart van je eigen toestellen\nthuis."},
+    {"smarttv","Een smart-tv kijkt mee wat je\nkijkt. Zet gegevens delen uit\nin de instellingen."},
+    {"slimmebel","Een slimme deurbel filmt de\nstraat. Denk aan privacy van\nburen en bezoekers."},
+    {"robotstofzuiger","Een robotstofzuiger kent je\nhuisplan. Controleer wat de\napp daarmee doet."},
+    {"gezondheidsapp","Gezondheidsgegevens zijn prive.\nDeel ze alleen met wie je\nzelf kiest."},
+    {"bloeddrukdelen","Bloeddruk en gewicht deel je\nalleen als je dat wil.\nAlissa bewaart ze lokaal."},
+    {"kindveilig","Leer kinderen: geen adres,\nschool of foto's delen met\nonbekenden online."},
+    {"pestenonline","Online pesten melden en blokkeren\nhelpt. Bewaar bewijs en praat\nmet een volwassene."},
+    {"digitaleerfenis","Regel wie later bij je accounts\nmag. Veel diensten hebben daar\neen instelling voor."}
+};
+static void veilig2_les(int idx)
+{
+    print("Les ");
+    print_number(901 + idx);
+    print(" van 1000: ");
+    print(lessen1000_veilig[idx].naam);
+    print("\n");
+    print(lessen1000_veilig[idx].uitleg);
+    print("\n");
+}
+static void veilig2_commando(const char *arg)
+{
+    char woord[28];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    if (!*woord || str_equal_ci(woord, "lijst")) {
+        print("50 veiligheid-lessen deel 2, ");
+        print(gebruikersnaam);
+        print(":\n");
+        for (int i = 0; i < 50; i++) {
+            print_number(901 + i);
+            print(" ");
+            print(lessen1000_veilig[i].naam);
+            print(i % 2 ? "\n" : "  ");
+        }
+        print("\nLeer er een: veilig2 wachtwoordzin\n");
+        print("De eerste 50: veiligcheck lijst\n");
+        return;
+    }
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen1000_veilig[i].naam)) {
+            veilig2_les(i);
+            return;
+        }
+    print("Dat ken ik nog niet, ");
+    print(gebruikersnaam);
+    print(".\nTyp 'veilig2 lijst'.\n");
+}
+static void ipcheck_commando(const char *arg)
+{
+    char woord[24];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    int delen = 0, waarde = 0, cijfers = 0, ok = 1;
+    int eerste = -1;
+    for (int i = 0; ; i++) {
+        char ch = woord[i];
+        if (ch >= '0' && ch <= '9') {
+            waarde = waarde * 10 + (ch - '0');
+            cijfers++;
+            if (waarde > 255) ok = 0;
+        } else if (ch == '.' || ch == '\0') {
+            if (!cijfers) ok = 0;
+            if (eerste < 0) eerste = waarde;
+            delen++; waarde = 0; cijfers = 0;
+            if (ch == '\0') break;
+        } else { ok = 0; break; }
+    }
+    if (!ok || delen != 4) {
+        print("Dat is geen geldig IPv4-adres, ");
+        print(gebruikersnaam);
+        print(".\nVoorbeeld: ipcheck 192.168.1.5\n");
+        return;
+    }
+    print(woord);
+    print(" is een geldig IPv4-adres");
+    print(eerste == 10 || eerste == 172 || eerste == 192
+          ? " (prive, thuisnetwerk).\n"
+          : eerste == 127 ? " (localhost, deze pc).\n"
+          : " (openbaar internet).\n");
+}
+static void maccheck_commando(const char *arg)
+{
+    char woord[24];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    int ok = str_len(woord) == 17;
+    for (int i = 0; ok && i < 17; i++) {
+        char ch = woord[i];
+        if (i % 3 == 2) { if (ch != ':' && ch != '-') ok = 0; }
+        else if (!((ch >= '0' && ch <= '9') ||
+                   (ch >= 'a' && ch <= 'f') ||
+                   (ch >= 'A' && ch <= 'F')))
+            ok = 0;
+    }
+    print(ok ? "Dat is een geldig MAC-adres.\n"
+             : "Geen geldig MAC-adres. Voorbeeld:\n"
+               "maccheck 52:54:00:12:34:56\n");
+}
+static void poortcheck_commando(const char *arg)
+{
+    char woord[24];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    int poort;
+    if (!code_getal(woord, &poort) || poort < 0 ||
+        poort > 65535) {
+        print("Poortcheck doe je zo:\npoortcheck 443\n");
+        return;
+    }
+    const char *dienst =
+        poort == 53 ? "DNS (namen opzoeken)" :
+        poort == 80 ? "HTTP (web zonder slotje)" :
+        poort == 443 ? "HTTPS (web met slotje)" :
+        poort == 22 ? "SSH (veilig inloggen)" :
+        poort == 25 ? "SMTP (mail versturen)" :
+        poort == 110 ? "POP3 (mail ophalen)" :
+        poort == 143 ? "IMAP (mail lezen)" :
+        poort == 993 ? "IMAPS (mail met slotje)" :
+        poort == 21 ? "FTP (bestanden, oud)" :
+        poort == 23 ? "Telnet (onveilig, oud)" :
+        poort < 1024 ? "bekende poort" :
+        poort < 49152 ? "geregistreerde poort" :
+                        "vrije poort";
+    print("Poort ");
+    print_number(poort);
+    print(": ");
+    print(dienst);
+    print(".\n");
+}
+
 /*LESSEN1000-BEGIN*/
 /* Overzicht van de tweede 500-lessenreeks
  * (lessen 501-1000): hoeveel er echt af zijn
  * groeit per batch van 50. */
-static int lessen1000_klaar(void) { return 900; }
+static int lessen1000_klaar(void) { return 950; }
 static void lessen1000_commando(const char *arg)
 {
     char woord[24];
@@ -27215,6 +27391,7 @@ static void lessen1000_commando(const char *arg)
             bewaar_tip();
             return;
         }
+        if (nr <= 950) { veilig2_les(nr - 901); return; }
     }
     print("1000-lessenreeks: ");
     print_number(lessen1000_klaar());
@@ -27228,7 +27405,8 @@ static void lessen1000_commando(const char *arg)
     print("Batch 6 (751-800): omtrekcirkel 10 - rekenhulpen deel 2.\n");
     print("Batch 7 (801-850): naammetb - bestanden-rapporten deel 2.\n");
     print("Batch 8 (851-900): preset geelmetal - 50 kleur-presets erbij.\n");
-    print("Nog 100 lessen te gaan, ");
+    print("Batch 9 (901-950): veilig2 wachtwoordzin - veiligheid deel 2.\n");
+    print("Nog 50 lessen te gaan, ");
     print(gebruikersnaam);
     print(".\n");
     print("Een les bekijken/doen: les1000 507\n");
@@ -30019,6 +30197,8 @@ static void voer_commando_uit(const char *cmd)
         print("  preset roodmetal - kleur-presets\n");
         print("  veiligcheck phishing - veiligheid\n");
         print("  alissakent coldmania - Alissa kent je\n");
+        print("  veilig2 wachtwoordzin - veiligheid deel 2\n");
+        print("  ipcheck 192.168.1.5, maccheck, poortcheck 443\n");
         print("  preset geelmetal - 200 presets samen\n");
         print("  naammetb - bestanden-rapporten deel 2\n");
         print("  formaat ochtend, hexdump ochtend - bestand\n");
@@ -30444,6 +30624,14 @@ static void voer_commando_uit(const char *cmd)
         alissakent_commando(arg);
     } else if (str_equal_ci(woord, "veiligcheck")) {
         veiligcheck_commando(arg);
+    } else if (str_equal_ci(woord, "veilig2")) {
+        veilig2_commando(arg);
+    } else if (str_equal_ci(woord, "ipcheck")) {
+        ipcheck_commando(arg);
+    } else if (str_equal_ci(woord, "maccheck")) {
+        maccheck_commando(arg);
+    } else if (str_equal_ci(woord, "poortcheck")) {
+        poortcheck_commando(arg);
     } else if (str_equal_ci(woord, "leer")) {
         leer_commando(arg);
     } else if (str_equal_ci(woord, "leer2")) {

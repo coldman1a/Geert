@@ -2940,3 +2940,59 @@ Extra bestandstools batch 7: `formaat` en `hexdump`
 - [x] Les 898: Kleur-preset `ijsdonker`
 - [x] Les 899: Kleur-preset `ijszacht`
 - [x] Les 900: Kleur-preset `ijsfel`
+
+### Batch 9 (lessen 901-950): 50 veiligheid-lessen deel 2
+
+- [x] Les 901: Veiligheid `wachtwoordzin`
+- [x] Les 902: Veiligheid `herstelcodes`
+- [x] Les 903: Veiligheid `inlogmeldingen`
+- [x] Les 904: Veiligheid `sessiescontroleren`
+- [x] Les 905: Veiligheid `apparatenlijst`
+- [x] Les 906: Veiligheid `onbekendapparaat`
+- [x] Les 907: Veiligheid `simkaart`
+- [x] Les 908: Veiligheid `nummerovername`
+- [x] Les 909: Veiligheid `telefoondiefstal`
+- [x] Les 910: Veiligheid `schermtijd`
+- [x] Les 911: Veiligheid `appupdates`
+- [x] Les 912: Veiligheid `automatischeupdates`
+- [x] Les 913: Veiligheid `reservekopietelefoon`
+- [x] Les 914: Veiligheid `versleuteldebackup`
+- [x] Les 915: Veiligheid `clouddelen`
+- [x] Les 916: Veiligheid `linkdelen`
+- [x] Les 917: Veiligheid `documentdelen`
+- [x] Les 918: Veiligheid `schermdelen`
+- [x] Les 919: Veiligheid `webcamafdekken`
+- [x] Les 920: Veiligheid `microfoonlampje`
+- [x] Les 921: Veiligheid `locatiegeschiedenis`
+- [x] Les 922: Veiligheid `advertentieprofiel`
+- [x] Les 923: Veiligheid `privemodus`
+- [x] Les 924: Veiligheid `zoekgeschiedenis`
+- [x] Les 925: Veiligheid `wachtwoordlek`
+- [x] Les 926: Veiligheid `datadiefstal`
+- [x] Les 927: Veiligheid `identiteitsdiefstal`
+- [x] Les 928: Veiligheid `kopieidentiteit`
+- [x] Les 929: Veiligheid `bankapp`
+- [x] Les 930: Veiligheid `betaalverzoek`
+- [x] Les 931: Veiligheid `tikkiefraude`
+- [x] Les 932: Veiligheid `marktplaatsfraude`
+- [x] Les 933: Veiligheid `verzendfraude`
+- [x] Les 934: Veiligheid `liefdesfraude`
+- [x] Les 935: Veiligheid `investeringsfraude`
+- [x] Les 936: Veiligheid `nepadvertentie`
+- [x] Les 937: Veiligheid `deepfake`
+- [x] Les 938: Veiligheid `stemnabootsing`
+- [x] Les 939: Veiligheid `wifinaam`
+- [x] Les 940: Veiligheid `routerswachtwoord`
+- [x] Les 941: Veiligheid `routerupdate`
+- [x] Les 942: Veiligheid `gastnetwerk`
+- [x] Les 943: Veiligheid `smarttv`
+- [x] Les 944: Veiligheid `slimmebel`
+- [x] Les 945: Veiligheid `robotstofzuiger`
+- [x] Les 946: Veiligheid `gezondheidsapp`
+- [x] Les 947: Veiligheid `bloeddrukdelen`
+- [x] Les 948: Veiligheid `kindveilig`
+- [x] Les 949: Veiligheid `pestenonline`
+- [x] Les 950: Veiligheid `digitaleerfenis`
+
+Extra controles batch 9: `ipcheck` (IPv4, RFC 791),
+`maccheck`, `poortcheck` met bekende poorten.
