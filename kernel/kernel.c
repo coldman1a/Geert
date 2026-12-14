@@ -20,7 +20,7 @@
  *             handtekening, ed25519, ecdsa, keten, veilig,
  *             kernel, coldcore, logo, grafisch, muis, bewaar,
  *             slot, wachtwoord, instellingen, over mij,
- *             alissa, chat,
+ *             alissa, chat, gewicht, gewichten,
  *             wis, hallo, grap
  */
 
@@ -709,6 +709,157 @@ static void klaar(const char *arg)
     print("! Afgevinkt: ");
     print(taken_lijst[nummer - 1]);
     put_char('\n');
+}
+
+/* --- Gewicht bijhouden (les 16 van 20) ---
+ * Geert wil naar 85 kg. Alissa onthoudt elke meting
+ * met datum, toont de lijst met een balkje per meting
+ * en hoeveel er nog af moet. 'bewaar' zet de metingen
+ * mee op schijf, zodat ze na herstart blijven staan. */
+#define MAX_GEWICHTEN 24
+#define GEWICHT_DOEL 850        /* 85,0 kg in tienden */
+static int gewichten[MAX_GEWICHTEN];            /* in tienden */
+static char gewicht_datums[MAX_GEWICHTEN][12];  /* dd-mm-jjjj */
+static int aantal_gewichten = 0;
+
+static void print_kg(int tienden)
+{
+    if (tienden < 0) {
+        put_char('-');
+        tienden = -tienden;
+    }
+    print_number(tienden / 10);
+    put_char(',');
+    put_char((char)('0' + tienden % 10));
+}
+
+static void gewicht_lijst(void)
+{
+    if (aantal_gewichten == 0) {
+        print("Nog geen gewicht genoteerd, ");
+        print(gebruikersnaam);
+        print(".\nNoteer er een met: gewicht 91,1\n");
+        print("Je doel is 85,0 kg.\n");
+        return;
+    }
+    print("Je gewichten (doel 85,0 kg):\n");
+    for (int i = 0; i < aantal_gewichten; i++) {
+        print("  ");
+        print(gewicht_datums[i]);
+        print("  ");
+        print_kg(gewichten[i]);
+        print(" kg  ");
+        /* Balkje: langer = zwaarder, 80 kg = leeg */
+        int balk = (gewichten[i] - 800) / 5;
+        if (balk < 1) balk = 1;
+        if (balk > 28) balk = 28;
+        for (int j = 0; j < balk; j++)
+            put_char('#');
+        put_char('\n');
+    }
+    int laatste = gewichten[aantal_gewichten - 1];
+    if (aantal_gewichten > 1) {
+        int verschil = laatste - gewichten[0];
+        print(verschil <= 0 ? "Al " : "Erbij: ");
+        print_kg(verschil <= 0 ? -verschil : verschil);
+        print(verschil <= 0 ? " kg eraf sinds de eerste meting.\n"
+                            : " kg sinds de eerste meting.\n");
+    }
+    if (laatste > GEWICHT_DOEL) {
+        print("Nog ");
+        print_kg(laatste - GEWICHT_DOEL);
+        print(" kg tot je doel van 85,0 kg. Ge kunt dat, ");
+        print(gebruikersnaam);
+        print("!\n");
+    } else {
+        print("Doel bereikt: 85,0 kg of minder. Knap, ");
+        print(gebruikersnaam);
+        print("!\n");
+    }
+}
+
+static void gewicht(const char *arg)
+{
+    if (!arg || !*arg) {
+        gewicht_lijst();
+        return;
+    }
+    if (str_equal_ci(arg, "wis")) {
+        aantal_gewichten = 0;
+        print("Alle gewichten gewist.\n");
+        return;
+    }
+    /* Lees een getal zoals 91,1 of 91.1 of 91 */
+    const char *p = arg;
+    int heel = 0, cijfers = 0;
+    while (*p >= '0' && *p <= '9') {
+        heel = heel * 10 + (*p - '0');
+        p++;
+        cijfers++;
+    }
+    int tiende = 0;
+    if ((*p == ',' || *p == '.') && p[1] >= '0' && p[1] <= '9') {
+        tiende = p[1] - '0';
+        p += 2;
+    }
+    while (*p == ' ')
+        p++;
+    if (!cijfers || (*p && !str_equal_ci(p, "kg")) ||
+        heel < 30 || heel > 300) {
+        print("Zo noteer je je gewicht: gewicht 91,1\n");
+        return;
+    }
+    int tienden = heel * 10 + tiende;
+    struct rtc t;
+    rtc_lees(&t);
+    char datum[12];
+    datum[0] = (char)('0' + t.day / 10);
+    datum[1] = (char)('0' + t.day % 10);
+    datum[2] = '-';
+    datum[3] = (char)('0' + t.month / 10);
+    datum[4] = (char)('0' + t.month % 10);
+    datum[5] = '-';
+    datum[6] = (char)('0' + (t.year / 1000) % 10);
+    datum[7] = (char)('0' + (t.year / 100) % 10);
+    datum[8] = (char)('0' + (t.year / 10) % 10);
+    datum[9] = (char)('0' + t.year % 10);
+    datum[10] = '\0';
+    /* Zelfde dag opnieuw wegen vervangt de meting */
+    if (aantal_gewichten > 0 &&
+        str_equal_ci(gewicht_datums[aantal_gewichten - 1], datum)) {
+        gewichten[aantal_gewichten - 1] = tienden;
+        print("Bijgewerkt voor vandaag: ");
+    } else {
+        if (aantal_gewichten >= MAX_GEWICHTEN) {
+            /* Oudste eruit, zodat de nieuwste past */
+            for (int i = 1; i < aantal_gewichten; i++) {
+                gewichten[i - 1] = gewichten[i];
+                kopieer_tekst(gewicht_datums[i - 1],
+                              gewicht_datums[i],
+                              sizeof(gewicht_datums[0]));
+            }
+            aantal_gewichten--;
+        }
+        gewichten[aantal_gewichten] = tienden;
+        kopieer_tekst(gewicht_datums[aantal_gewichten], datum,
+                      sizeof(gewicht_datums[0]));
+        aantal_gewichten++;
+        print("Genoteerd, ");
+        print(gebruikersnaam);
+        print(": ");
+    }
+    print_kg(tienden);
+    print(" kg op ");
+    print(datum);
+    print(".\n");
+    if (tienden > GEWICHT_DOEL) {
+        print("Nog ");
+        print_kg(tienden - GEWICHT_DOEL);
+        print(" kg tot 85,0 kg. Typ 'gewichten' voor de lijst,\n");
+        print("'bewaar' zet ze op schijf.\n");
+    } else {
+        print("Doel van 85,0 kg bereikt. Knap!\n");
+    }
 }
 
 /* --- Weer (nog geen internet) --- */
@@ -2686,6 +2837,29 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, "Ge hebt nog geen notitie. "
                                "Klik op NOTITIES om er een te typen.");
         }
+    } else if (gfx_bevat_ci(vraag, "gewicht") ||
+               gfx_bevat_ci(vraag, "kilo")) {
+        if (aantal_gewichten == 0) {
+            n = voeg_toe(a, n, "Nog geen gewicht genoteerd. "
+                               "Typ in tekst: gewicht 91,1");
+        } else {
+            int laatste = gewichten[aantal_gewichten - 1];
+            n = voeg_toe(a, n, "Laatste meting: ");
+            n = voeg_getal_toe(a, n, laatste / 10);
+            n = voeg_toe(a, n, ",");
+            n = voeg_getal_toe(a, n, laatste % 10);
+            n = voeg_toe(a, n, " kg. ");
+            if (laatste > GEWICHT_DOEL) {
+                int nog = laatste - GEWICHT_DOEL;
+                n = voeg_toe(a, n, "Nog ");
+                n = voeg_getal_toe(a, n, nog / 10);
+                n = voeg_toe(a, n, ",");
+                n = voeg_getal_toe(a, n, nog % 10);
+                n = voeg_toe(a, n, " kg tot 85,0 kg.");
+            } else {
+                n = voeg_toe(a, n, "Doel bereikt, knap!");
+            }
+        }
     } else if (gfx_bevat_ci(vraag, "grap")) {
         n = voeg_toe(a, n, grapjes[gfx_chat_grap]);
         gfx_chat_grap = (gfx_chat_grap + 1) % 4;
@@ -2712,7 +2886,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
-                           "taken, agenda, notitie of een grap.");
+                           "taken, agenda, gewicht of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -11979,6 +12153,26 @@ static int opslag_bewaar(void)
         opslag_tekst(bestanden_lijst[i].inhoud);
         opslag_tekst("\n");
     }
+    /* Les 16 van 20: ook de gewichten mee op schijf,
+     * als tienden plus datum, bijvoorbeeld 911|14-12-2026. */
+    for (int i = 0; i < aantal_gewichten; i++) {
+        char waarde[24];
+        int n = 0;
+        int v = gewichten[i];
+        char omgekeerd[8];
+        int m = 0;
+        while (v > 0) {
+            omgekeerd[m++] = (char)('0' + v % 10);
+            v /= 10;
+        }
+        while (m > 0)
+            waarde[n++] = omgekeerd[--m];
+        waarde[n++] = '|';
+        for (int j = 0; gewicht_datums[i][j] && n < 22; j++)
+            waarde[n++] = gewicht_datums[i][j];
+        waarde[n] = '\0';
+        opslag_regel("gewicht", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -12073,6 +12267,7 @@ static int opslag_laden(void)
     huidige_map = 0;
     heeft_notitie = 0;
     notitie_tekst[0] = '\0';
+    aantal_gewichten = 0;           /* les 16 van 20 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -12132,6 +12327,21 @@ static int opslag_laden(void)
             kopieer_tekst(map_namen[aantal_mappen], waarde,
                           sizeof(map_namen[0]));
             aantal_mappen++;
+        } else if (opslag_begint(regel, "gewicht") &&
+                   aantal_gewichten < MAX_GEWICHTEN) {
+            int v = 0;
+            const char *p = waarde;
+            while (*p >= '0' && *p <= '9') {
+                v = v * 10 + (*p - '0');
+                p++;
+            }
+            if (v >= 300 && v <= 3000 && *p == '|') {
+                gewichten[aantal_gewichten] = v;
+                kopieer_tekst(gewicht_datums[aantal_gewichten],
+                              p + 1,
+                              sizeof(gewicht_datums[0]));
+                aantal_gewichten++;
+            }
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -12211,6 +12421,11 @@ static void bewaar(void)
     print(" mappen en ");
     print_number(bestanden_aantal);
     print(" bestanden");
+    if (aantal_gewichten > 0) {
+        print(", ");
+        print_number(aantal_gewichten);
+        print(aantal_gewichten == 1 ? " gewicht" : " gewichten");
+    }
     print(gfx_teken_heeft() ? " en je tekening" : "");
     print(".\n");
     print("Na herstart lees ik alles vanzelf terug.\n");
@@ -12239,6 +12454,7 @@ static void voer_commando_uit(const char *cmd)
         print("  kalender in grafisch: < > maand, klik een dag\n");
         print("  teken - Teken-app in grafisch bureaublad\n");
         print("  alissa - chat met Alissa in grafisch\n");
+        print("  gewicht 91,1 - noteer, gewichten - lijst+doel\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
@@ -12293,6 +12509,10 @@ static void voer_commando_uit(const char *cmd)
         taken();
     } else if (str_equal_ci(woord, "klaar")) {
         klaar(arg);
+    } else if (str_equal_ci(woord, "gewicht")) {
+        gewicht(arg);
+    } else if (str_equal_ci(woord, "gewichten")) {
+        gewicht_lijst();
     } else if (str_equal_ci(woord, "weer")) {
         weer();
     } else if (str_equal_ci(woord, "muziek")) {

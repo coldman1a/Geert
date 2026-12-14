@@ -654,6 +654,9 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Alissa-chat grafisch: klik op Hallo (of typ
   `alissa`), typ een vraag of klik een woord en
   Alissa antwoordt (tijd, datum, taken, grap...)
+- [x] Gewicht bijhouden: `gewicht 91,1` noteert met
+  datum, `gewichten` toont lijst met balkjes en nog
+  te gaan tot doel 85,0 kg, `bewaar` zet ze op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
