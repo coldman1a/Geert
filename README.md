@@ -128,18 +128,37 @@ Na de setup begroet Alissa je:
   Druk op een toets om terug te gaan. Eerlijk: het is
   VGA-tekst (80x25), dus het lijkt op macOS maar het is
   geen echte grafische macOS.
-- `logo` — grafisch scherm, eerste stap: het
-  Coldmania-logo (hexagram met klavertjevier) in echte
-  pixels, 640x480 via de Bochs/QEMU-framebuffer, met
-  menubalk en dock. Druk op een toets om terug te gaan
+- `logo` — grafisch scherm: het echte Coldmania-logo
+  in echte pixels, 640x480 via de
+  Bochs/QEMU-framebuffer, met menubalk en dock. Het
+  logo is precies zoals op de site: dik zwart
+  unicursal hexagram in een doorlopende lijn (punt
+  boven en onder, punten links en rechts) met een
+  gevuld zwart klavertjevier in het midden, geen
+  vierkant en geen cirkel eromheen, op lichte
+  achtergrond. Hetzelfde logo staat in de
+  Coldmania-kaart en het dock van `grafisch`, en als
+  tekstlogo naast "Hallo" op het opstartscherm. Druk op een toets om terug te gaan
   naar tekstmodus; Coldcore bewaart daarvoor alle
   VGA-registers en het lettertype en zet ze terug.
   Lukt grafisch niet (andere videokaart), dan tekent
   Alissa het logo in tekstmodus met blokjes. Kleine
   logo's staan ook naast "Hallo" op het opstartscherm.
-  Eerlijk: een heel grafisch bureaublad met muis en
-  vensters vraagt nog lessen (tekenbibliotheek,
-  lettertypen, muisdriver).
+  Eerlijk: muis kan nog niet, dat is de volgende les.
+- `grafisch` — grafisch bureaublad in echte pixels,
+  640x480 zoals het iMac-voorbeeld: menubalk bovenaan
+  (Geert, Archief, Bewerk, Weergave, Help, datum en
+  klok), groot "Hallo" met je naam, kaarten/vensters
+  met stoplichtknoppen (rood, geel, groen) voor klok,
+  kalender (vandaag blauw gemarkeerd), taken, agenda,
+  notities en Coldmania met echte gegevens van deze
+  sessie, en een dock onderaan met Kalender, Browser,
+  Notities, Taken, Muziek, Spel, Coldmania en Help.
+  Druk op een toets om terug te gaan naar tekstmodus.
+  Eerlijk: muis kan nog niet, dat is de volgende les;
+  klikken op vensters of dock kan dus nog niet. Lukt
+  grafisch niet (andere videokaart), dan zegt Alissa
+  dat eerlijk en verwijst ze naar `bureaublad`.
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
   meer Sir Memesalot en Grafhumor, geen echte data).
@@ -499,7 +518,9 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   echt open kan
 - [x] Grafisch scherm eerste stap: Coldmania-logo in
   echte pixels (`logo`, 640x480 framebuffer)
-- [ ] Grafisch bureaublad met muis en vensters
+- [x] Grafisch bureaublad eerste stap: vensters en dock
+  in echte pixels (`grafisch`, 640x480)
+- [ ] Muisdriver, zodat je kan klikken
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

@@ -18,7 +18,7 @@
  *             knoei, certificaat, certificaat lees,
  *             handshake, x25519,
  *             handtekening, ed25519, ecdsa, keten, veilig,
- *             kernel, coldcore, logo,
+ *             kernel, coldcore, logo, grafisch,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -1884,38 +1884,80 @@ static void gfx_lijn(int x1, int y1, int x2, int y2, int dikte, u32 kleur)
                    dikte, kleur);
 }
 
-/* Simpel 5x7-lettertype voor de logo-tekst */
-static const char gfx_letters[] = "ACDEGHIKLMNOPRSTU ";
+/* Simpel 5x7-lettertype: heel alfabet, cijfers en
+ * leestekens. Kleine letters worden hoofdletters. */
+static const char gfx_letters[] =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :/.!,-+'?()";
 static const u8 gfx_font[][7] = {
     {0x0e,0x11,0x11,0x1f,0x11,0x11,0x11}, /* A */
+    {0x1e,0x11,0x11,0x1e,0x11,0x11,0x1e}, /* B */
     {0x0e,0x11,0x10,0x10,0x10,0x11,0x0e}, /* C */
     {0x1e,0x11,0x11,0x11,0x11,0x11,0x1e}, /* D */
     {0x1f,0x10,0x10,0x1e,0x10,0x10,0x1f}, /* E */
+    {0x1f,0x10,0x10,0x1e,0x10,0x10,0x10}, /* F */
     {0x0e,0x11,0x10,0x17,0x11,0x11,0x0f}, /* G */
     {0x11,0x11,0x11,0x1f,0x11,0x11,0x11}, /* H */
     {0x0e,0x04,0x04,0x04,0x04,0x04,0x0e}, /* I */
+    {0x07,0x02,0x02,0x02,0x02,0x12,0x0c}, /* J */
     {0x11,0x12,0x14,0x18,0x14,0x12,0x11}, /* K */
     {0x10,0x10,0x10,0x10,0x10,0x10,0x1f}, /* L */
     {0x11,0x1b,0x15,0x15,0x11,0x11,0x11}, /* M */
     {0x11,0x19,0x15,0x13,0x11,0x11,0x11}, /* N */
     {0x0e,0x11,0x11,0x11,0x11,0x11,0x0e}, /* O */
     {0x1e,0x11,0x11,0x1e,0x10,0x10,0x10}, /* P */
+    {0x0e,0x11,0x11,0x11,0x15,0x12,0x0d}, /* Q */
     {0x1e,0x11,0x11,0x1e,0x14,0x12,0x11}, /* R */
     {0x0f,0x10,0x10,0x0e,0x01,0x01,0x1e}, /* S */
     {0x1f,0x04,0x04,0x04,0x04,0x04,0x04}, /* T */
     {0x11,0x11,0x11,0x11,0x11,0x11,0x0e}, /* U */
+    {0x11,0x11,0x11,0x11,0x11,0x0a,0x04}, /* V */
+    {0x11,0x11,0x11,0x15,0x15,0x1b,0x11}, /* W */
+    {0x11,0x0a,0x04,0x04,0x04,0x0a,0x11}, /* X */
+    {0x11,0x0a,0x04,0x04,0x04,0x04,0x04}, /* Y */
+    {0x1f,0x01,0x02,0x04,0x08,0x10,0x1f}, /* Z */
+    {0x0e,0x11,0x13,0x15,0x19,0x11,0x0e}, /* 0 */
+    {0x04,0x0c,0x04,0x04,0x04,0x04,0x0e}, /* 1 */
+    {0x0e,0x11,0x01,0x06,0x08,0x10,0x1f}, /* 2 */
+    {0x0e,0x11,0x01,0x06,0x01,0x11,0x0e}, /* 3 */
+    {0x02,0x06,0x0a,0x12,0x1f,0x02,0x02}, /* 4 */
+    {0x1f,0x10,0x1e,0x01,0x01,0x11,0x0e}, /* 5 */
+    {0x06,0x08,0x10,0x1e,0x11,0x11,0x0e}, /* 6 */
+    {0x1f,0x01,0x02,0x04,0x08,0x08,0x08}, /* 7 */
+    {0x0e,0x11,0x11,0x0e,0x11,0x11,0x0e}, /* 8 */
+    {0x0e,0x11,0x11,0x0f,0x01,0x02,0x0c}, /* 9 */
     {0x00,0x00,0x00,0x00,0x00,0x00,0x00}, /* spatie */
+    {0x00,0x04,0x04,0x00,0x04,0x04,0x00}, /* : */
+    {0x01,0x01,0x02,0x04,0x08,0x10,0x10}, /* / */
+    {0x00,0x00,0x00,0x00,0x00,0x0c,0x0c}, /* . */
+    {0x04,0x04,0x04,0x04,0x04,0x00,0x04}, /* ! */
+    {0x00,0x00,0x00,0x00,0x0c,0x04,0x08}, /* , */
+    {0x00,0x00,0x00,0x1f,0x00,0x00,0x00}, /* - */
+    {0x00,0x04,0x04,0x1f,0x04,0x04,0x00}, /* + */
+    {0x04,0x04,0x08,0x00,0x00,0x00,0x00}, /* ' */
+    {0x0e,0x11,0x01,0x02,0x04,0x00,0x04}, /* ? */
+    {0x02,0x04,0x08,0x08,0x08,0x04,0x02}, /* ( */
+    {0x08,0x04,0x02,0x02,0x02,0x04,0x08}, /* ) */
 };
 
-static void gfx_tekst(int cx, int y, const char *tekst, int schaal,
-                      u32 kleur)
+static int gfx_tekst_breedte(const char *tekst, int schaal)
 {
-    int breedte = str_len(tekst) * 6 * schaal - schaal;
-    int x = cx - breedte / 2;
+    if (!tekst[0])
+        return 0;
+    return str_len(tekst) * 6 * schaal - schaal;
+}
+
+/* Tekst links uitgelijnd op (x, y); kleine letters
+ * worden hoofdletters, onbekende tekens een spatie. */
+static void gfx_tekst_links(int x, int y, const char *tekst,
+                            int schaal, u32 kleur)
+{
     for (int i = 0; tekst[i]; i++) {
-        int idx = 17;                       /* onbekend = spatie */
+        char c = tekst[i];
+        if (c >= 'a' && c <= 'z')
+            c = (char)(c - 'a' + 'A');
+        int idx = 36;                       /* spatie */
         for (int j = 0; gfx_letters[j]; j++)
-            if (gfx_letters[j] == tekst[i])
+            if (gfx_letters[j] == c)
                 idx = j;
         for (int rij = 0; rij < 7; rij++)
             for (int kol = 0; kol < 5; kol++)
@@ -1923,6 +1965,28 @@ static void gfx_tekst(int cx, int y, const char *tekst, int schaal,
                     gfx_vlak(x + i * 6 * schaal + kol * schaal,
                              y + rij * schaal, schaal, schaal, kleur);
     }
+}
+
+/* Hoogstens max tekens, zodat tekst in een kaart blijft */
+static void gfx_tekst_max(int x, int y, const char *tekst, int max,
+                          int schaal, u32 kleur)
+{
+    char buf[64];
+    int i = 0;
+    while (tekst[i] && i < max && i < 63) {
+        buf[i] = tekst[i];
+        i++;
+    }
+    buf[i] = '\0';
+    gfx_tekst_links(x, y, buf, schaal, kleur);
+}
+
+/* Tekst gecentreerd rond cx */
+static void gfx_tekst(int cx, int y, const char *tekst, int schaal,
+                      u32 kleur)
+{
+    gfx_tekst_links(cx - gfx_tekst_breedte(tekst, schaal) / 2,
+                    y, tekst, schaal, kleur);
 }
 
 /* Het Coldmania-logo in echte pixels: unicursal hexagram
@@ -2049,6 +2113,47 @@ static void vga_herstel(void)
     outb(0x3d5, 0x20);
 }
 
+/* Het echte Coldmania-logo, precies zoals op de site
+ * en Geerts foto: dik zwart unicursal hexagram, in
+ * een doorlopende lijn getekend door zes punten
+ * (punt boven en onder, punten links en rechts),
+ * met een gevuld zwart klavertjevier in het midden.
+ * Geen vierkant, geen cirkel eromheen, geen steeltje.
+ * Volgorde: boven -> linksonder -> rechtsboven ->
+ * onder -> linksboven -> rechtsonder -> boven. */
+static void gfx_logo_teken(int cx, int cy, int straal, int dikte,
+                           u32 kleur, u32 achtergrond)
+{
+    int zij = straal * 866 / 1000;
+    int half = straal / 2;
+    const int px[6] = {0, zij, zij, 0, -zij, -zij};
+    const int py[6] = {-straal, -half, half, straal, half, -half};
+    static const int volgorde[7] = {0, 4, 1, 3, 5, 2, 0};
+    for (int i = 0; i < 6; i++) {
+        int a = volgorde[i], b = volgorde[i + 1];
+        gfx_lijn(cx + px[a], cy + py[a], cx + px[b], cy + py[b],
+                 dikte, kleur);
+    }
+    /* Klavertjevier: eerst lichte halo als een geheel,
+     * daarna de gevulde zwarte blaadjes erbovenop. */
+    int blad = straal * 165 / 1000;
+    int halo = straal * 220 / 1000;
+    int off = straal * 134 / 1000;
+    if (blad < 2) blad = 2;
+    if (halo < blad + 1) halo = blad + 1;
+    if (off < 1) off = 1;
+    gfx_schijf(cx - off, cy - off, halo, achtergrond);
+    gfx_schijf(cx + off, cy - off, halo, achtergrond);
+    gfx_schijf(cx - off, cy + off, halo, achtergrond);
+    gfx_schijf(cx + off, cy + off, halo, achtergrond);
+    gfx_schijf(cx, cy, halo * 3 / 5, achtergrond);
+    gfx_schijf(cx - off, cy - off, blad, kleur);
+    gfx_schijf(cx + off, cy - off, blad, kleur);
+    gfx_schijf(cx - off, cy + off, blad, kleur);
+    gfx_schijf(cx + off, cy + off, blad, kleur);
+    gfx_schijf(cx, cy, blad * 3 / 5, kleur);
+}
+
 static int gfx_logo(void)
 {
     u16 vbe_id = vbe_lees(0);
@@ -2066,16 +2171,17 @@ static int gfx_logo(void)
     vbe_schrijf(3, 32);                     /* 32-bit kleur */
     vbe_schrijf(4, 0x41);                   /* aan + framebuffer */
 
-    /* Donkere achtergrond met zachte gloed in het midden */
+    /* Lichte achtergrond, zoals op de site: het logo
+     * zelf is dik zwart, dus geen donker scherm. */
     for (int y = 0; y < GFX_HOOG; y++)
         for (int x = 0; x < GFX_BREED; x++) {
-            int dx = x - 320, dy = y - 220;
+            int dx = x - 320, dy = y - 210;
             int afstand = dx * dx / 64 + dy * dy / 64;
-            int blauw = 46 - afstand / 90;
-            if (blauw < 14)
-                blauw = 14;
+            int licht = 252 - afstand / 160;
+            if (licht < 232)
+                licht = 232;
             gfx_fb[y * GFX_BREED + x] =
-                (u32)((10 << 16) | (14 << 8) | blauw);
+                (u32)((licht << 16) | (licht << 8) | (licht - 4));
         }
 
     /* Menubalk bovenaan, dock onderaan */
@@ -2086,38 +2192,19 @@ static int gfx_logo(void)
     {
         static const u32 dock_kleuren[] = {
             0x00e04040, 0x0040a0e0, 0x00e0c040, 0x0040c060,
-            0x00a060e0, 0x004060e0, 0x00202028, 0x00808088
+            0x00a060e0, 0x004060e0, 0x00f2f2f5, 0x00808088
         };
         for (int i = 0; i < 8; i++)
             gfx_vlak(162 + i * 41, 452, 18, 18, dock_kleuren[i]);
     }
 
-    /* Unicursal hexagram: zes punten op een cirkel, in
-     * een keer getekend zoals het Thelema-symbool. */
-    {
-        static const int px[6] = {0, 95, 95, 0, -95, -95};
-        static const int py[6] = {-110, -55, 55, 110, 55, -55};
-        static const int driehoek1[4] = {0, 2, 4, 0};
-        static const int driehoek2[4] = {3, 5, 1, 3};
-        for (int i = 0; i < 3; i++) {
-            int a = driehoek1[i], b = driehoek1[i + 1];
-            gfx_lijn(320 + px[a], 205 + py[a],
-                     320 + px[b], 205 + py[b], 5, 0x00f2f2f5);
-            a = driehoek2[i]; b = driehoek2[i + 1];
-            gfx_lijn(320 + px[a], 205 + py[a],
-                     320 + px[b], 205 + py[b], 5, 0x00f2f2f5);
-        }
-    }
-    /* Klavertjevier in het midden */
-    gfx_schijf(320 - 17, 205 - 17, 17, 0x0030b050);
-    gfx_schijf(320 + 17, 205 - 17, 17, 0x0030b050);
-    gfx_schijf(320 - 17, 205 + 17, 17, 0x0030b050);
-    gfx_schijf(320 + 17, 205 + 17, 17, 0x0030b050);
-    gfx_lijn(320, 222, 332, 252, 3, 0x0030b050);
+    /* Het echte logo: dik zwart, een doorlopende lijn,
+     * gevuld zwart klavertjevier, geen vierkant/cirkel. */
+    gfx_logo_teken(320, 205, 112, 10, 0x00111111, 0x00f8f8fa);
 
-    gfx_tekst(320, 345, "COLDMANIA", 4, 0x00f2f2f5);
-    gfx_tekst(320, 385, "GEERT", 2, 0x0090a0b8);
-    gfx_tekst(320, 415, "DRUK OP EEN TOETS", 2, 0x00708090);
+    gfx_tekst(320, 345, "COLDMANIA", 4, 0x00111111);
+    gfx_tekst(320, 385, "GEERT", 2, 0x0060606c);
+    gfx_tekst(320, 415, "DRUK OP EEN TOETS", 2, 0x00808088);
 
     wacht_op_toets();
     vbe_schrijf(4, 0x00);                   /* grafisch uit */
@@ -2125,26 +2212,338 @@ static int gfx_logo(void)
     return 1;
 }
 
+
+/* --- Grafisch bureaublad, eerste stap ---
+ * Echt grafisch bureaublad in 640x480 zoals het
+ * iMac-voorbeeld: menubalk bovenaan, groot "Hallo",
+ * kaarten/vensters met stoplichtknoppen (klok,
+ * kalender, taken, notities, agenda, Coldmania) en
+ * een dock onderaan. De kaarten tonen echte gegevens
+ * van deze sessie. Druk op een toets om terug te gaan.
+ * Eerlijk: muis kan nog niet, dat is de volgende les;
+ * klikken op vensters of dock kan dus nog niet. */
+#define GFX_DONKER  0x00141828
+#define GFX_KAART   0x00f2f2f5
+#define GFX_BALK    0x00e2e2e8
+#define GFX_RAND    0x009a9aa2
+#define GFX_TEKST   0x001c1c22
+#define GFX_ZACHT   0x0060606c
+#define GFX_ACCENT  0x000a64c8
+
+/* Vensterkaart: schaduw, lichte kaart, titelbalk met
+ * stoplichtknoppen en titel in het midden. */
+static void gfx_kaart(int x, int y, int breedte, int hoogte,
+                      const char *titel)
+{
+    gfx_vlak(x + 4, y + 5, breedte, hoogte, 0x000a0e18);
+    gfx_vlak(x, y, breedte, hoogte, GFX_KAART);
+    gfx_vlak(x, y, breedte, 22, GFX_BALK);
+    /* Rand */
+    gfx_vlak(x, y, breedte, 1, GFX_RAND);
+    gfx_vlak(x, y + hoogte - 1, breedte, 1, GFX_RAND);
+    gfx_vlak(x, y, 1, hoogte, GFX_RAND);
+    gfx_vlak(x + breedte - 1, y, 1, hoogte, GFX_RAND);
+    gfx_vlak(x, y + 22, breedte, 1, GFX_RAND);
+    /* Hoeken afronden met achtergrondkleur */
+    gfx_vlak(x, y, 3, 3, GFX_DONKER);
+    gfx_vlak(x + breedte - 3, y, 3, 3, GFX_DONKER);
+    gfx_vlak(x, y + hoogte - 3, 3, 3, GFX_DONKER);
+    gfx_vlak(x + breedte - 3, y + hoogte - 3, 3, 3, GFX_DONKER);
+    /* Stoplichtknoppen: rood, geel, groen */
+    gfx_schijf(x + 14, y + 11, 5, 0x00e04040);
+    gfx_schijf(x + 32, y + 11, 5, 0x00e0c040);
+    gfx_schijf(x + 50, y + 11, 5, 0x0040c060);
+    gfx_tekst(x + breedte / 2, y + 4, titel, 2, GFX_TEKST);
+}
+
+static int gfx_bureaublad(void)
+{
+    static const char *dagen_kort[] = {
+        "ZO", "MA", "DI", "WO", "DO", "VR", "ZA"
+    };
+    static const char *maanden_kort[] = {
+        "JAN", "FEB", "MRT", "APR", "MEI", "JUN",
+        "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"
+    };
+    static const int dagen_per_maand[] = {
+        31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+    };
+    u16 vbe_id = vbe_lees(0);
+    if (vbe_id < 0xb0c0 || vbe_id > 0xb0c6)
+        return 0;                           /* geen Bochs-VBE */
+    u32 fb = vga_framebuffer();
+    if (!fb)
+        return 0;
+    gfx_fb = (volatile u32 *)fb;
+    vga_bewaar();
+
+    vbe_schrijf(4, 0x00);                   /* eerst uit */
+    vbe_schrijf(1, GFX_BREED);
+    vbe_schrijf(2, GFX_HOOG);
+    vbe_schrijf(3, 32);                     /* 32-bit kleur */
+    vbe_schrijf(4, 0x41);                   /* aan + framebuffer */
+
+    struct rtc t;
+    rtc_lees(&t);
+    char regel[64];
+    int n;
+
+    /* Donkere achtergrond met zachte gloed */
+    for (int y = 0; y < GFX_HOOG; y++)
+        for (int x = 0; x < GFX_BREED; x++) {
+            int dx = x - 320, dy = y - 210;
+            int afstand = dx * dx / 64 + dy * dy / 64;
+            int blauw = 52 - afstand / 90;
+            if (blauw < 16)
+                blauw = 16;
+            gfx_fb[y * GFX_BREED + x] =
+                (u32)((12 << 16) | (16 << 8) | blauw);
+        }
+
+    /* Menubalk bovenaan, zoals macOS */
+    gfx_vlak(0, 0, GFX_BREED, 26, 0x00d8d8dc);
+    gfx_schijf(16, 13, 7, 0x00111118);
+    gfx_schijf(13, 10, 3, 0x00111111);      /* klavertje */
+    gfx_schijf(19, 10, 3, 0x00111111);
+    gfx_schijf(13, 16, 3, 0x00111111);
+    gfx_schijf(19, 16, 3, 0x00111111);
+    gfx_tekst_links(30, 6, "GEERT", 2, GFX_TEKST);
+    gfx_tekst_links(104, 10, "ARCHIEF  BEWERK  WEERGAVE  HELP",
+                    1, GFX_TEKST);
+    if (t.month >= 1 && t.month <= 12) {
+        n = voeg_toe(regel, 0, dagen_kort[weekdag(t.year, t.month, t.day)]);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_getal_toe(regel, n, t.day);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_toe(regel, n, maanden_kort[t.month - 1]);
+        n = voeg_toe(regel, n, "  ");
+        n = voeg_twee_toe(regel, n, t.hour);
+        n = voeg_toe(regel, n, ":");
+        n = voeg_twee_toe(regel, n, t.min);
+        gfx_tekst_links(GFX_BREED - gfx_tekst_breedte(regel, 1) - 12,
+                        10, regel, 1, GFX_TEKST);
+    }
+
+    /* Groot Hallo, zoals op het iMac-voorbeeld */
+    n = voeg_toe(regel, 0, "HALLO ");
+    n = voeg_toe(regel, n, gebruikersnaam);
+    gfx_tekst(320, 34, regel, 4, 0x00f2f2f5);
+    gfx_tekst(320, 66, "ALISSA STAAT KLAAR", 1, 0x0090a8c8);
+
+    const int links = 24, rechts = 336, kaart_w = 280;
+
+    /* Klok-kaart */
+    gfx_kaart(links, 78, kaart_w, 112, "KLOK");
+    n = voeg_twee_toe(regel, 0, t.hour);
+    n = voeg_toe(regel, n, ":");
+    n = voeg_twee_toe(regel, n, t.min);
+    n = voeg_toe(regel, n, ":");
+    n = voeg_twee_toe(regel, n, t.sec);
+    gfx_tekst(links + kaart_w / 2, 112, regel, 4, GFX_ACCENT);
+    n = voeg_twee_toe(regel, 0, t.day);
+    n = voeg_toe(regel, n, "/");
+    n = voeg_twee_toe(regel, n, t.month);
+    n = voeg_toe(regel, n, "/");
+    n = voeg_getal_toe(regel, n, t.year);
+    gfx_tekst(links + kaart_w / 2, 152, regel, 2, GFX_ZACHT);
+
+    /* Kalender-kaart, vandaag blauw gemarkeerd */
+    gfx_kaart(rechts, 78, kaart_w, 112, "KALENDER");
+    if (t.month >= 1 && t.month <= 12) {
+        int dagen = dagen_per_maand[t.month - 1];
+        if (t.month == 2 && schrikkeljaar(t.year))
+            dagen = 29;
+        n = voeg_toe(regel, 0, maanden[t.month - 1]);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_getal_toe(regel, n, t.year);
+        gfx_tekst(rechts + kaart_w / 2, 104, regel, 2, GFX_ACCENT);
+        static const char *kop[] = {
+            "MA", "DI", "WO", "DO", "VR", "ZA", "ZO"
+        };
+        for (int i = 0; i < 7; i++)
+            gfx_tekst(rechts + 38 + i * 34, 124, kop[i], 1, GFX_ZACHT);
+        int kolom = (weekdag(t.year, t.month, 1) + 6) % 7;
+        int rij = 0;
+        for (int dag = 1; dag <= dagen; dag++) {
+            int cx = rechts + 38 + kolom * 34;
+            int cy = 140 + rij * 9;
+            n = voeg_getal_toe(regel, 0, dag);
+            if (dag == t.day) {
+                gfx_schijf(cx, cy + 3, 7, GFX_ACCENT);
+                gfx_tekst(cx, cy, regel, 1, 0x00ffffff);
+            } else {
+                gfx_tekst(cx, cy, regel, 1, GFX_TEKST);
+            }
+            kolom++;
+            if (kolom == 7) {
+                kolom = 0;
+                rij++;
+            }
+        }
+    }
+
+    /* Taken-kaart met echte taken van deze sessie */
+    int open_taken = 0, klaar_taken = 0;
+    const char *eerste_taak = 0;
+    for (int i = 0; i < aantal_taken; i++) {
+        if (taken_klaar[i])
+            klaar_taken++;
+        else {
+            open_taken++;
+            if (!eerste_taak)
+                eerste_taak = taken_lijst[i];
+        }
+    }
+    gfx_kaart(links, 198, kaart_w, 76, "TAKEN");
+    n = voeg_getal_toe(regel, 0, open_taken);
+    n = voeg_toe(regel, n, open_taken == 1 ? " TAAK OPEN, "
+                                           : " TAKEN OPEN, ");
+    n = voeg_getal_toe(regel, n, klaar_taken);
+    n = voeg_toe(regel, n, " KLAAR");
+    gfx_tekst_links(links + 16, 230, regel, 2, GFX_TEKST);
+    gfx_tekst_max(links + 16, 252,
+                  eerste_taak ? eerste_taak
+                              : "Alles klaar. Goed bezig!",
+                  40, 1, GFX_ZACHT);
+
+    /* Agenda-kaart */
+    int open_boodschappen = 0;
+    for (int i = 0; i < aantal_boodschappen; i++)
+        if (!boodschappen_gekocht[i])
+            open_boodschappen++;
+    gfx_kaart(rechts, 198, kaart_w, 76, "AGENDA");
+    n = voeg_getal_toe(regel, 0, aantal_agenda);
+    n = voeg_toe(regel, n, aantal_agenda == 1 ? " AFSPRAAK"
+                                               : " AFSPRAKEN");
+    gfx_tekst_links(rechts + 16, 230, regel, 2, GFX_TEKST);
+    n = voeg_getal_toe(regel, 0, open_boodschappen);
+    n = voeg_toe(regel, n, " boodschappen open");
+    if (aantal_agenda > 0) {
+        n = voeg_toe(regel, n, " - ");
+        n = voeg_toe(regel, n, agenda_lijst[0]);
+    }
+    gfx_tekst_max(rechts + 16, 252, regel, 40, 1, GFX_ZACHT);
+
+    /* Notities-kaart */
+    gfx_kaart(links, 282, kaart_w, 76, "NOTITIES");
+    if (heeft_notitie) {
+        gfx_tekst_max(links + 16, 314, notitie_tekst, 40, 1, GFX_TEKST);
+        if (str_len(notitie_tekst) > 40)
+            gfx_tekst_max(links + 16, 326, notitie_tekst + 40,
+                          40, 1, GFX_TEKST);
+    } else {
+        gfx_tekst_links(links + 16, 314, "NOG GEEN NOTITIE.",
+                        1, GFX_ZACHT);
+        gfx_tekst_links(links + 16, 326, "TYP: NOTITIE TEKST",
+                        1, GFX_ZACHT);
+    }
+
+    /* Coldmania-kaart met het echte logo */
+    gfx_kaart(rechts, 282, kaart_w, 76, "COLDMANIA");
+    gfx_logo_teken(rechts + 44, 330, 24, 2, 0x00111111, GFX_KAART);
+    gfx_tekst_links(rechts + 76, 312, "COLDMANIA.BE", 2, GFX_ACCENT);
+    gfx_tekst_links(rechts + 76, 334, "JOUW SITE, ALS APP",
+                    1, GFX_ZACHT);
+    gfx_tekst_links(rechts + 76, 346, "VEILIG OPENEN: VEILIG",
+                    1, GFX_ZACHT);
+
+    /* Dock onderaan in het midden, zoals macOS */
+    {
+        static const char *apps[] = {
+            "KALENDER", "BROWSER", "NOTITIES", "TAKEN",
+            "MUZIEK", "SPEL", "COLDMANIA", "HELP"
+        };
+        static const u32 kleuren[] = {
+            0x00e04040, 0x0040a0e0, 0x00e0c040, 0x0040c060,
+            0x00a060e0, 0x004060e0, 0x00f2f2f5, 0x00808088
+        };
+        const int dock_x = 88, dock_y = 368, dock_w = 464, dock_h = 68;
+        gfx_vlak(dock_x + 4, dock_y + 5, dock_w, dock_h, 0x000a0e18);
+        gfx_vlak(dock_x, dock_y, dock_w, dock_h, 0x00c8c8ce);
+        gfx_vlak(dock_x, dock_y, 4, 4, GFX_DONKER);
+        gfx_vlak(dock_x + dock_w - 4, dock_y, 4, 4, GFX_DONKER);
+        gfx_vlak(dock_x, dock_y + dock_h - 4, 4, 4, GFX_DONKER);
+        gfx_vlak(dock_x + dock_w - 4, dock_y + dock_h - 4, 4, 4,
+                 GFX_DONKER);
+        for (int i = 0; i < 8; i++) {
+            int slot_x = dock_x + 8 + i * 56;
+            gfx_vlak(slot_x + 10, dock_y + 7, 36, 36, kleuren[i]);
+            gfx_vlak(slot_x + 10, dock_y + 7, 3, 3, 0x00c8c8ce);
+            gfx_vlak(slot_x + 43, dock_y + 7, 3, 3, 0x00c8c8ce);
+            gfx_vlak(slot_x + 10, dock_y + 40, 3, 3, 0x00c8c8ce);
+            gfx_vlak(slot_x + 43, dock_y + 40, 3, 3, 0x00c8c8ce);
+            if (i == 6) {                   /* echt Coldmania-logo */
+                gfx_logo_teken(slot_x + 28, dock_y + 25, 15, 1,
+                               0x00111111, 0x00f2f2f5);
+            } else {
+                char letter[2] = { apps[i][0], '\0' };
+                gfx_tekst(slot_x + 28, dock_y + 18, letter, 2,
+                          0x00ffffff);
+            }
+            gfx_tekst(slot_x + 28, dock_y + 50, apps[i], 1, GFX_TEKST);
+        }
+    }
+
+    gfx_tekst(320, 448, "DRUK OP EEN TOETS OM TERUG TE GAAN",
+              1, 0x0090a8c8);
+
+    wacht_op_toets();
+    vbe_schrijf(4, 0x00);                   /* grafisch uit */
+    vga_herstel();                          /* tekstmodus terug */
+    return 1;
+}
+
+static void grafisch(void)
+{
+    if (gfx_bureaublad()) {
+        clear_screen();
+        teken_menubalk();
+        cursor_x = 0;
+        cursor_y = 2;
+        print("Dat was het grafische bureaublad, ");
+        print(gebruikersnaam);
+        print(":\n640x480, menubalk, vensters met\n");
+        print("stoplichtknoppen en dock, zoals een iMac.\n");
+        print("Eerlijk: muis kan nog niet, dat is de\n");
+        print("volgende les. Klikken kan dus nog niet;\n");
+        print("terug gaan doe je met een toets.\n");
+        return;
+    }
+    print("Grafisch lukt hier niet (geen framebuffer),\n");
+    print(gebruikersnaam);
+    print(". Typ 'bureaublad' voor de iMac-look\n");
+    print("in tekstmodus, of 'logo' voor het logo.\n");
+}
+
 /* Klein logo in tekstmodus, voor het opstartscherm en
- * als grafisch niet lukt: hexagram met klavertje. */
+ * als grafisch niet lukt: unicursal hexagram in een
+ * doorlopende lijn (punt boven en onder, punten links
+ * en rechts) met gevuld klavertjevier in het midden.
+ * Geen vierkant, geen cirkel. In tekstmodus op donkere
+ * achtergrond zijn de lijnen licht en het klavertje
+ * zwart op een licht blokje, anders zie je het niet. */
 static void teken_logo_tekst(int x, int y, u8 attr)
 {
     static const char *logo[] = {
-        "   /\\   ",
-        "  /  \\  ",
-        " /\\  /\\ ",
-        "/  \\/  \\",
-        "\\  /\\  /",
-        " \\/  \\/ ",
-        "  \\  /  ",
-        "   \\/   ",
+        "     #     ",
+        "    # #    ",
+        "## ## ## ##",
+        " #### #### ",
+        " ## ### ## ",
+        " #### #### ",
+        "## ## ## ##",
+        "    # #    ",
+        "     #     ",
     };
-    for (int rij = 0; rij < 8; rij++)
-        print_at(x, y + rij, logo[rij], attr);
-    put_at(x + 3, y + 3, (char)0x09, 0x02); /* klavertje, groen */
-    put_at(x + 4, y + 3, (char)0x09, 0x02);
-    put_at(x + 3, y + 4, (char)0x09, 0x02);
-    put_at(x + 4, y + 4, (char)0x09, 0x02);
+    for (int rij = 0; rij < 9; rij++)
+        for (int kol = 0; kol < 11; kol++)
+            if (logo[rij][kol] == '#')
+                put_at(x + kol, y + rij, (char)0xdb, attr);
+    /* Gevuld zwart klavertjevier: vier blaadjes */
+    put_at(x + 4, y + 3, (char)0x0f, 0x70);
+    put_at(x + 6, y + 3, (char)0x0f, 0x70);
+    put_at(x + 4, y + 5, (char)0x0f, 0x70);
+    put_at(x + 6, y + 5, (char)0x0f, 0x70);
 }
 
 static void logo(void)
@@ -2157,17 +2556,18 @@ static void logo(void)
         print("Dat was het Coldmania-logo in echte pixels,\n");
         print(gebruikersnaam);
         print(": 640x480 grafisch, hexagram met klavertje.\n");
-        print("Eerlijk: een heel grafisch bureaublad met muis\n");
-        print("en vensters vraagt nog lessen (tekenbibliotheek,\n");
-        print("lettertypen, muisdriver). Dit is de eerste stap.\n");
+        print("Typ 'grafisch' voor het grafische\n");
+        print("bureaublad met vensters en dock.\n");
+        print("Eerlijk: muis kan nog niet, dat is de\n");
+        print("volgende les.\n");
         return;
     }
     /* Terugval: logo in tekstmodus */
     clear_screen();
     teken_menubalk();
-    teken_logo_tekst(36, 4, attr_text);
-    print_centered(13, "C O L D M A N I A", attr_text);
-    print_centered(15, "Grafisch lukt hier niet, dus in tekstmodus.",
+    teken_logo_tekst(34, 4, attr_text);
+    print_centered(14, "C O L D M A N I A", attr_text);
+    print_centered(16, "Grafisch lukt hier niet, dus in tekstmodus.",
                    attr_soft);
     print_centered(24, "Druk op een toets om terug te gaan", attr_soft);
     wacht_op_toets();
@@ -9453,7 +9853,7 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  bureaublad - iMac-look, logo - Coldmania-logo grafisch\n");
+        print("  bureaublad, grafisch, logo - iMac-look + grafisch\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP opzoeken\n");
         print("  browser <adres> - http-site openen\n");
@@ -9495,7 +9895,7 @@ static void voer_commando_uit(const char *cmd)
         print("Vanaf nul gebouwd:\n");
         print("bootloader, Coldcore-kernel in C en\n");
         print("AZERTY-toetsenbord. Het bureaublad lijkt op\n");
-        print("een iMac, in tekstmodus.\n");
+        print("een iMac; typ 'grafisch' voor echt grafisch.\n");
     } else if (str_equal_ci(woord, "tijd")) {
         print_time();
     } else if (str_equal_ci(woord, "datum")) {
@@ -9541,6 +9941,8 @@ static void voer_commando_uit(const char *cmd)
         compliment();
     } else if (str_equal_ci(woord, "bureaublad")) {
         bureaublad();
+    } else if (str_equal_ci(woord, "grafisch")) {
+        grafisch();
     } else if (str_equal_ci(woord, "logo")) {
         logo();
     } else if (str_equal_ci(woord, "coldmania")) {
@@ -9669,8 +10071,8 @@ void kernel_main(void)
     /* Opstartscherm zoals een iMac: menubalk, groot Hallo,
      * daaronder Geert, en het dock onderaan */
     teken_menubalk();
-    teken_logo_tekst(3, 5, attr_soft);
-    teken_logo_tekst(69, 5, attr_soft);
+    teken_logo_tekst(0, 5, attr_text);
+    teken_logo_tekst(69, 5, attr_text);
     draw_hallo();
     print_centered(17, "Geert", attr_text);
     print_centered(19, "Welkom bij je eigen besturingssysteem", attr_soft);
