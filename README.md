@@ -206,9 +206,10 @@ Na de setup begroet Alissa je:
   Sinds les 11 kan de handshake echt over TCP
   (`veilig coldmania.be`), sinds les 12 kan hij een
   X.509-certificaat lezen (`certificaat lees`) en sinds
-  les 13 de ECDSA-handtekening controleren (`ecdsa`);
-  eerlijk: de vertrouwensketen van een echte site
-  volgen kan nog niet. Echte versleuteling met
+  les 13 de ECDSA-handtekening controleren (`ecdsa`)
+  en sinds les 14 de vertrouwensketen volgen met
+  naam en datum (`keten`); eerlijk: dat in `veilig`
+  inbouwen met een echte root-lijst moet nog. Echte versleuteling met
   ChaCha20 kan hij sinds les 7 wel, bewaking tegen
   knoeien met Poly1305 sinds les 8, de echte
   sleutelafspraak X25519 plus een nagespeelde
@@ -271,8 +272,8 @@ Na de setup begroet Alissa je:
   meestal ECDSA of RSA en staan in X.509-formaat. Dat
   lezen kan sinds les 12 met `certificaat lees` en de
   ECDSA-handtekening controleren sinds les 13 met
-  `ecdsa`. Alleen de keten tot een vertrouwde root
-  ontbreekt nog. De TLS-handshake
+  `ecdsa` en de keten tot een vertrouwde root sinds
+  les 14 met `keten`. De TLS-handshake
   naspelen kan sinds les 9.
 - `certificaat lees` (of `certificaat x509`) — internet
   les 12: een echt X.509-certificaat lezen. Het
@@ -286,8 +287,8 @@ Na de setup begroet Alissa je:
   sleutel en SHA-256-vingerafdruk. Kapotte of afgeknotte
   data wordt geweigerd (zelftest). Eerlijk: alleen lezen
   bewijst niks; de ECDSA-handtekening controleren kan
-  sinds les 13 met `ecdsa`, de vertrouwensketen tot een
-  vertrouwde uitgever volgen is een volgende les.
+  sinds les 13 met `ecdsa` en de vertrouwensketen tot
+  een vertrouwde root volgen sinds les 14 met `keten`.
 - `ecdsa` (of `p256`, `certificaat controleer`) —
   internet les 13: ECDSA P-256-handtekening echt
   controleren. Rekenen modulo het P-256-priemgetal en
@@ -301,11 +302,40 @@ Na de setup begroet Alissa je:
   coldmania.be met de ingebouwde openbare sleutel van
   de oefen-CA 'Alissa Oefen-CA': die klopt. Een stiekem
   veranderde letter in de getekende inhoud wordt
-  geweigerd. Eerlijk: bij een echte site moet Geert nog
-  de hele keten volgen tot een vertrouwde root, naam en
-  datum controleren en TLS CertificateVerify nakijken;
+  geweigerd. Eerlijk: de hele keten volgen tot een
+  vertrouwde root, met naam en datum, kan sinds
+  les 14 met `keten`, maar TLS CertificateVerify
+  nakijken en dat in `veilig` inbouwen kan nog niet;
   `veilig` stopt dus nog eerlijk zodra een echte site
   een certificaat meestuurt.
+- `keten` (of `vertrouwensketen`, `certificaat keten`) —
+  internet les 14: de vertrouwensketen controleren.
+  Alissa volgt een ingebouwde oefenketen voor
+  coldmania.be stap voor stap: site -> tussen-CA
+  ('Alissa Tussen-CA') -> vertrouwde root ('Alissa
+  Vertrouwde Root'). Ze controleert echt elke
+  ECDSA-handtekening met de openbare sleutel van de
+  uitgever erboven, dat de uitgever-naam klopt met de
+  naam erboven, dat tussen-CA en root echt CA mogen
+  zijn (basicConstraints) en de site niet, de
+  site-naam in subjectAltName (coldmania.be en
+  www.coldmania.be; een sterretje zoals
+  `*.voorbeeld.be` past op 1 stuk ervoor) en de
+  geldigheid van alle drie tegen de klok van de
+  computer. De root is alleen vertrouwd omdat zijn
+  SHA-256-vingerafdruk ingebouwd staat, zoals een
+  browser een lijst vertrouwde roots heeft; zijn
+  zelf-handtekening wordt ook gecontroleerd. Tests
+  die moeten mislukken staan erbij: een foute naam
+  (voorbeeld.be) wordt geweigerd, verlopen op
+  01-01-2029 wordt geweigerd en de tussen-CA
+  overslaan (site rechtstreeks met de root-sleutel
+  controleren) wordt geweigerd. Eerlijk: dit is een
+  oefenketen met 1 ingebouwde root. Echte sites
+  vragen een hele root-lijst, controle op ingetrokken
+  certificaten en inbouw in `veilig` met
+  CertificateVerify; dat moet nog gebeuren, dus
+  `veilig` stopt nog eerlijk bij een echt certificaat.
 - `handshake` (of `x25519`) — internet les 9: echte
   sleutelafspraak met X25519 (Curve25519, modulo
   2^255-19, zelftest tegen de testvector uit RFC 7748:
@@ -364,9 +394,11 @@ Na de setup begroet Alissa je:
   hij coldmania.be op poort 443; een pad en poort mag
   ook (`veilig example.com/pad`). Eerlijk: het
   certificaat van de site helemaal controleren kan
-  Geert nog niet (ECDSA kan sinds les 13 en X.509 lezen
-  sinds les 12, maar de vertrouwensketen is een
-  volgende les en zit nog niet in `veilig`), dus dat
+  Geert nog niet in `veilig` (ECDSA kan sinds les 13,
+  X.509 lezen sinds les 12 en de vertrouwensketen als
+  oefening sinds les 14 met `keten`, maar dat zit nog
+  niet in `veilig` en er is nog geen echte
+  root-lijst), dus dat
   de site echt is wie hij
   zegt, is nog niet bewezen. Stuurt een echte site
   een certificaat mee, dan stopt Alissa eerlijk in
@@ -432,7 +464,9 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Internet les 11: TLS-handshake echt over TCP (`veilig`)
 - [x] Internet les 12: X.509-certificaat lezen (`certificaat lees`)
 - [x] Internet les 13: ECDSA P-256-handtekening controleren (`ecdsa`)
-- [ ] Vertrouwensketen controleren, zodat coldmania.be echt open kan
+- [x] Internet les 14: vertrouwensketen controleren (`keten`)
+- [ ] Keten in `veilig` inbouwen met echte root-lijst, zodat
+  coldmania.be echt open kan
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

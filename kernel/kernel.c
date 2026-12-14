@@ -17,7 +17,7 @@
  *             geheim, ongeheim, bewaak, controleer,
  *             knoei, certificaat, certificaat lees,
  *             handshake, x25519,
- *             handtekening, ed25519, ecdsa, veilig,
+ *             handtekening, ed25519, ecdsa, keten, veilig,
  *             kernel, coldcore,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
@@ -3684,13 +3684,15 @@ static void https_uitleg(void)
     print("sinds les 10 handtekeningen tekenen en\n");
     print("controleren met Ed25519 (typ\n");
     print("'handtekening').\n");
-    print("Echte https naar coldmania.be vraagt nog:\n");
-    print("de vertrouwensketen volgen tot een\n");
-    print("vertrouwde root en naam/datum controleren.\n");
-    print("Het X.509-certificaat lezen kan sinds\n");
-    print("les 12 ('certificaat lees') en de ECDSA-\n");
+    print("De vertrouwensketen volgen tot een\n");
+    print("vertrouwde root, met naam en datum, kan\n");
+    print("sinds les 14: typ 'keten'. Het X.509-\n");
+    print("certificaat lezen kan sinds les 12\n");
+    print("('certificaat lees') en de ECDSA-\n");
     print("handtekening controleren sinds les 13\n");
-    print("(typ 'ecdsa'). De handshake over TCP kan\n");
+    print("(typ 'ecdsa'). Eerlijk: dat alles in\n");
+    print("'veilig' inbouwen, met een echte root-lijst,\n");
+    print("moet nog gebeuren. De handshake over TCP kan\n");
     print("sinds les 11: typ 'veilig coldmania.be'.\n");
 }
 
@@ -4474,9 +4476,9 @@ static void certificaat_uitleg(void)
     print("en staan in X.509-formaat; dat lezen kan hij\n");
     print("sinds les 12 ('certificaat lees') en de\n");
     print("ECDSA-handtekening controleren sinds les 13\n");
-    print("(typ 'ecdsa'). Alleen de keten tot een\n");
-    print("vertrouwde root ontbreekt nog. De\n");
-    print("TLS-handshake naspelen\n");
+    print("(typ 'ecdsa') en de keten tot een\n");
+    print("vertrouwde root sinds les 14 (typ 'keten').\n");
+    print("De TLS-handshake naspelen\n");
     print("kan hij sinds les 9 (typ 'handshake') en\n");
     print("echt over TCP sinds les 11 (typ\n");
     print("'veilig coldmania.be'); stuurt een echte\n");
@@ -4959,7 +4961,7 @@ static void certificaat_lees(void)
     print("Gelezen! Maar eerlijk: alleen lezen bewijst\n");
     print("niks. De ECDSA-handtekening controleren kan\n");
     print("sinds les 13: typ 'ecdsa'. De keten tot een\n");
-    print("vertrouwde uitgever is een volgende les.\n");
+    print("vertrouwde root kan sinds les 14: 'keten'.\n");
     return;
 
 kapot:
@@ -5610,11 +5612,569 @@ static void ecdsa(void)
             "in de naam, en hop, geweigerd.\n");
     print("\nEerlijk: de oefen-CA-sleutel staat ingebouwd,\n");
     print("zoals een browser vertrouwde uitgevers heeft.\n");
-    print("Bij een echte site moet Geert nog de hele\n");
-    print("keten volgen tot een vertrouwde root, naam\n");
-    print("en datum controleren en CertificateVerify\n");
-    print("nakijken. Dat kan nog niet, dus 'veilig'\n");
+    print("De hele keten volgen tot een vertrouwde\n");
+    print("root, met naam en datum, kan sinds les 14\n");
+    print("(typ 'keten'). CertificateVerify nakijken\n");
+    print("en dat in 'veilig' inbouwen kan nog niet,\n");
+    print("dus 'veilig'\n");
     print("stopt nog eerlijk bij een echt certificaat.\n");
+}
+
+
+/* --- Internet, les 14: vertrouwensketen controleren ---
+ * Een site toont meestal niet alleen zijn eigen
+ * certificaat, maar een keten: site -> tussen-CA ->
+ * vertrouwde root. Alissa controleert hier een
+ * ingebouwde oefenketen voor coldmania.be echt:
+ * elke handtekening met de openbare sleutel van de
+ * uitgever erboven, de uitgever-naam tegen de naam
+ * van het certificaat erboven, of tussen-CA en root
+ * echt CA mogen zijn (basicConstraints), de
+ * site-naam in subjectAltName en de geldigheid
+ * tegen de klok van de computer. De root is alleen
+ * vertrouwd omdat zijn vingerafdruk ingebouwd staat,
+ * zoals een browser een lijst vertrouwde roots heeft.
+ * Eerlijk: dit is een oefenketen met 1 root. Echte
+ * sites vragen een hele root-lijst, controle op
+ * ingetrokken certificaten en inbouw in 'veilig'
+ * (met CertificateVerify); dat is nog niet gedaan,
+ * dus 'veilig' stopt nog eerlijk bij een echt
+ * certificaat. */
+static const u8 keten_site_der[] = {
+    0x30, 0x82, 0x01, 0xed, 0x30, 0x82, 0x01, 0x92, 0xa0, 0x03, 0x02, 0x01,
+    0x02, 0x02, 0x02, 0x10, 0x02, 0x30, 0x0a, 0x06, 0x08, 0x2a, 0x86, 0x48,
+    0xce, 0x3d, 0x04, 0x03, 0x02, 0x30, 0x2f, 0x31, 0x19, 0x30, 0x17, 0x06,
+    0x03, 0x55, 0x04, 0x03, 0x0c, 0x10, 0x41, 0x6c, 0x69, 0x73, 0x73, 0x61,
+    0x20, 0x54, 0x75, 0x73, 0x73, 0x65, 0x6e, 0x2d, 0x43, 0x41, 0x31, 0x12,
+    0x30, 0x10, 0x06, 0x03, 0x55, 0x04, 0x0a, 0x0c, 0x09, 0x43, 0x6f, 0x6c,
+    0x64, 0x6d, 0x61, 0x6e, 0x69, 0x61, 0x30, 0x1e, 0x17, 0x0d, 0x32, 0x35,
+    0x30, 0x31, 0x30, 0x31, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x5a, 0x17,
+    0x0d, 0x32, 0x38, 0x30, 0x31, 0x30, 0x31, 0x30, 0x30, 0x30, 0x30, 0x30,
+    0x30, 0x5a, 0x30, 0x2b, 0x31, 0x15, 0x30, 0x13, 0x06, 0x03, 0x55, 0x04,
+    0x03, 0x0c, 0x0c, 0x63, 0x6f, 0x6c, 0x64, 0x6d, 0x61, 0x6e, 0x69, 0x61,
+    0x2e, 0x62, 0x65, 0x31, 0x12, 0x30, 0x10, 0x06, 0x03, 0x55, 0x04, 0x0a,
+    0x0c, 0x09, 0x43, 0x6f, 0x6c, 0x64, 0x6d, 0x61, 0x6e, 0x69, 0x61, 0x30,
+    0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01,
+    0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42,
+    0x00, 0x04, 0x09, 0xb7, 0xa8, 0x1f, 0xd1, 0xcc, 0xba, 0x60, 0xa7, 0x27,
+    0x0d, 0xf4, 0xf5, 0x9d, 0xb0, 0x87, 0xa5, 0x7b, 0xd8, 0x05, 0x88, 0x82,
+    0xa6, 0x10, 0x1a, 0x34, 0x19, 0x83, 0xcc, 0xfe, 0x4c, 0x62, 0x10, 0x11,
+    0xfd, 0x06, 0xec, 0x03, 0xef, 0x46, 0x35, 0x43, 0x9c, 0xa7, 0xa4, 0xb9,
+    0xc2, 0x75, 0x1d, 0xc6, 0x61, 0x8f, 0xbd, 0x05, 0x25, 0xe2, 0x19, 0xf6,
+    0x49, 0xf3, 0xdf, 0x76, 0x7f, 0x86, 0xa3, 0x81, 0xa1, 0x30, 0x81, 0x9e,
+    0x30, 0x0c, 0x06, 0x03, 0x55, 0x1d, 0x13, 0x01, 0x01, 0xff, 0x04, 0x02,
+    0x30, 0x00, 0x30, 0x0e, 0x06, 0x03, 0x55, 0x1d, 0x0f, 0x01, 0x01, 0xff,
+    0x04, 0x04, 0x03, 0x02, 0x07, 0x80, 0x30, 0x13, 0x06, 0x03, 0x55, 0x1d,
+    0x25, 0x04, 0x0c, 0x30, 0x0a, 0x06, 0x08, 0x2b, 0x06, 0x01, 0x05, 0x05,
+    0x07, 0x03, 0x01, 0x30, 0x29, 0x06, 0x03, 0x55, 0x1d, 0x11, 0x04, 0x22,
+    0x30, 0x20, 0x82, 0x0c, 0x63, 0x6f, 0x6c, 0x64, 0x6d, 0x61, 0x6e, 0x69,
+    0x61, 0x2e, 0x62, 0x65, 0x82, 0x10, 0x77, 0x77, 0x77, 0x2e, 0x63, 0x6f,
+    0x6c, 0x64, 0x6d, 0x61, 0x6e, 0x69, 0x61, 0x2e, 0x62, 0x65, 0x30, 0x1d,
+    0x06, 0x03, 0x55, 0x1d, 0x0e, 0x04, 0x16, 0x04, 0x14, 0x88, 0xb4, 0x76,
+    0x4e, 0x46, 0x2f, 0x70, 0xd5, 0x1d, 0x39, 0x32, 0x30, 0x93, 0xfd, 0xb5,
+    0x81, 0x18, 0x74, 0x7b, 0x0e, 0x30, 0x1f, 0x06, 0x03, 0x55, 0x1d, 0x23,
+    0x04, 0x18, 0x30, 0x16, 0x80, 0x14, 0x87, 0xff, 0x0c, 0xfe, 0x3f, 0x9c,
+    0xc3, 0xa6, 0x33, 0x98, 0x04, 0xc2, 0x21, 0xae, 0x0b, 0x9a, 0x67, 0x89,
+    0xdb, 0xd7, 0x30, 0x0a, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04,
+    0x03, 0x02, 0x03, 0x49, 0x00, 0x30, 0x46, 0x02, 0x21, 0x00, 0xcf, 0x17,
+    0x92, 0x92, 0x8b, 0xc2, 0x2e, 0x92, 0x07, 0x08, 0xcf, 0x02, 0xbe, 0xd1,
+    0x14, 0x15, 0xa9, 0x58, 0x58, 0x56, 0x40, 0xdc, 0x10, 0x85, 0x0f, 0xbe,
+    0xa8, 0x35, 0x75, 0x46, 0xd9, 0xb6, 0x02, 0x21, 0x00, 0xf2, 0xd6, 0xd2,
+    0x23, 0x98, 0x26, 0x62, 0x2b, 0x33, 0x18, 0x87, 0x79, 0xb2, 0x98, 0x7d,
+    0x61, 0x27, 0x25, 0x4b, 0x9e, 0xcd, 0x4a, 0x57, 0x8d, 0x0a, 0x30, 0x75,
+    0xa2, 0x71, 0x3f, 0x0a, 0xb7,
+};
+static const u8 keten_tussen_der[] = {
+    0x30, 0x82, 0x01, 0xba, 0x30, 0x82, 0x01, 0x60, 0xa0, 0x03, 0x02, 0x01,
+    0x02, 0x02, 0x02, 0x10, 0x01, 0x30, 0x0a, 0x06, 0x08, 0x2a, 0x86, 0x48,
+    0xce, 0x3d, 0x04, 0x03, 0x02, 0x30, 0x35, 0x31, 0x1f, 0x30, 0x1d, 0x06,
+    0x03, 0x55, 0x04, 0x03, 0x0c, 0x16, 0x41, 0x6c, 0x69, 0x73, 0x73, 0x61,
+    0x20, 0x56, 0x65, 0x72, 0x74, 0x72, 0x6f, 0x75, 0x77, 0x64, 0x65, 0x20,
+    0x52, 0x6f, 0x6f, 0x74, 0x31, 0x12, 0x30, 0x10, 0x06, 0x03, 0x55, 0x04,
+    0x0a, 0x0c, 0x09, 0x43, 0x6f, 0x6c, 0x64, 0x6d, 0x61, 0x6e, 0x69, 0x61,
+    0x30, 0x1e, 0x17, 0x0d, 0x32, 0x35, 0x30, 0x31, 0x30, 0x31, 0x30, 0x30,
+    0x30, 0x30, 0x30, 0x30, 0x5a, 0x17, 0x0d, 0x33, 0x30, 0x30, 0x31, 0x30,
+    0x31, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x5a, 0x30, 0x2f, 0x31, 0x19,
+    0x30, 0x17, 0x06, 0x03, 0x55, 0x04, 0x03, 0x0c, 0x10, 0x41, 0x6c, 0x69,
+    0x73, 0x73, 0x61, 0x20, 0x54, 0x75, 0x73, 0x73, 0x65, 0x6e, 0x2d, 0x43,
+    0x41, 0x31, 0x12, 0x30, 0x10, 0x06, 0x03, 0x55, 0x04, 0x0a, 0x0c, 0x09,
+    0x43, 0x6f, 0x6c, 0x64, 0x6d, 0x61, 0x6e, 0x69, 0x61, 0x30, 0x59, 0x30,
+    0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08,
+    0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00, 0x04,
+    0x7e, 0xaf, 0x07, 0x35, 0xda, 0x3b, 0x2e, 0xaa, 0xe0, 0xa2, 0x15, 0x75,
+    0xc7, 0xcc, 0x7a, 0xb8, 0x61, 0x83, 0x58, 0xc8, 0x97, 0x6c, 0x2a, 0x4c,
+    0x43, 0xdb, 0x2a, 0xdc, 0x28, 0x7a, 0x65, 0x09, 0xf9, 0x48, 0xbf, 0x87,
+    0x9e, 0xf9, 0x27, 0x9a, 0x13, 0xe4, 0x6c, 0x65, 0x6d, 0xba, 0xd4, 0x8a,
+    0x36, 0x23, 0x32, 0x77, 0xcf, 0xfe, 0xe5, 0x61, 0x42, 0x34, 0x2a, 0x13,
+    0x61, 0x37, 0x79, 0x78, 0xa3, 0x66, 0x30, 0x64, 0x30, 0x12, 0x06, 0x03,
+    0x55, 0x1d, 0x13, 0x01, 0x01, 0xff, 0x04, 0x08, 0x30, 0x06, 0x01, 0x01,
+    0xff, 0x02, 0x01, 0x00, 0x30, 0x0e, 0x06, 0x03, 0x55, 0x1d, 0x0f, 0x01,
+    0x01, 0xff, 0x04, 0x04, 0x03, 0x02, 0x01, 0x06, 0x30, 0x1d, 0x06, 0x03,
+    0x55, 0x1d, 0x0e, 0x04, 0x16, 0x04, 0x14, 0x87, 0xff, 0x0c, 0xfe, 0x3f,
+    0x9c, 0xc3, 0xa6, 0x33, 0x98, 0x04, 0xc2, 0x21, 0xae, 0x0b, 0x9a, 0x67,
+    0x89, 0xdb, 0xd7, 0x30, 0x1f, 0x06, 0x03, 0x55, 0x1d, 0x23, 0x04, 0x18,
+    0x30, 0x16, 0x80, 0x14, 0x29, 0x37, 0x2e, 0x88, 0x1b, 0x40, 0xc7, 0x07,
+    0xc7, 0x12, 0xd3, 0x73, 0x56, 0x55, 0xfc, 0xbc, 0xc6, 0x4c, 0xa7, 0x2f,
+    0x30, 0x0a, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02,
+    0x03, 0x48, 0x00, 0x30, 0x45, 0x02, 0x20, 0x15, 0x03, 0x8b, 0x37, 0xdc,
+    0x95, 0xd8, 0xf1, 0xb7, 0x11, 0xac, 0xab, 0x66, 0xc0, 0x97, 0x68, 0x55,
+    0x05, 0xc1, 0xd9, 0x2d, 0xfd, 0xdd, 0xd8, 0xae, 0x2d, 0xe9, 0x8e, 0xc4,
+    0x0f, 0x7c, 0x0e, 0x02, 0x21, 0x00, 0xad, 0xa4, 0xa0, 0xb6, 0x9e, 0xef,
+    0x3c, 0x9e, 0xf2, 0xb9, 0x87, 0xd9, 0x3e, 0x23, 0x62, 0x22, 0xd4, 0x46,
+    0x0f, 0xc4, 0x36, 0x73, 0xd6, 0xa5, 0xef, 0x29, 0x9c, 0x4b, 0x03, 0x56,
+    0x97, 0x4e,
+};
+static const u8 keten_root_der[] = {
+    0x30, 0x82, 0x01, 0xa0, 0x30, 0x82, 0x01, 0x45, 0xa0, 0x03, 0x02, 0x01,
+    0x02, 0x02, 0x02, 0x10, 0x00, 0x30, 0x0a, 0x06, 0x08, 0x2a, 0x86, 0x48,
+    0xce, 0x3d, 0x04, 0x03, 0x02, 0x30, 0x35, 0x31, 0x1f, 0x30, 0x1d, 0x06,
+    0x03, 0x55, 0x04, 0x03, 0x0c, 0x16, 0x41, 0x6c, 0x69, 0x73, 0x73, 0x61,
+    0x20, 0x56, 0x65, 0x72, 0x74, 0x72, 0x6f, 0x75, 0x77, 0x64, 0x65, 0x20,
+    0x52, 0x6f, 0x6f, 0x74, 0x31, 0x12, 0x30, 0x10, 0x06, 0x03, 0x55, 0x04,
+    0x0a, 0x0c, 0x09, 0x43, 0x6f, 0x6c, 0x64, 0x6d, 0x61, 0x6e, 0x69, 0x61,
+    0x30, 0x1e, 0x17, 0x0d, 0x32, 0x35, 0x30, 0x31, 0x30, 0x31, 0x30, 0x30,
+    0x30, 0x30, 0x30, 0x30, 0x5a, 0x17, 0x0d, 0x33, 0x35, 0x30, 0x31, 0x30,
+    0x31, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x5a, 0x30, 0x35, 0x31, 0x1f,
+    0x30, 0x1d, 0x06, 0x03, 0x55, 0x04, 0x03, 0x0c, 0x16, 0x41, 0x6c, 0x69,
+    0x73, 0x73, 0x61, 0x20, 0x56, 0x65, 0x72, 0x74, 0x72, 0x6f, 0x75, 0x77,
+    0x64, 0x65, 0x20, 0x52, 0x6f, 0x6f, 0x74, 0x31, 0x12, 0x30, 0x10, 0x06,
+    0x03, 0x55, 0x04, 0x0a, 0x0c, 0x09, 0x43, 0x6f, 0x6c, 0x64, 0x6d, 0x61,
+    0x6e, 0x69, 0x61, 0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48,
+    0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03,
+    0x01, 0x07, 0x03, 0x42, 0x00, 0x04, 0x90, 0x26, 0x59, 0x9e, 0xd6, 0xb2,
+    0x91, 0x53, 0xb1, 0xca, 0xb6, 0x71, 0x1c, 0x0f, 0xbb, 0x05, 0xfb, 0x3f,
+    0x41, 0x7c, 0x43, 0xd1, 0xfc, 0x48, 0xb6, 0x49, 0x1f, 0x7c, 0x31, 0x79,
+    0xe3, 0x5b, 0x23, 0xb5, 0x8f, 0xc2, 0xcf, 0xa8, 0xcd, 0x9d, 0x76, 0x92,
+    0x70, 0x56, 0x13, 0xe8, 0xd4, 0x63, 0xd9, 0xd8, 0x37, 0x41, 0x1a, 0x2d,
+    0x55, 0x11, 0xca, 0x09, 0xbc, 0xb2, 0x47, 0x29, 0x63, 0x12, 0xa3, 0x45,
+    0x30, 0x43, 0x30, 0x12, 0x06, 0x03, 0x55, 0x1d, 0x13, 0x01, 0x01, 0xff,
+    0x04, 0x08, 0x30, 0x06, 0x01, 0x01, 0xff, 0x02, 0x01, 0x01, 0x30, 0x0e,
+    0x06, 0x03, 0x55, 0x1d, 0x0f, 0x01, 0x01, 0xff, 0x04, 0x04, 0x03, 0x02,
+    0x01, 0x06, 0x30, 0x1d, 0x06, 0x03, 0x55, 0x1d, 0x0e, 0x04, 0x16, 0x04,
+    0x14, 0x29, 0x37, 0x2e, 0x88, 0x1b, 0x40, 0xc7, 0x07, 0xc7, 0x12, 0xd3,
+    0x73, 0x56, 0x55, 0xfc, 0xbc, 0xc6, 0x4c, 0xa7, 0x2f, 0x30, 0x0a, 0x06,
+    0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02, 0x03, 0x49, 0x00,
+    0x30, 0x46, 0x02, 0x21, 0x00, 0xca, 0xaa, 0x47, 0x07, 0x35, 0xd1, 0x91,
+    0x5e, 0xec, 0xeb, 0xc4, 0xe7, 0xe8, 0xae, 0x71, 0x4d, 0xe2, 0x2a, 0x0f,
+    0x77, 0x39, 0xd1, 0x6a, 0x7e, 0x9d, 0xeb, 0x63, 0x84, 0x53, 0x0f, 0x13,
+    0xe9, 0x02, 0x21, 0x00, 0xf3, 0x41, 0x51, 0xc0, 0xb1, 0x04, 0xc1, 0x60,
+    0x1c, 0x12, 0xba, 0x0a, 0xd7, 0x23, 0xcb, 0x8a, 0xaa, 0x21, 0x6a, 0x50,
+    0xdc, 0x62, 0x5a, 0xd5, 0x03, 0x70, 0xf9, 0x23, 0x6e, 0xae, 0x09, 0xea,
+};
+static const u8 keten_root_vingerafdruk[32] = {
+    0x77, 0x5d, 0xfa, 0x13, 0x73, 0x30, 0x8f, 0x70, 0x40, 0x32, 0xc2, 0xcf, 0x90, 0xc7, 0xcf, 0xcf, 0x7a, 0x92, 0xf6, 0x0f, 0x4e, 0xdd, 0x8e, 0x61, 0xb9, 0x52, 0x8b, 0xa5, 0x05, 0x6d, 0x1a, 0xb4
+};
+
+typedef struct {
+    const u8 *der;
+    int der_lengte;
+    der_doos tbs, uitgever, onderwerp, van, tot;
+    const u8 *tbs_start;
+    int tbs_lengte;
+    u8 r[32], s[32];
+    u8 sleutel[65];
+} cert_info;
+
+static int cert_parse(const u8 *der, int lengte, cert_info *info)
+{
+    der_doos certificaat, alg, handtekening, veld, serie;
+    der_doos geldigheid, sleutel_info, alg_oid, alg_parameter;
+    int heeft_parameter;
+    static const u8 oid_ecdsa_sha256[] =
+        {0x2a,0x86,0x48,0xce,0x3d,0x04,0x03,0x02};
+    static const u8 oid_ec[] =
+        {0x2a,0x86,0x48,0xce,0x3d,0x02,0x01};
+    static const u8 oid_p256[] =
+        {0x2a,0x86,0x48,0xce,0x3d,0x03,0x01,0x07};
+    info->der = der;
+    info->der_lengte = lengte;
+    const u8 *cursor = der;
+    const u8 *einde = cursor + lengte;
+    if (!der_volgende(&cursor, einde, &certificaat) ||
+        certificaat.tag != 0x30 || cursor != einde)
+        return 0;
+    info->tbs_start = certificaat.inhoud;
+    cursor = certificaat.inhoud;
+    einde = cursor + certificaat.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &info->tbs) ||
+        info->tbs.tag != 0x30 ||
+        !der_volgende(&cursor, einde, &alg) ||
+        !der_volgende(&cursor, einde, &handtekening) ||
+        handtekening.tag != 0x03 ||
+        handtekening.inhoud_lengte < 2 ||
+        handtekening.inhoud[0] != 0 || cursor != einde)
+        return 0;
+    info->tbs_lengte = info->tbs.totaal_lengte;
+    if (!der_algoritme(&alg, &alg_oid, &alg_parameter,
+                       &heeft_parameter) ||
+        !der_is(&alg_oid, oid_ecdsa_sha256, 8))
+        return 0;
+    der_doos sig, r_doos, s_doos;
+    cursor = handtekening.inhoud + 1;
+    einde = handtekening.inhoud + handtekening.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &sig) || sig.tag != 0x30 ||
+        cursor != einde)
+        return 0;
+    cursor = sig.inhoud;
+    einde = cursor + sig.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &r_doos) ||
+        !der_volgende(&cursor, einde, &s_doos) ||
+        cursor != einde ||
+        !ecdsa_der_getal(&r_doos, info->r) ||
+        !ecdsa_der_getal(&s_doos, info->s))
+        return 0;
+    cursor = info->tbs.inhoud;
+    einde = cursor + info->tbs.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &veld))
+        return 0;
+    if (veld.tag == 0xa0) {
+        if (!der_volgende(&cursor, einde, &serie))
+            return 0;
+    } else {
+        serie = veld;
+    }
+    der_doos tbs_alg;
+    if (serie.tag != 0x02 ||
+        !der_volgende(&cursor, einde, &tbs_alg) ||
+        !der_volgende(&cursor, einde, &info->uitgever) ||
+        info->uitgever.tag != 0x30 ||
+        !der_volgende(&cursor, einde, &geldigheid) ||
+        geldigheid.tag != 0x30 ||
+        !der_volgende(&cursor, einde, &info->onderwerp) ||
+        info->onderwerp.tag != 0x30 ||
+        !der_volgende(&cursor, einde, &sleutel_info) ||
+        sleutel_info.tag != 0x30)
+        return 0;
+    cursor = geldigheid.inhoud;
+    einde = cursor + geldigheid.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &info->van) ||
+        !der_volgende(&cursor, einde, &info->tot) ||
+        cursor != einde)
+        return 0;
+    der_doos sleutel_alg, openbare_sleutel;
+    cursor = sleutel_info.inhoud;
+    einde = cursor + sleutel_info.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &sleutel_alg) ||
+        !der_volgende(&cursor, einde, &openbare_sleutel) ||
+        openbare_sleutel.tag != 0x03 ||
+        openbare_sleutel.inhoud_lengte != 66 ||
+        openbare_sleutel.inhoud[0] != 0 ||
+        openbare_sleutel.inhoud[1] != 0x04 ||
+        cursor != einde)
+        return 0;
+    if (!der_algoritme(&sleutel_alg, &alg_oid, &alg_parameter,
+                       &heeft_parameter) ||
+        !der_is(&alg_oid, oid_ec, 7) ||
+        !heeft_parameter ||
+        !der_is(&alg_parameter, oid_p256, 8))
+        return 0;
+    for (int i = 0; i < 65; i++)
+        info->sleutel[i] = openbare_sleutel.inhoud[1 + i];
+    return 1;
+}
+
+static int cert_naam_zelfde(const der_doos *a, const der_doos *b)
+{
+    if (a->totaal_lengte != b->totaal_lengte)
+        return 0;
+    const u8 *a_start = a->inhoud - (a->totaal_lengte - a->inhoud_lengte);
+    const u8 *b_start = b->inhoud - (b->totaal_lengte - b->inhoud_lengte);
+    for (int i = 0; i < a->totaal_lengte; i++)
+        if (a_start[i] != b_start[i])
+            return 0;
+    return 1;
+}
+
+static int dagen_sinds_1970(int jaar, int maand, int dag)
+{
+    jaar -= maand <= 2;
+    int eeuw = (jaar >= 0 ? jaar : jaar - 399) / 400;
+    int jaar_in_eeuw = jaar - eeuw * 400;
+    int dag_in_jaar = (153 * (maand + (maand > 2 ? -3 : 9)) + 2) / 5
+                      + dag - 1;
+    int dag_in_eeuw = jaar_in_eeuw * 365 + jaar_in_eeuw / 4
+                      - jaar_in_eeuw / 100 + dag_in_jaar;
+    return eeuw * 146097 + dag_in_eeuw - 719468;
+}
+
+static int cert_tijd_minuten(const der_doos *tijd, int *uit)
+{
+    int jaar, pos;
+    if (tijd->tag == 0x17) {
+        int kort = der_getal2(tijd, 0);
+        if (kort < 0)
+            return 0;
+        jaar = kort < 50 ? 2000 + kort : 1900 + kort;
+        pos = 2;
+    } else if (tijd->tag == 0x18) {
+        int eeuw = der_getal2(tijd, 0), rest = der_getal2(tijd, 2);
+        if (eeuw < 0 || rest < 0)
+            return 0;
+        jaar = eeuw * 100 + rest;
+        pos = 4;
+    } else {
+        return 0;
+    }
+    int maand = der_getal2(tijd, pos);
+    int dag = der_getal2(tijd, pos + 2);
+    int uur = der_getal2(tijd, pos + 4);
+    int minuut = der_getal2(tijd, pos + 6);
+    int seconde = der_getal2(tijd, pos + 8);
+    if (seconde < 0)
+        seconde = 0;
+    static const int dagen_per_maand[] = {
+        31,28,31,30,31,30,31,31,30,31,30,31
+    };
+    if (maand < 1 || maand > 12 || dag < 1 ||
+        dag > dagen_per_maand[maand - 1] +
+              (maand == 2 && schrikkeljaar(jaar) ? 1 : 0) ||
+        uur < 0 || uur > 23 || minuut < 0 || minuut > 59 ||
+        seconde > 60)
+        return 0;
+    *uit = dagen_sinds_1970(jaar, maand, dag) * 1440
+           + uur * 60 + minuut;
+    return 1;
+}
+
+static int cert_geldig_op(const cert_info *info, int moment)
+{
+    int van, tot;
+    return cert_tijd_minuten(&info->van, &van) &&
+           cert_tijd_minuten(&info->tot, &tot) &&
+           moment >= van && moment < tot;
+}
+
+static int nu_minuten(int *uit)
+{
+    struct rtc t;
+    rtc_lees(&t);
+    if (t.month < 1 || t.month > 12 || t.day < 1 || t.day > 31 ||
+        t.hour < 0 || t.hour > 23 || t.min < 0 || t.min > 59)
+        return 0;
+    *uit = dagen_sinds_1970(t.year, t.month, t.day) * 1440
+           + t.hour * 60 + t.min;
+    return 1;
+}
+
+/* Extensie zoeken; waarde is de OCTET STRING-inhoud. */
+static int cert_extensie(const cert_info *info, const u8 *oid,
+                         int oid_lengte, der_doos *waarde)
+{
+    const u8 *cursor = info->tbs.inhoud;
+    const u8 *einde = cursor + info->tbs.inhoud_lengte;
+    der_doos veld;
+    for (int i = 0; i < 7; i++) {
+        if (!der_volgende(&cursor, einde, &veld))
+            return 0;
+        if (i == 0 && veld.tag != 0xa0)
+            i = 1;
+    }
+    while (cursor < einde) {
+        if (!der_volgende(&cursor, einde, &veld))
+            return 0;
+        if (veld.tag != 0xa3)
+            continue;
+        const u8 *p = veld.inhoud;
+        const u8 *p_einde = p + veld.inhoud_lengte;
+        der_doos extensies;
+        if (!der_volgende(&p, p_einde, &extensies) ||
+            extensies.tag != 0x30 || p != p_einde)
+            return 0;
+        const u8 *e = extensies.inhoud;
+        const u8 *e_einde = e + extensies.inhoud_lengte;
+        while (e < e_einde) {
+            der_doos extensie, ext_oid, ext_waarde;
+            if (!der_volgende(&e, e_einde, &extensie) ||
+                extensie.tag != 0x30)
+                return 0;
+            const u8 *q = extensie.inhoud;
+            const u8 *q_einde = q + extensie.inhoud_lengte;
+            if (!der_volgende(&q, q_einde, &ext_oid))
+                return 0;
+            if (!der_is(&ext_oid, oid, oid_lengte))
+                continue;
+            if (!der_volgende(&q, q_einde, &ext_waarde))
+                return 0;
+            if (ext_waarde.tag == 0x01 &&
+                !der_volgende(&q, q_einde, &ext_waarde))
+                return 0;
+            if (ext_waarde.tag != 0x04 || q != q_einde)
+                return 0;
+            *waarde = ext_waarde;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int cert_is_ca(const cert_info *info)
+{
+    static const u8 oid_basis[] = {0x55, 0x1d, 0x13};
+    der_doos waarde, seq, veld;
+    if (!cert_extensie(info, oid_basis, 3, &waarde))
+        return 0;
+    const u8 *cursor = waarde.inhoud;
+    const u8 *einde = cursor + waarde.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &seq) || seq.tag != 0x30 ||
+        cursor != einde)
+        return 0;
+    cursor = seq.inhoud;
+    einde = cursor + seq.inhoud_lengte;
+    if (cursor >= einde)
+        return 0;                 /* leeg: geen CA */
+    if (!der_volgende(&cursor, einde, &veld))
+        return 0;
+    return veld.tag == 0x01 && veld.inhoud_lengte == 1 &&
+           veld.inhoud[0] != 0;
+}
+
+static int host_klopt_met_patron(const der_doos *patroon,
+                                 const char *host)
+{
+    int host_lengte = 0;
+    while (host[host_lengte])
+        host_lengte++;
+    int start = 0;
+    if (patroon->inhoud_lengte >= 2 &&
+        patroon->inhoud[0] == '*' && patroon->inhoud[1] == '.') {
+        /* *.voorbeeld.be past op 1 stuk ervoor, niet meer. */
+        int punt = -1;
+        for (int i = 0; i < host_lengte; i++)
+            if (host[i] == '.') { punt = i; break; }
+        if (punt <= 0)
+            return 0;
+        start = punt;
+        if (host_lengte - start != patroon->inhoud_lengte - 1)
+            return 0;
+        for (int i = 0; i < host_lengte - start; i++)
+            if (klein(host[start + i]) !=
+                klein((char)patroon->inhoud[1 + i]))
+                return 0;
+        return 1;
+    }
+    if (host_lengte != patroon->inhoud_lengte)
+        return 0;
+    for (int i = 0; i < host_lengte; i++)
+        if (klein(host[i]) != klein((char)patroon->inhoud[i]))
+            return 0;
+    return 1;
+}
+
+static int cert_naam_klopt(const cert_info *info, const char *host)
+{
+    static const u8 oid_san[] = {0x55, 0x1d, 0x11};
+    der_doos waarde, namen;
+    if (!cert_extensie(info, oid_san, 3, &waarde))
+        return 0;
+    const u8 *cursor = waarde.inhoud;
+    const u8 *einde = cursor + waarde.inhoud_lengte;
+    if (!der_volgende(&cursor, einde, &namen) ||
+        namen.tag != 0x30 || cursor != einde)
+        return 0;
+    cursor = namen.inhoud;
+    einde = cursor + namen.inhoud_lengte;
+    while (cursor < einde) {
+        der_doos naam;
+        if (!der_volgende(&cursor, einde, &naam))
+            return 0;
+        if (naam.tag == 0x82 && host_klopt_met_patron(&naam, host))
+            return 1;
+    }
+    return 0;
+}
+
+static int cert_handtekening_klopt(const cert_info *info,
+                                   const u8 sleutel[65])
+{
+    u8 hash[32];
+    sha256(info->tbs_start, info->tbs_lengte, hash);
+    return ecdsa_p256_controleer(sleutel, hash, info->r, info->s);
+}
+
+/* Commando 'keten': oefenketen stap voor stap controleren. */
+static void keten(void)
+{
+    cert_info site, tussen, root;
+    int nu;
+    print("Internet les 14: vertrouwensketen.\n");
+    print("Alissa: plezant, we volgen het paspoort\n");
+    print("van de site tot de vertrouwde root.\n");
+    if (!cert_parse(keten_site_der, (int)sizeof(keten_site_der),
+                    &site) ||
+        !cert_parse(keten_tussen_der,
+                    (int)sizeof(keten_tussen_der), &tussen) ||
+        !cert_parse(keten_root_der, (int)sizeof(keten_root_der),
+                    &root) ||
+        !nu_minuten(&nu)) {
+        print("De oefenketen is kapot; ik stop eerlijk.\n");
+        return;
+    }
+    print("1. Site: ");
+    der_print_naam(&site.onderwerp);
+    print("\n   Naam in SAN: ");
+    print(cert_naam_klopt(&site, "coldmania.be")
+          ? "coldmania.be klopt"
+          : "coldmania.be klopt NIET");
+    print(", datum: ");
+    print(cert_geldig_op(&site, nu) ? "geldig.\n" : "NIET geldig.\n");
+    print("2. Tussen-CA tekende de site: ");
+    print(cert_naam_zelfde(&site.uitgever, &tussen.onderwerp) &&
+          cert_handtekening_klopt(&site, tussen.sleutel)
+          ? "klopt.\n" : "klopt NIET.\n");
+    print("   Tussen-CA mag CA zijn: ");
+    print(cert_is_ca(&tussen) && cert_geldig_op(&tussen, nu)
+          ? "ja, datum geldig.\n" : "nee of datum fout.\n");
+    print("3. Root tekende de tussen-CA: ");
+    print(cert_naam_zelfde(&tussen.uitgever, &root.onderwerp) &&
+          cert_handtekening_klopt(&tussen, root.sleutel)
+          ? "klopt.\n" : "klopt NIET.\n");
+    print("   Root mag CA zijn: ");
+    print(cert_is_ca(&root) && cert_geldig_op(&root, nu)
+          ? "ja, datum geldig.\n" : "nee of datum fout.\n");
+    u8 vingerafdruk[32];
+    sha256(keten_root_der, (int)sizeof(keten_root_der),
+           vingerafdruk);
+    int root_vertrouwd = 1;
+    for (int i = 0; i < 32; i++)
+        if (vingerafdruk[i] != keten_root_vingerafdruk[i])
+            root_vertrouwd = 0;
+    print("4. Root: ");
+    der_print_naam(&root.onderwerp);
+    print("\n   Zelfgetekend: ");
+    print(cert_naam_zelfde(&root.uitgever, &root.onderwerp) &&
+          cert_handtekening_klopt(&root, root.sleutel)
+          ? "klopt" : "klopt NIET");
+    print(", ingebouwd\n   vertrouwd (vingerafdruk): ");
+    print(root_vertrouwd ? "ja.\n" : "nee.\n");
+    int alles = cert_naam_klopt(&site, "coldmania.be") &&
+        cert_geldig_op(&site, nu) && !cert_is_ca(&site) &&
+        cert_naam_zelfde(&site.uitgever, &tussen.onderwerp) &&
+        cert_handtekening_klopt(&site, tussen.sleutel) &&
+        cert_is_ca(&tussen) && cert_geldig_op(&tussen, nu) &&
+        cert_naam_zelfde(&tussen.uitgever, &root.onderwerp) &&
+        cert_handtekening_klopt(&tussen, root.sleutel) &&
+        cert_is_ca(&root) && cert_geldig_op(&root, nu) &&
+        cert_naam_zelfde(&root.uitgever, &root.onderwerp) &&
+        cert_handtekening_klopt(&root, root.sleutel) &&
+        root_vertrouwd;
+    print(alles
+          ? "Keten klopt: coldmania.be -> tussen-CA\n"
+            "-> vertrouwde root. Goed gedaan!\n"
+          : "Keten klopt NIET; niet vertrouwen dus.\n");
+    int later = dagen_sinds_1970(2029, 1, 1) * 1440;
+    print("Tests die moeten mislukken:\n");
+    print("- Foute naam voorbeeld.be: ");
+    print(!cert_naam_klopt(&site, "voorbeeld.be")
+          ? "geweigerd.\n" : "FOUT: aanvaard.\n");
+    print("- Verlopen op 01-01-2029: ");
+    print(!cert_geldig_op(&site, later)
+          ? "geweigerd.\n" : "FOUT: aanvaard.\n");
+    print("- Tussen-CA overslaan: ");
+    print(!cert_handtekening_klopt(&site, root.sleutel)
+          ? "geweigerd.\n" : "FOUT: aanvaard.\n");
+    print("Eerlijk: oefenketen met 1 ingebouwde root.\n");
+    print("Echte sites vragen een root-lijst, controle\n");
+    print("op intrekking en inbouw in 'veilig'.\n");
 }
 
 /* --- Internet, les 9: X25519 + TLS-handshake-oefening ---
@@ -7489,8 +8049,9 @@ static void veilig(const char *arg)
     if (certificaat_gezien) {
         print("4. De server stuurt een certificaat mee.\n");
         print("Eerlijk: dat kan ik nog niet helemaal\n");
-        print("controleren (ECDSA kan sinds les 13, maar\n");
-        print("de keten nog niet), dus ik stop hier\n");
+        print("controleren in 'veilig' (ECDSA kan sinds\n");
+        print("les 13 en de keten als oefening sinds\n");
+        print("les 14, typ 'keten'), dus ik stop hier\n");
         print("in plaats van te doen alsof het klopt.\n");
         tls_sluit();
         return;
@@ -7645,7 +8206,7 @@ static void veilig(const char *arg)
     print("\nVersleuteld gepraat met TLS 1.3-achtige\n");
     print("handshake over TCP. Eerlijk: het certificaat\n");
     print("van de site is nog niet gecontroleerd\n");
-    print("(keten controleren is een volgende les),\n");
+    print("(keten als oefening: typ 'keten'),\n");
     print("dus dat\n");
     print("de site echt is wie hij zegt, is nog niet\n");
     print("bewezen. Waarmee kan ik helpen?\n");
@@ -8250,7 +8811,7 @@ static void voer_commando_uit(const char *cmd)
         print("  browser <adres> - http-site openen\n");
         print("  veilig <adres> - TLS over TCP, versleuteld (les 11)\n");
         print("  versleutel <tekst>, ontsleutel, hash <tekst>\n");
-        print("  https, certificaat [lees], ecdsa - certificaat (les 13)\n");
+        print("  https, certificaat [lees], ecdsa, keten - les 14\n");
         print("  toevalsgetal, sleutel - toeval + sleutel (les 6)\n");
         print("  geheim <tekst>, ongeheim - ChaCha20 echt (les 7)\n");
         print("  bewaak <tekst>, controleer, knoei - Poly1305\n");
@@ -8378,6 +8939,8 @@ static void voer_commando_uit(const char *cmd)
         else if (str_equal_ci(arg, "ecdsa") ||
                  str_equal_ci(arg, "controleer"))
             ecdsa();
+        else if (str_equal_ci(arg, "keten"))
+            keten();
         else
             certificaat_uitleg();
     } else if (str_equal_ci(woord, "handshake") ||
@@ -8389,6 +8952,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "ecdsa") ||
                str_equal_ci(woord, "p256")) {
         ecdsa();
+    } else if (str_equal_ci(woord, "keten") ||
+               str_equal_ci(woord, "vertrouwensketen")) {
+        keten();
     } else if (str_equal_ci(woord, "veilig")) {
         veilig(arg);
     } else if (str_equal_ci(woord, "agenda")) {
