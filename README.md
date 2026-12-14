@@ -2887,3 +2887,56 @@ Bronnen: openbare PCI- en 16550-specificaties, eigen code.
 
 Extra bestandstools batch 7: `formaat` en `hexdump`
 (met CRC-32, IEEE 802.3) over echte bestanden.
+
+### Batch 8 (lessen 851-900): 50 kleur-presets deel 2
+
+- [x] Les 851: Kleur-preset `geelmetal`
+- [x] Les 852: Kleur-preset `geellicht`
+- [x] Les 853: Kleur-preset `geeldonker`
+- [x] Les 854: Kleur-preset `geelzacht`
+- [x] Les 855: Kleur-preset `geelfel`
+- [x] Les 856: Kleur-preset `bruinmetal`
+- [x] Les 857: Kleur-preset `bruinlicht`
+- [x] Les 858: Kleur-preset `bruindonker`
+- [x] Les 859: Kleur-preset `bruinzacht`
+- [x] Les 860: Kleur-preset `bruinfel`
+- [x] Les 861: Kleur-preset `grijsmetal`
+- [x] Les 862: Kleur-preset `grijslicht`
+- [x] Les 863: Kleur-preset `grijsdonker`
+- [x] Les 864: Kleur-preset `grijszacht`
+- [x] Les 865: Kleur-preset `grijsfel`
+- [x] Les 866: Kleur-preset `witmetal`
+- [x] Les 867: Kleur-preset `witlicht`
+- [x] Les 868: Kleur-preset `witdonker`
+- [x] Les 869: Kleur-preset `witzacht`
+- [x] Les 870: Kleur-preset `witfel`
+- [x] Les 871: Kleur-preset `kopermetal`
+- [x] Les 872: Kleur-preset `koperlicht`
+- [x] Les 873: Kleur-preset `koperdonker`
+- [x] Les 874: Kleur-preset `koperzacht`
+- [x] Les 875: Kleur-preset `koperfel`
+- [x] Les 876: Kleur-preset `bronsmetal`
+- [x] Les 877: Kleur-preset `bronslicht`
+- [x] Les 878: Kleur-preset `bronsdonker`
+- [x] Les 879: Kleur-preset `bronszacht`
+- [x] Les 880: Kleur-preset `bronsfel`
+- [x] Les 881: Kleur-preset `mintmetal`
+- [x] Les 882: Kleur-preset `mintlicht`
+- [x] Les 883: Kleur-preset `mintdonker`
+- [x] Les 884: Kleur-preset `mintzacht`
+- [x] Les 885: Kleur-preset `mintfel`
+- [x] Les 886: Kleur-preset `lavendelmetal`
+- [x] Les 887: Kleur-preset `lavendellicht`
+- [x] Les 888: Kleur-preset `lavendeldonker`
+- [x] Les 889: Kleur-preset `lavendelzacht`
+- [x] Les 890: Kleur-preset `lavendelfel`
+- [x] Les 891: Kleur-preset `koraalmetal`
+- [x] Les 892: Kleur-preset `koraallicht`
+- [x] Les 893: Kleur-preset `koraaldonker`
+- [x] Les 894: Kleur-preset `koraalzacht`
+- [x] Les 895: Kleur-preset `koraalfel`
+- [x] Les 896: Kleur-preset `ijsmetal`
+- [x] Les 897: Kleur-preset `ijslicht`
+- [x] Les 898: Kleur-preset `ijsdonker`
+- [x] Les 899: Kleur-preset `ijszacht`
+- [x] Les 900: Kleur-preset `ijsfel`
