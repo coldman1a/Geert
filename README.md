@@ -173,6 +173,28 @@ Na de setup begroet de assistent je:
   netscape-g past niet in dit OS (veel te groot,
   gemaakt voor Linux/Windows), dus dit is een eigen
   kleine browser in Netscape-stijl.
+- `versleutel hallo geert` — internet les 5:
+  versleuteling, eerste stap richting https. Dit is een
+  eenvoudige oefen-versleuteling (XOR met een
+  sleutelwoord), getoond als hex. Eerlijk: geen echte
+  beveiliging, wie het sleutelwoord raadt leest alles.
+- `ontsleutel` — maakt de laatste versleuteling ongedaan
+  (`ontsleutel <hex>` kan ook met hex van eerder).
+- `hash abc` — SHA-256-vingerafdruk van de tekst, wel een
+  echte bouwsteen van TLS. Dezelfde tekst geeft altijd
+  dezelfde hash, een letter anders geeft een heel andere,
+  en de tekst kan je er niet uit terughalen. Zonder tekst
+  doet hij de bekende test met `abc`; de zelftest
+  controleert tegen de bekende testvector
+  (`ba7816bf...20015ad`).
+- `https` (of `tls`) — uitleg wat https/TLS doet:
+  geheime sleutels afspreken (handshake), certificaat
+  controleren en daarna alles versleuteld versturen,
+  met hashes als bewaking tegen veranderingen onderweg.
+  Eerlijk: echte https naar coldmania.be kan nog niet;
+  daarvoor zijn nog lessen nodig (toevalsgetallen,
+  sleutels afspreken, certificaten controleren en de
+  TLS-handshake zelf).
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten

@@ -9,7 +9,7 @@
  *             bureaublad, agenda, koop, boodschappen, gekocht,
  *             map, mappen, ga, waar, bestand, bestanden, lees,
  *             coldmania, site, internet, netwerk, dns, zoek,
- *             browser, open,
+ *             browser, open, versleutel, ontsleutel, hash, https,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -3249,7 +3249,8 @@ static void browser(const char *arg)
         print(gebruikersnaam);
         print(": https kan ik nog niet.\n");
         print("Daarvoor moet Geert eerst versleuteling (TLS)\n");
-        print("leren. Een gewone http-site lukt wel, bijv.:\n");
+        print("leren (les 5: typ 'https', 'hash abc' of\n");
+        print("'versleutel hallo'). Een http-site lukt wel:\n");
         print("browser example.com\n");
         return;
     }
@@ -3396,6 +3397,267 @@ static void browser(const char *arg)
         print("niet. TLS is een volgende les.\n");
     }
     print("Waarmee kan ik helpen?\n");
+}
+
+/* --- Internet, les 5: versleuteling, eerste stap naar https ---
+ * Eerlijk: echte https kan nog niet. Daarvoor moet Geert TLS
+ * leren: een handshake met certificaten en echte sleutels.
+ * Deze les legt de basis:
+ *  - 'versleutel'/'ontsleutel': een eenvoudige oefen-
+ *    versleuteling (XOR met een sleutelwoord). Leuk om te
+ *    leren, maar GEEN echte beveiliging.
+ *  - 'hash': SHA-256, wel een echte bouwsteen van TLS.
+ *    Een hash is een vingerafdruk van tekst: dezelfde tekst
+ *    geeft altijd dezelfde hash, en je kan de tekst er niet
+ *    uit terughalen. TLS gebruikt hashes om te controleren
+ *    dat er onderweg niets veranderd is. */
+
+static u8 oefen_cijfertekst[96];
+static int oefen_lengte = 0;
+static const char oefen_sleutel[] = "geert";
+
+/* Commando 'versleutel <tekst>': oefen-versleuteling met XOR.
+ * Elke letter wordt gemengd met een letter van het
+ * sleutelwoord; nog eens mengen geeft de letter terug.
+ * Het resultaat tonen we als hex, want het zijn geen
+ * leesbare letters meer. */
+static void versleutel(const char *arg)
+{
+    if (!arg || !*arg) {
+        print("Zo versleutel je tekst: versleutel <tekst>\n");
+        print("Bijvoorbeeld: versleutel hallo geert\n");
+        return;
+    }
+    int sleutel_lengte = str_len(oefen_sleutel);
+    oefen_lengte = 0;
+    while (arg[oefen_lengte] && oefen_lengte < 95) {
+        oefen_cijfertekst[oefen_lengte] =
+            (u8)(arg[oefen_lengte] ^
+                 oefen_sleutel[oefen_lengte % sleutel_lengte]);
+        oefen_lengte++;
+    }
+    print("Internet les 5: versleuteling (oefening).\n");
+    print("Klaar tekst:      ");
+    print(arg);
+    print("\nVersleuteld (hex): ");
+    for (int i = 0; i < oefen_lengte; i++) {
+        print_hex2(oefen_cijfertekst[i]);
+        if (i % 2 == 1 && i + 1 < oefen_lengte)
+            put_char(' ');
+    }
+    print("\nTeruglezen kan met: ontsleutel\n");
+    print("Eerlijk: dit is een oefen-versleuteling (XOR),\n");
+    print("geen echte beveiliging. Iemand die het sleutel-\n");
+    print("woord raadt, leest alles. https gebruikt TLS met\n");
+    print("veel sterkere sleutels; typ 'https' voor uitleg.\n");
+}
+
+static int hex_waarde(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+/* Commando 'ontsleutel': maakt de laatste versleuteling
+ * ongedaan. 'ontsleutel <hex>' kan ook, met hex van eerder. */
+static void ontsleutel(const char *arg)
+{
+    u8 cijfertekst[96];
+    int lengte = 0;
+    if (arg && *arg) {
+        int hoog = -1;
+        for (int i = 0; arg[i]; i++) {
+            if (arg[i] == ' ')
+                continue;
+            int waarde = hex_waarde(arg[i]);
+            if (waarde < 0) {
+                print("Dat is geen hex-tekst, ");
+                print(gebruikersnaam);
+                print(".\nBijvoorbeeld: ontsleutel 0f 1a 2b\n");
+                print("Of typ gewoon 'ontsleutel' na 'versleutel'.\n");
+                return;
+            }
+            if (hoog < 0) {
+                hoog = waarde;
+            } else {
+                if (lengte < 95)
+                    cijfertekst[lengte++] = (u8)((hoog << 4) | waarde);
+                hoog = -1;
+            }
+        }
+        if (hoog >= 0) {
+            print("Hex-tekst moet een even aantal tekens hebben.\n");
+            return;
+        }
+    } else {
+        if (oefen_lengte == 0) {
+            print("Er is nog niets versleuteld, ");
+            print(gebruikersnaam);
+            print(".\nTyp eerst: versleutel hallo geert\n");
+            return;
+        }
+        lengte = oefen_lengte;
+        for (int i = 0; i < lengte; i++)
+            cijfertekst[i] = oefen_cijfertekst[i];
+    }
+    int sleutel_lengte = str_len(oefen_sleutel);
+    print("Ontsleuteld: ");
+    for (int i = 0; i < lengte; i++) {
+        char c = (char)(cijfertekst[i] ^
+                        oefen_sleutel[i % sleutel_lengte]);
+        put_char(c >= ' ' && c < 127 ? c : '?');
+    }
+    put_char('\n');
+}
+
+/* --- SHA-256: echte vingerafdruk, bouwsteen van TLS --- */
+static const u32 sha256_k[64] = {
+    0x428a2f98u, 0x71374491u, 0xb5c0fbcfu, 0xe9b5dba5u,
+    0x3956c25bu, 0x59f111f1u, 0x923f82a4u, 0xab1c5ed5u,
+    0xd807aa98u, 0x12835b01u, 0x243185beu, 0x550c7dc3u,
+    0x72be5d74u, 0x80deb1feu, 0x9bdc06a7u, 0xc19bf174u,
+    0xe49b69c1u, 0xefbe4786u, 0x0fc19dc6u, 0x240ca1ccu,
+    0x2de92c6fu, 0x4a7484aau, 0x5cb0a9dcu, 0x76f988dau,
+    0x983e5152u, 0xa831c66du, 0xb00327c8u, 0xbf597fc7u,
+    0xc6e00bf3u, 0xd5a79147u, 0x06ca6351u, 0x14292967u,
+    0x27b70a85u, 0x2e1b2138u, 0x4d2c6dfcu, 0x53380d13u,
+    0x650a7354u, 0x766a0abbu, 0x81c2c92eu, 0x92722c85u,
+    0xa2bfe8a1u, 0xa81a664bu, 0xc24b8b70u, 0xc76c51a3u,
+    0xd192e819u, 0xd6990624u, 0xf40e3585u, 0x106aa070u,
+    0x19a4c116u, 0x1e376c08u, 0x2748774cu, 0x34b0bcb5u,
+    0x391c0cb3u, 0x4ed8aa4au, 0x5b9cca4fu, 0x682e6ff3u,
+    0x748f82eeu, 0x78a5636fu, 0x84c87814u, 0x8cc70208u,
+    0x90befffau, 0xa4506cebu, 0xbef9a3f7u, 0xc67178f2u
+};
+
+static u32 rotr32(u32 x, int n)
+{
+    return (x >> n) | (x << (32 - n));
+}
+
+static void sha256_blok(u32 staat[8], const u8 blok[64])
+{
+    u32 w[64];
+    for (int i = 0; i < 16; i++)
+        w[i] = ((u32)blok[i * 4] << 24) | ((u32)blok[i * 4 + 1] << 16) |
+               ((u32)blok[i * 4 + 2] << 8) | (u32)blok[i * 4 + 3];
+    for (int i = 16; i < 64; i++) {
+        u32 s0 = rotr32(w[i - 15], 7) ^ rotr32(w[i - 15], 18) ^
+                 (w[i - 15] >> 3);
+        u32 s1 = rotr32(w[i - 2], 17) ^ rotr32(w[i - 2], 19) ^
+                 (w[i - 2] >> 10);
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    u32 a = staat[0], b = staat[1], c = staat[2], d = staat[3];
+    u32 e = staat[4], f = staat[5], g = staat[6], h = staat[7];
+    for (int i = 0; i < 64; i++) {
+        u32 s1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
+        u32 kies = (e & f) ^ (~e & g);
+        u32 t1 = h + s1 + kies + sha256_k[i] + w[i];
+        u32 s0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
+        u32 meerderheid = (a & b) ^ (a & c) ^ (b & c);
+        u32 t2 = s0 + meerderheid;
+        h = g; g = f; f = e; e = d + t1;
+        d = c; c = b; b = a; a = t1 + t2;
+    }
+    staat[0] += a; staat[1] += b; staat[2] += c; staat[3] += d;
+    staat[4] += e; staat[5] += f; staat[6] += g; staat[7] += h;
+}
+
+static void sha256(const u8 *data, int lengte, u8 uit[32])
+{
+    u32 staat[8] = {
+        0x6a09e667u, 0xbb67ae85u, 0x3c6ef372u, 0xa54ff53au,
+        0x510e527fu, 0x9b05688cu, 0x1f83d9abu, 0x5be0cd19u
+    };
+    int offset = 0;
+    while (lengte - offset >= 64) {
+        sha256_blok(staat, data + offset);
+        offset += 64;
+    }
+    /* Laatste blok(ken): rest + 0x80 + nullen + lengte in bits */
+    u8 staart[128];
+    int rest = lengte - offset;
+    for (int i = 0; i < 128; i++)
+        staart[i] = 0;
+    for (int i = 0; i < rest; i++)
+        staart[i] = data[offset + i];
+    staart[rest] = 0x80;
+    int staart_lengte = (rest < 56) ? 64 : 128;
+    u32 bits = (u32)lengte * 8u;
+    staart[staart_lengte - 4] = (u8)(bits >> 24);
+    staart[staart_lengte - 3] = (u8)(bits >> 16);
+    staart[staart_lengte - 2] = (u8)(bits >> 8);
+    staart[staart_lengte - 1] = (u8)bits;
+    sha256_blok(staat, staart);
+    if (staart_lengte == 128)
+        sha256_blok(staat, staart + 64);
+    for (int i = 0; i < 8; i++) {
+        uit[i * 4]     = (u8)(staat[i] >> 24);
+        uit[i * 4 + 1] = (u8)(staat[i] >> 16);
+        uit[i * 4 + 2] = (u8)(staat[i] >> 8);
+        uit[i * 4 + 3] = (u8)staat[i];
+    }
+}
+
+/* Bekende testvector: SHA-256 van "abc" */
+static const u8 sha256_abc[32] = {
+    0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea,
+    0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22, 0x23,
+    0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c,
+    0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad
+};
+
+/* Commando 'hash <tekst>': SHA-256-vingerafdruk van de tekst.
+ * Zonder tekst doet hij de bekende test met "abc". */
+static void hash(const char *arg)
+{
+    const char *tekst = (arg && *arg) ? arg : "abc";
+    u8 digest[32];
+    sha256((const u8 *)tekst, str_len(tekst), digest);
+    print("SHA-256 van '");
+    print(tekst);
+    print("':\n  ");
+    for (int i = 0; i < 32; i++)
+        print_hex2(digest[i]);
+    print("\nEen hash is een vingerafdruk: dezelfde tekst\n");
+    print("geeft altijd dezelfde hash, een letter anders\n");
+    print("geeft een heel andere, en de tekst kan je er\n");
+    print("niet uit terughalen. TLS gebruikt dit om te\n");
+    print("zien dat er onderweg niets veranderd is.\n");
+    /* Zelftest met de bekende testvector voor "abc" */
+    u8 test[32];
+    sha256((const u8 *)"abc", 3, test);
+    int klopt = 1;
+    for (int i = 0; i < 32; i++)
+        if (test[i] != sha256_abc[i])
+            klopt = 0;
+    print(klopt ? "Zelftest: hash van 'abc' klopt met de\n"
+                  "bekende testvector. Echt SHA-256 dus!\n"
+                : "Zelftest: hash van 'abc' klopt NIET.\n");
+}
+
+/* Commando 'https' (of 'tls'): uitleg wat TLS doet en
+ * wat Geert nog moet leren voor coldmania.be echt open kan. */
+static void https_uitleg(void)
+{
+    print("Internet les 5: wat doet https (TLS)?\n");
+    print("Bij http kan iedereen onderweg meelezen en zelfs\n");
+    print("de pagina veranderen. Bij https spreken browser\n");
+    print("en site eerst geheime sleutels af (de handshake),\n");
+    print("controleert de browser met een certificaat dat\n");
+    print("de site echt is wie hij zegt, en gaat daarna\n");
+    print("alles versleuteld over de lijn. Hashes zoals\n");
+    print("SHA-256 (typ 'hash abc') bewaken dat er niets\n");
+    print("veranderd is onderweg.\n");
+    print("Eerlijk: Geert kan dit nog niet. Oefenen kan met\n");
+    print("'versleutel <tekst>' en 'ontsleutel', maar dat is\n");
+    print("speelgoed, geen echte beveiliging. Echte https\n");
+    print("naar coldmania.be vraagt nog lessen: toevals-\n");
+    print("getallen, sleutels afspreken, certificaten\n");
+    print("controleren en de TLS-handshake zelf.\n");
 }
 
 static void internet(void)
@@ -3990,6 +4252,8 @@ static void voer_commando_uit(const char *cmd)
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP opzoeken\n");
         print("  browser <adres> - http-site openen (https nog niet)\n");
+        print("  versleutel <tekst>, ontsleutel, hash <tekst>\n");
+        print("  https - uitleg over TLS (les 5, nog geen https)\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
@@ -4071,6 +4335,16 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "browser") ||
                str_equal_ci(woord, "open")) {
         browser(arg);
+    } else if (str_equal_ci(woord, "versleutel")) {
+        versleutel(arg);
+    } else if (str_equal_ci(woord, "ontsleutel")) {
+        ontsleutel(arg);
+    } else if (str_equal_ci(woord, "hash")) {
+        hash(arg);
+    } else if (str_equal_ci(woord, "https") ||
+               str_equal_ci(woord, "tls") ||
+               str_equal_ci(woord, "versleuteling")) {
+        https_uitleg();
     } else if (str_equal_ci(woord, "agenda")) {
         agenda(arg);
     } else if (str_equal_ci(woord, "koop")) {
