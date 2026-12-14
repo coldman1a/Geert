@@ -3,7 +3,8 @@
 Het eigen besturingssysteem van Geert, vanaf nul gebouwd.
 
 Bij het opstarten zie je een rustig opstartscherm zoals op een iMac:
-groot **Hallo** in het midden, met daaronder **Geert**. Daarna kan je
+groot **Hallo** in het midden, met daaronder **Geert**, een
+menubalk bovenaan en een dock onderaan, zoals macOS. Daarna kan je
 op Enter drukken en praten met je eigen assistent (zoals Jarvis):
 hij begroet je en voert getypte commando's uit in het Nederlands,
 met een AZERTY-toetsenbord (België).
@@ -84,9 +85,15 @@ Na het Hallo-scherm druk je op Enter. De assistent begroet je:
   en nog eens om te stoppen
 - `steen-papier-schaar` — spel tegen de computer
 - `compliment` — de assistent geeft je een compliment
-- `bureaublad` — bureaublad met kaarten: klok, datum,
-  kalender-mini, taken, notitie, agenda en boodschappen;
-  druk op een toets om terug te gaan
+- `bureaublad` — bureaublad dat hard lijkt op een iMac/macOS,
+  in tekstmodus: menubalk bovenaan (Geert, Archief, Bewerk,
+  Weergave, Help, datum en klok), vensters met
+  stoplichtknoppen (rood, geel, groen) voor klok, kalender,
+  taken, notities en agenda, en een dock onderaan met
+  Kalender, Weer, Notities, Taken, Muziek, Spel en Help.
+  Druk op een toets om terug te gaan. Eerlijk: het is
+  VGA-tekst (80x25), dus het lijkt op macOS maar het is
+  geen echte grafische macOS.
 - `agenda` — afspraken tonen; `agenda tandarts om 10 uur`
   zet een afspraak in je agenda (tijdens de sessie)
 - `koop melk` — iets op de boodschappenlijst zetten

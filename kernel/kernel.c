@@ -18,9 +18,9 @@ typedef unsigned short u16;
 static volatile u16 *const vga = (volatile u16 *)0xb8000;
 
 /* Kleuren van het scherm (aanpasbaar met het commando 'kleur') */
-static u8 attr_bg   = 0x10;  /* blauwe achtergrond */
-static u8 attr_text = 0x1f;  /* wit op blauw */
-static u8 attr_soft = 0x17;  /* lichtgrijs op blauw */
+static u8 attr_bg   = 0x00;  /* zwarte achtergrond, zoals macOS donker */
+static u8 attr_text = 0x0f;  /* wit op zwart */
+static u8 attr_soft = 0x07;  /* lichtgrijs op zwart */
 
 static int cursor_x, cursor_y;
 
@@ -1419,26 +1419,109 @@ static int voeg_twee_toe(char *buf, int n, int waarde)
     return n;
 }
 
-/* Kaart met rand tekenen; titel komt op de eerste regel erin */
+/* --- iMac-look in tekstmodus: menubalk, vensters, dock ---
+ * Eerlijk: dit is VGA-tekst (80x25), dus het lijkt op macOS,
+ * maar het is geen echte grafische macOS. */
+#define MAC_BALK    0x70  /* zwart op lichtgrijs (menubalk/dock/venster) */
+#define MAC_TEKST   0x70  /* zwarte tekst in een venster */
+#define MAC_ZACHT   0x78  /* donkergrijze tekst in een venster */
+#define MAC_ACCENT  0x71  /* blauw accent in een venster */
+#define MAC_RAND    0x78  /* vensterrand */
+#define MAC_VANDAAG 0x1f  /* wit op blauw: vandaag in de kalender */
+
+static void vul_rij(int y, u8 attr)
+{
+    for (int x = 0; x < VGA_WIDTH; x++)
+        put_at(x, y, ' ', attr);
+}
+
+/* Menubalk bovenaan, zoals macOS: links menu's, rechts datum en klok */
+static void teken_menubalk(void)
+{
+    static const char *dagen_kort[] = {
+        "zo", "ma", "di", "wo", "do", "vr", "za"
+    };
+    static const char *maanden_kort[] = {
+        "jan", "feb", "mrt", "apr", "mei", "jun",
+        "jul", "aug", "sep", "okt", "nov", "dec"
+    };
+    struct rtc t;
+    rtc_lees(&t);
+    vul_rij(0, MAC_BALK);
+    put_at(2, 0, (char)0x09, MAC_BALK);          /* rond logo-bolletje */
+    print_at(4, 0, "Geert", MAC_BALK);
+    print_at(11, 0, "Archief  Bewerk  Weergave  Help", MAC_BALK);
+    if (t.month >= 1 && t.month <= 12) {
+        char regel[32];
+        int n = voeg_toe(regel, 0, dagen_kort[weekdag(t.year, t.month, t.day)]);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_getal_toe(regel, n, t.day);
+        n = voeg_toe(regel, n, " ");
+        n = voeg_toe(regel, n, maanden_kort[t.month - 1]);
+        n = voeg_toe(regel, n, "  ");
+        n = voeg_twee_toe(regel, n, t.hour);
+        n = voeg_toe(regel, n, ":");
+        n = voeg_twee_toe(regel, n, t.min);
+        print_at(VGA_WIDTH - str_len(regel) - 2, 0, regel, MAC_BALK);
+    }
+}
+
+/* Dock onderaan in het midden, zoals macOS */
+static void teken_dock(void)
+{
+    static const char *apps[] = {
+        "Kalender", "Weer", "Notities", "Taken", "Muziek", "Spel", "Help"
+    };
+    static const u8 kleuren[] = { 0x74, 0x73, 0x76, 0x72, 0x75, 0x71, 0x78 };
+    const int dock_x = 6, dock_w = 68, dock_y = 21;
+    for (int rij = 0; rij < 3; rij++)
+        for (int kol = 0; kol < dock_w; kol++)
+            put_at(dock_x + kol, dock_y + rij, ' ', MAC_BALK);
+    /* Ronde-hoek-gevoel: hoeken weghalen */
+    put_at(dock_x, dock_y, ' ', attr_bg);
+    put_at(dock_x + dock_w - 1, dock_y, ' ', attr_bg);
+    put_at(dock_x, dock_y + 2, ' ', attr_bg);
+    put_at(dock_x + dock_w - 1, dock_y + 2, ' ', attr_bg);
+    for (int i = 0; i < 7; i++) {
+        int slot_x = 8 + i * 9;
+        /* App-icoon: gekleurd blokje */
+        put_at(slot_x + 3, dock_y, (char)0xdb, kleuren[i]);
+        put_at(slot_x + 4, dock_y, (char)0xdb, kleuren[i]);
+        put_at(slot_x + 3, dock_y + 1, (char)0xdb, kleuren[i]);
+        put_at(slot_x + 4, dock_y + 1, (char)0xdb, kleuren[i]);
+        /* Naam eronder, gecentreerd in het vakje */
+        print_at(slot_x + (9 - str_len(apps[i])) / 2, dock_y + 2,
+                 apps[i], MAC_BALK);
+    }
+}
+
+/* Venster zoals macOS: titel balk met stoplichtknoppen
+ * (rood, geel, groen), titel in het midden, ronde hoeken. */
 static void teken_kaart(int x, int y, int breedte, int hoogte,
                         const char *titel)
 {
     for (int rij = 0; rij < hoogte; rij++)
         for (int kol = 0; kol < breedte; kol++)
-            put_at(x + kol, y + rij, ' ', attr_text);
-    put_at(x, y, (char)0xda, attr_soft);                 /* hoek linksboven */
-    put_at(x + breedte - 1, y, (char)0xbf, attr_soft);   /* rechtsboven */
-    put_at(x, y + hoogte - 1, (char)0xc0, attr_soft);    /* linksonder */
-    put_at(x + breedte - 1, y + hoogte - 1, (char)0xd9, attr_soft);
+            put_at(x + kol, y + rij, ' ', MAC_TEKST);
+    /* Rand */
     for (int kol = 1; kol < breedte - 1; kol++) {
-        put_at(x + kol, y, (char)0xc4, attr_soft);
-        put_at(x + kol, y + hoogte - 1, (char)0xc4, attr_soft);
+        put_at(x + kol, y, (char)0xc4, MAC_RAND);
+        put_at(x + kol, y + hoogte - 1, (char)0xc4, MAC_RAND);
     }
     for (int rij = 1; rij < hoogte - 1; rij++) {
-        put_at(x, y + rij, (char)0xb3, attr_soft);
-        put_at(x + breedte - 1, y + rij, (char)0xb3, attr_soft);
+        put_at(x, y + rij, (char)0xb3, MAC_RAND);
+        put_at(x + breedte - 1, y + rij, (char)0xb3, MAC_RAND);
     }
-    print_at(x + 2, y + 1, titel, attr_text);
+    /* Ronde hoeken: hoekpunten leeg laten */
+    put_at(x, y, ' ', attr_bg);
+    put_at(x + breedte - 1, y, ' ', attr_bg);
+    put_at(x, y + hoogte - 1, ' ', attr_bg);
+    put_at(x + breedte - 1, y + hoogte - 1, ' ', attr_bg);
+    /* Stoplichtknoppen linksboven in de titelbalk */
+    put_at(x + 2, y + 1, (char)0x09, 0x74);   /* rood */
+    put_at(x + 4, y + 1, (char)0x09, 0x76);   /* geel */
+    put_at(x + 6, y + 1, (char)0x09, 0x72);   /* groen */
+    print_at(x + (breedte - str_len(titel)) / 2, y + 1, titel, MAC_TEKST);
 }
 
 static void bureaublad(void)
@@ -1450,36 +1533,33 @@ static void bureaublad(void)
     rtc_lees(&t);
     clear_screen();
 
-    /* Kop: Hallo <naam> + datum */
+    /* Rustig donker bureaublad met een paar stipjes */
+    for (int y = 1; y < 21; y++)
+        for (int x = 0; x < VGA_WIDTH; x++)
+            if ((x * 7 + y * 13) % 47 == 0)
+                put_at(x, y, '.', 0x08);
+    teken_menubalk();
+
+    /* Begroeting onder de menubalk */
     char regel[64];
     int n = voeg_toe(regel, 0, "Hallo ");
     n = voeg_toe(regel, n, gebruikersnaam);
     print_centered(1, regel, attr_text);
-    if (t.month >= 1 && t.month <= 12) {
-        n = voeg_toe(regel, 0, weekdagen[weekdag(t.year, t.month, t.day)]);
-        n = voeg_toe(regel, n, " ");
-        n = voeg_getal_toe(regel, n, t.day);
-        n = voeg_toe(regel, n, " ");
-        n = voeg_toe(regel, n, maanden[t.month - 1]);
-        n = voeg_toe(regel, n, " ");
-        n = voeg_getal_toe(regel, n, t.year);
-        print_centered(2, regel, attr_soft);
-    }
 
     /* Linkerkolom: klok, taken, notitie */
-    teken_kaart(2, 4, 36, 5, "Klok");
+    teken_kaart(2, 2, 36, 5, "Klok");
     n = voeg_twee_toe(regel, 0, t.hour);
     n = voeg_toe(regel, n, ":");
     n = voeg_twee_toe(regel, n, t.min);
     n = voeg_toe(regel, n, ":");
     n = voeg_twee_toe(regel, n, t.sec);
-    print_at(2 + (36 - str_len(regel)) / 2, 6, regel, attr_text);
+    print_at(2 + (36 - str_len(regel)) / 2, 4, regel, MAC_ACCENT);
     n = voeg_twee_toe(regel, 0, t.day);
     n = voeg_toe(regel, n, "/");
     n = voeg_twee_toe(regel, n, t.month);
     n = voeg_toe(regel, n, "/");
     n = voeg_getal_toe(regel, n, t.year);
-    print_at(2 + (36 - str_len(regel)) / 2, 7, regel, attr_soft);
+    print_at(2 + (36 - str_len(regel)) / 2, 5, regel, MAC_ZACHT);
 
     int open_taken = 0, klaar_taken = 0;
     const char *eerste_taak = 0;
@@ -1492,27 +1572,27 @@ static void bureaublad(void)
                 eerste_taak = taken_lijst[i];
         }
     }
-    teken_kaart(2, 10, 36, 5, "Taken");
+    teken_kaart(2, 8, 36, 5, "Taken");
     n = voeg_getal_toe(regel, 0, open_taken);
     n = voeg_toe(regel, n, open_taken == 1 ? " taak open, " : " taken open, ");
     n = voeg_getal_toe(regel, n, klaar_taken);
     n = voeg_toe(regel, n, " klaar");
-    print_at(4, 12, regel, attr_soft);
-    print_at_max(4, 13, eerste_taak ? eerste_taak : "Alles klaar. Goed bezig!",
-                 32, attr_text);
+    print_at(4, 10, regel, MAC_ZACHT);
+    print_at_max(4, 11, eerste_taak ? eerste_taak : "Alles klaar. Goed bezig!",
+                 32, MAC_TEKST);
 
-    teken_kaart(2, 16, 36, 5, "Notitie");
+    teken_kaart(2, 14, 36, 6, "Notities");
     if (heeft_notitie) {
-        print_at_max(4, 18, notitie_tekst, 32, attr_text);
+        print_at_max(4, 16, notitie_tekst, 32, MAC_TEKST);
         if (str_len(notitie_tekst) > 32)
-            print_at_max(4, 19, notitie_tekst + 32, 32, attr_text);
+            print_at_max(4, 17, notitie_tekst + 32, 32, MAC_TEKST);
     } else {
-        print_at(4, 18, "Nog geen notitie.", attr_soft);
-        print_at(4, 19, "Typ: notitie <tekst>", attr_soft);
+        print_at(4, 16, "Nog geen notitie.", MAC_ZACHT);
+        print_at(4, 17, "Typ: notitie <tekst>", MAC_ZACHT);
     }
 
-    /* Rechterkolom: kalender-mini, agenda en boodschappen */
-    teken_kaart(42, 4, 36, 11, "Kalender");
+    /* Rechterkolom: kalender, agenda en boodschappen */
+    teken_kaart(42, 2, 36, 11, "Kalender");
     if (t.month >= 1 && t.month <= 12) {
         int dagen = dagen_per_maand[t.month - 1];
         if (t.month == 2 && schrikkeljaar(t.year))
@@ -1520,20 +1600,20 @@ static void bureaublad(void)
         n = voeg_toe(regel, 0, maanden[t.month - 1]);
         n = voeg_toe(regel, n, " ");
         n = voeg_getal_toe(regel, n, t.year);
-        print_at(44, 6, regel, attr_soft);
-        print_at(44, 7, "ma di wo do vr za zo", attr_soft);
+        print_at(44, 4, regel, MAC_ACCENT);
+        print_at(44, 5, "ma di wo do vr za zo", MAC_ZACHT);
         int kolom = (weekdag(t.year, t.month, 1) + 6) % 7;
-        int rij = 8;
+        int rij = 6;
         for (int dag = 1; dag <= dagen; dag++) {
             int x = 44 + kolom * 3;
             if (dag == t.day) {
-                put_at(x, rij, '[', attr_text);
-                put_at(x + 1, rij, (char)('0' + dag / 10), attr_text);
-                put_at(x + 2, rij, (char)('0' + dag % 10), attr_text);
+                put_at(x, rij, ' ', MAC_VANDAAG);
+                put_at(x + 1, rij, (char)('0' + dag / 10), MAC_VANDAAG);
+                put_at(x + 2, rij, (char)('0' + dag % 10), MAC_VANDAAG);
             } else {
                 if (dag >= 10)
-                    put_at(x + 1, rij, (char)('0' + dag / 10), attr_soft);
-                put_at(x + 2, rij, (char)('0' + dag % 10), attr_soft);
+                    put_at(x + 1, rij, (char)('0' + dag / 10), MAC_TEKST);
+                put_at(x + 2, rij, (char)('0' + dag % 10), MAC_TEKST);
             }
             kolom++;
             if (kolom == 7) {
@@ -1547,21 +1627,25 @@ static void bureaublad(void)
     for (int i = 0; i < aantal_boodschappen; i++)
         if (!boodschappen_gekocht[i])
             open_boodschappen++;
-    teken_kaart(42, 16, 36, 5, "Agenda en boodschappen");
+    teken_kaart(42, 14, 36, 6, "Agenda");
     n = voeg_getal_toe(regel, 0, aantal_agenda);
     n = voeg_toe(regel, n, aantal_agenda == 1 ? " afspraak, "
                                                : " afspraken, ");
     n = voeg_getal_toe(regel, n, open_boodschappen);
     n = voeg_toe(regel, n, " boodschappen open");
-    print_at_max(44, 18, regel, 32, attr_soft);
+    print_at_max(44, 16, regel, 32, MAC_ZACHT);
     if (aantal_agenda > 0)
-        print_at_max(44, 19, agenda_lijst[0], 32, attr_text);
+        print_at_max(44, 17, agenda_lijst[0], 32, MAC_TEKST);
     else
-        print_at(44, 19, "Agenda is leeg.", attr_soft);
+        print_at(44, 17, "Agenda is leeg.", MAC_ZACHT);
 
-    print_centered(22, "Druk op een toets om terug te gaan", attr_soft);
+    teken_dock();
+    print_centered(24, "Druk op een toets om terug te gaan", attr_soft);
     wacht_op_toets();
     clear_screen();
+    teken_menubalk();
+    cursor_x = 0;
+    cursor_y = 2;
     print("Terug bij je assistent, ");
     print(gebruikersnaam);
     print(". Waarmee kan ik helpen?\n");
@@ -1593,7 +1677,7 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  bureaublad - kaarten met klok, kalender en meer\n");
+        print("  bureaublad - iMac-look: menubalk, vensters, dock\n");
         print("  agenda <tekst> - afspraak zetten, agenda = tonen\n");
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
@@ -1608,6 +1692,7 @@ static void voer_commando_uit(const char *cmd)
         print("Ik ben de assistent van Geert, het eigen\n");
         print("besturingssysteem van Geert. Vanaf nul gebouwd:\n");
         print("bootloader, kernel in C en AZERTY-toetsenbord.\n");
+        print("Het bureaublad lijkt op een iMac, in tekstmodus.\n");
     } else if (str_equal_ci(woord, "tijd")) {
         print_time();
     } else if (str_equal_ci(woord, "datum")) {
@@ -1691,16 +1776,22 @@ void kernel_main(void)
     outb(0x3d5, 0x20);
     clear_screen();
 
-    /* Opstartscherm: groot Hallo, daaronder Geert */
+    /* Opstartscherm zoals een iMac: menubalk, groot Hallo,
+     * daaronder Geert, en het dock onderaan */
+    teken_menubalk();
     draw_hallo();
-    print_centered(18, "Geert", attr_text);
-    print_centered(20, "Welkom bij je eigen besturingssysteem", attr_soft);
-    print_centered(22, "Druk op Enter om met je assistent te praten", attr_soft);
+    print_centered(17, "Geert", attr_text);
+    print_centered(19, "Welkom bij je eigen besturingssysteem", attr_soft);
+    teken_dock();
+    print_centered(24, "Druk op Enter om met je assistent te praten", attr_soft);
 
     while (keyboard_read() != '\n') { }
 
-    /* Assistent */
+    /* Assistent, onder de menubalk */
     clear_screen();
+    teken_menubalk();
+    cursor_x = 0;
+    cursor_y = 2;
     print("Hallo Geert, waarmee kan ik helpen?\n");
     print("Typ 'help' voor de commando's.\n\n");
 

@@ -5,7 +5,8 @@
 [bits 16]
 
 KERNEL_ADDR   equ 0x8000
-KERNEL_SECTORS equ 64          ; max 32 KiB kernel
+KERNEL_SECTORS equ 128         ; max 64 KiB kernel
+CHUNK_SECTORS  equ 32          ; 16 KiB per keer (geen 64K-grens kruisen)
 
 start:
     cli
@@ -17,12 +18,20 @@ start:
     sti
     mov [boot_drive], dl
 
-    ; Kernel laden met BIOS LBA-extensies (int 13h, AH=42h)
+    ; Kernel laden met BIOS LBA-extensies (int 13h, AH=42h),
+    ; in stukken van 16 KiB zodat de buffer nooit een 64K-grens kruist.
+    mov byte [chunks_left], KERNEL_SECTORS / CHUNK_SECTORS
+.load_chunk:
     mov si, dap
     mov ah, 0x42
     mov dl, [boot_drive]
     int 0x13
     jc disk_error
+    ; Volgend stuk: segment +0x400 (=16 KiB), LBA +32 sectoren
+    add word [dap_segment], 0x400
+    add dword [dap_lba], CHUNK_SECTORS
+    dec byte [chunks_left]
+    jnz .load_chunk
 
     ; A20 aanzetten (fast A20)
     in al, 0x92
@@ -62,15 +71,18 @@ protected_mode:
 
 [bits 16]
 boot_drive: db 0
+chunks_left: db 0
 error_msg:  db "Geert: schijffout bij laden kernel", 0
 
 align 4
 dap:
     db 16               ; grootte van het pakket
     db 0
-    dw KERNEL_SECTORS   ; aantal sectoren
-    dw KERNEL_ADDR      ; offset
-    dw 0                ; segment
+    dw CHUNK_SECTORS    ; aantal sectoren per stuk
+    dw 0                ; offset
+dap_segment:
+    dw KERNEL_ADDR / 16 ; segment (0x800 -> fysiek 0x8000)
+dap_lba:
     dq 1                ; start-LBA (sector na de bootloader)
 
 align 8
