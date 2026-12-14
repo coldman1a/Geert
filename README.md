@@ -243,7 +243,7 @@ Na de setup begroet Alissa je:
   Alissa antwoordt meteen in het venster. Ze kent
   tijd, datum, taken, agenda, boodschappen, je
   notitie, gewicht, calorieen, water, slaap,
-  bloeddruk, routine en grapjes; wat ze
+  bloeddruk, routine, planten en grapjes; wat ze
   nog niet kent, zegt
   ze eerlijk.
   Typ `grafiek` voor de Gewicht-app: een staaf
@@ -315,9 +315,22 @@ Na de setup begroet Alissa je:
   Elke nieuwe dag begint de lijst vanzelf opnieuw.
   In de Alissa-chat kent ze ook "routine", en het
   dagoverzicht toont hoeveel er klaar is.
+- `plant water` — noteren dat je vandaag je planten
+  water gaf. Een oude keer kan met datum erbij,
+  bijvoorbeeld `plant water 07-12-2026`; de lijst
+  blijft op datum gesorteerd, tot 60 dagen, en
+  dezelfde dag twee keer noteren telt als een keer.
+  Een datum in de toekomst weigert Alissa netjes.
+- `planten` — je laatste 7 plantendagen, hoeveel
+  dagen geleden de laatste keer was en wanneer de
+  volgende controle is (richtlijn: om de 7 dagen
+  kijken of ze water nodig hebben, niet elke plant
+  wil evenveel). `planten wis` wist alles. In de
+  Alissa-chat kent ze ook "planten", en het
+  dagoverzicht toont de laatste keer mee.
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
-  slaap, bloeddruk, routine, taken, agenda,
+  slaap, bloeddruk, routine, planten, taken, agenda,
   boodschappen en je notitie.
 - `week` (of `weekoverzicht`) — de laatste 7 dagen
   naast elkaar: calorieen per dag met balkje, gewicht
@@ -651,7 +664,8 @@ Na de setup begroet Alissa je:
 - `bewaar` — instellingen, notitie, taken, agenda,
   boodschappen, mappen, bestanden, je gewichten,
   je calorieen, je waterdagen, je slaapdagen, je
-  bloeddrukmetingen, je routine van vandaag en je
+  bloeddrukmetingen, je routine van vandaag, je
+  plantendagen en je
   tekening uit de
   Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
@@ -775,6 +789,12 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   vinkt af en nog eens zet weer open, elke nieuwe
   dag begint opnieuw, dagoverzicht toont het mee
   en `bewaar` zet het op schijf
+- [x] Planten water geven (nieuwe reeks les 5 van 20):
+  `plant water` noteert vandaag (oude keer met
+  datum erbij kan ook), `planten` toont de laatste
+  keren en hoeveel dagen geleden, met richtlijn om
+  de 7 dagen controleren, dagoverzicht toont het
+  mee en `bewaar` zet het op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

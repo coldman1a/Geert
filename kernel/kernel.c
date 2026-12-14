@@ -23,7 +23,8 @@
  *             alissa, chat, gewicht, gewichten, grafiek,
  *             calorie, calorieen, kcal, vandaag, dagoverzicht,
  *             week, weekoverzicht, water, drink, slaap,
- *             bloeddruk, druk, routine, wis, hallo, grap
+ *             bloeddruk, druk, routine, plant, planten,
+ *             wis, hallo, grap
  */
 
 typedef unsigned char  u8;
@@ -1839,6 +1840,215 @@ static void routine(const char *arg)
           "het op schijf.\n");
 }
 
+/* --- Planten water geven (nieuwe reeks, les 5 van 20) ---
+ * 'plant water' noteert dat Geert vandaag zijn planten
+ * water gaf; een oude keer kan met datum erbij, zoals
+ * 'plant water 07-12-2026'. 'planten' toont de laatste
+ * keren en hoeveel dagen geleden de laatste keer was.
+ * Richtlijn: om de 7 dagen controleren of ze water
+ * nodig hebben (niet elke plant wil evenveel).
+ * 'planten wis' wist alles. 'bewaar' zet de datums
+ * mee op schijf. */
+#define MAX_PLANTENDAGEN 60
+#define PLANTEN_RICHTLIJN 7     /* dagen tussen controles */
+static char planten_datums[MAX_PLANTENDAGEN][12];
+static int aantal_plantendagen = 0;
+
+/* Datum dd-mm-jjjj naar dagnummer, om verschillen
+ * in dagen te kunnen rekenen. */
+static int planten_dagnummer(const char *datum)
+{
+    int dag = (datum[0] - '0') * 10 + (datum[1] - '0');
+    int maand = (datum[3] - '0') * 10 + (datum[4] - '0');
+    int jaar = (datum[6] - '0') * 1000 + (datum[7] - '0') * 100 +
+               (datum[8] - '0') * 10 + (datum[9] - '0');
+    jaar -= maand <= 2;
+    int era = jaar / 400;
+    int joe = jaar - era * 400;
+    int mp = (maand + 9) % 12;
+    int doy = (153 * mp + 2) / 5 + dag - 1;
+    int doe = joe * 365 + joe / 4 - joe / 100 + doy;
+    return era * 146097 + doe;
+}
+
+/* Hoeveel dagen geleden was de laatste keer water?
+ * -1 als er nog niets genoteerd is. */
+static int planten_dagen_geleden(void)
+{
+    if (!aantal_plantendagen)
+        return -1;
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    if (!datum_sleutel(vandaag))
+        return -1;
+    return planten_dagnummer(vandaag) -
+           planten_dagnummer(planten_datums[aantal_plantendagen - 1]);
+}
+
+static void planten_lijst(void)
+{
+    if (!aantal_plantendagen) {
+        print("Nog geen plantendag genoteerd, ");
+        print(gebruikersnaam);
+        print(".\nNoteer met: plant water\n");
+        print("Oude keer kan ook: plant water 07-12-2026\n");
+        return;
+    }
+    int begin = aantal_plantendagen > 7 ?
+                aantal_plantendagen - 7 : 0;
+    print("Je planten water gegeven:\n");
+    for (int i = begin; i < aantal_plantendagen; i++) {
+        print("  ");
+        print(planten_datums[i]);
+        if (i > 0) {
+            print("  (");
+            print_number(planten_dagnummer(planten_datums[i]) -
+                         planten_dagnummer(planten_datums[i - 1]));
+            print(" dagen na de vorige)");
+        }
+        put_char('\n');
+    }
+    int geleden = planten_dagen_geleden();
+    print("Laatste keer: ");
+    print(planten_datums[aantal_plantendagen - 1]);
+    if (geleden == 0)
+        print(" (vandaag). Goed bezig, ");
+    else if (geleden == 1)
+        print(" (gisteren). Goed bezig, ");
+    else {
+        print(" (");
+        print_number(geleden);
+        print(" dagen geleden). ");
+    }
+    print(gebruikersnaam);
+    print("!\n");
+    if (geleden >= PLANTEN_RICHTLIJN)
+        print("Tijd om te controleren of ze water nodig\n"
+              "hebben (richtlijn: om de 7 dagen kijken).\n");
+    else {
+        print("Volgende controle over ");
+        print_number(PLANTEN_RICHTLIJN - geleden);
+        print(PLANTEN_RICHTLIJN - geleden == 1 ?
+              " dag (richtlijn: om de 7 dagen kijken).\n" :
+              " dagen (richtlijn: om de 7 dagen kijken).\n");
+    }
+    print("Noteer met: plant water\n");
+}
+
+/* Noteer een datum, lijst blijft gesorteerd.
+ * Geeft 1 als nieuw, 2 als die dag er al stond. */
+static int planten_noteer(const char *datum)
+{
+    int sleutel = datum_sleutel(datum);
+    for (int i = 0; i < aantal_plantendagen; i++)
+        if (datum_sleutel(planten_datums[i]) == sleutel)
+            return 2;
+    if (aantal_plantendagen >= MAX_PLANTENDAGEN) {
+        for (int i = 1; i < aantal_plantendagen; i++)
+            kopieer_tekst(planten_datums[i - 1],
+                          planten_datums[i],
+                          sizeof(planten_datums[0]));
+        aantal_plantendagen--;
+    }
+    int plek = aantal_plantendagen;
+    while (plek > 0 &&
+           datum_sleutel(planten_datums[plek - 1]) > sleutel) {
+        kopieer_tekst(planten_datums[plek],
+                      planten_datums[plek - 1],
+                      sizeof(planten_datums[0]));
+        plek--;
+    }
+    kopieer_tekst(planten_datums[plek], datum,
+                  sizeof(planten_datums[0]));
+    aantal_plantendagen++;
+    return 1;
+}
+
+static void planten(const char *arg)
+{
+    if (!arg || !*arg) {
+        planten_lijst();
+        return;
+    }
+    if (str_equal_ci(arg, "wis")) {
+        aantal_plantendagen = 0;
+        print("Alle plantendagen gewist.\n");
+        return;
+    }
+    /* 'water' vooraan mag, met of zonder datum erna */
+    const char *p = arg;
+    const char *woord_water = "water";
+    int is_water = 1;
+    for (int i = 0; i < 5; i++) {
+        char c = arg[i];
+        if (c >= 'A' && c <= 'Z')
+            c = (char)(c - 'A' + 'a');
+        if (c != woord_water[i])
+            is_water = 0;
+    }
+    if (is_water && (arg[5] == ' ' || arg[5] == '\0'))
+        p = arg + 5;
+    while (*p == ' ')
+        p++;
+    char datum[12];
+    if (!*p) {
+        vandaag_datum(datum);
+    } else {
+        int i = 0;
+        while (p[i] && p[i] != ' ' && i < 11) {
+            datum[i] = p[i] == '/' ? '-' : p[i];
+            i++;
+        }
+        datum[i] = '\0';
+        while (p[i] == ' ')
+            i++;
+        if (p[i] || !datum_sleutel(datum)) {
+            print("Zo noteer je planten: plant water\n");
+            print("Oude keer kan ook: plant water 07-12-2026\n");
+            print("Typ 'planten' voor de lijst.\n");
+            return;
+        }
+        /* Normaliseren naar dd-mm-jjjj met nullen */
+        int sleutel = datum_sleutel(datum);
+        int dag = sleutel % 100;
+        int maand = (sleutel / 100) % 100;
+        int jaar = sleutel / 10000;
+        datum[0] = (char)('0' + dag / 10);
+        datum[1] = (char)('0' + dag % 10);
+        datum[2] = '-';
+        datum[3] = (char)('0' + maand / 10);
+        datum[4] = (char)('0' + maand % 10);
+        datum[5] = '-';
+        datum[6] = (char)('0' + (jaar / 1000) % 10);
+        datum[7] = (char)('0' + (jaar / 100) % 10);
+        datum[8] = (char)('0' + (jaar / 10) % 10);
+        datum[9] = (char)('0' + jaar % 10);
+        datum[10] = '\0';
+    }
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    if (datum_sleutel(datum) > datum_sleutel(vandaag)) {
+        print("Die datum ligt in de toekomst, ");
+        print(gebruikersnaam);
+        print(". Dat kan ik nog niet noteren.\n");
+        return;
+    }
+    if (planten_noteer(datum) == 2) {
+        print("Die dag stond al genoteerd: planten water\n");
+        print("gegeven op ");
+        print(datum);
+        print(".\n");
+    } else {
+        print("Genoteerd, ");
+        print(gebruikersnaam);
+        print(": planten water gegeven op ");
+        print(datum);
+        print(".\n");
+    }
+    print("Typ 'planten' voor de lijst, 'bewaar' zet het\n");
+    print("op schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -2521,6 +2731,26 @@ static void dagoverzicht(void)
     print(routine_klaar_aantal() == ROUTINE_AANTAL ?
           " klaar (hele routine gedaan!)\n" :
           " klaar (routine klaar <nummer>)\n");
+    print("  Planten: ");
+    if (aantal_plantendagen > 0) {
+        int geleden = planten_dagen_geleden();
+        print("laatst water op ");
+        print(planten_datums[aantal_plantendagen - 1]);
+        if (geleden == 0)
+            print(" (vandaag)");
+        else if (geleden == 1)
+            print(" (gisteren)");
+        else if (geleden > 1) {
+            print(" (");
+            print_number(geleden);
+            print(" dagen geleden)");
+        }
+        if (geleden >= PLANTEN_RICHTLIJN)
+            print(", controleer of ze water nodig hebben");
+    } else {
+        print("nog niet genoteerd (plant water)");
+    }
+    put_char('\n');
     int open_taken = 0, eerste_taak = -1;
     for (int i = 0; i < aantal_taken; i++)
         if (!taken_klaar[i]) {
@@ -4219,6 +4449,27 @@ static void gfx_chat_vraag_stel(const char *vraag)
         } else {
             n = voeg_toe(a, n, ". Doel bereikt, knap!");
         }
+    } else if (gfx_bevat_ci(vraag, "plant")) {
+        int geleden = planten_dagen_geleden();
+        if (geleden < 0) {
+            n = voeg_toe(a, n, "Nog geen plantendag genoteerd. "
+                               "Typ in tekst: plant water.");
+        } else if (geleden == 0) {
+            n = voeg_toe(a, n, "Je planten kregen vandaag "
+                               "water. Goed bezig!");
+        } else if (geleden == 1) {
+            n = voeg_toe(a, n, "Je planten kregen gisteren "
+                               "water.");
+        } else {
+            n = voeg_toe(a, n, "Je planten kregen ");
+            n = voeg_getal_toe(a, n, geleden);
+            n = voeg_toe(a, n, " dagen geleden water");
+            if (geleden >= PLANTEN_RICHTLIJN)
+                n = voeg_toe(a, n, ". Tijd om te controleren "
+                                   "of ze water nodig hebben.");
+            else
+                n = voeg_toe(a, n, ".");
+        }
     } else if (gfx_bevat_ci(vraag, "routine")) {
         int klaar = routine_klaar_aantal();
         n = voeg_toe(a, n, "Routine vandaag: ");
@@ -4295,7 +4546,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
-                           "vandaag, week, water, slaap, routine, taken, agenda, gewicht, calorieen of een grap.");
+                           "vandaag, week, water, slaap, routine, planten, taken, agenda, gewicht, calorieen of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -6039,7 +6290,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "SLAAP/BLOEDDRUK/ROUTINE: TYP IN TEKST",
+            "SLAAP/BLOEDDRUK/ROUTINE/PLANTEN: TYP IN TEKST",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -13880,6 +14131,11 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("routine", waarde);
     }
+    /* Nieuwe reeks les 5: ook de plantendagen mee op
+     * schijf, als datum per regel, bijvoorbeeld
+     * planten=14-12-2026. */
+    for (int i = 0; i < aantal_plantendagen; i++)
+        opslag_regel("planten", planten_datums[i]);
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -13981,6 +14237,7 @@ static int opslag_laden(void)
     aantal_bloeddruk = 0;           /* nieuwe reeks les 3 */
     routine_gedaan = 0;             /* nieuwe reeks les 4 */
     routine_datum[0] = '\0';
+    aantal_plantendagen = 0;        /* nieuwe reeks les 5 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -14158,6 +14415,13 @@ static int opslag_laden(void)
                 kopieer_tekst(routine_datum, p + 1,
                               sizeof(routine_datum));
             }
+        } else if (opslag_begint(regel, "planten") &&
+                   aantal_plantendagen < MAX_PLANTENDAGEN &&
+                   datum_sleutel(waarde)) {
+            kopieer_tekst(planten_datums[aantal_plantendagen],
+                          waarde,
+                          sizeof(planten_datums[0]));
+            aantal_plantendagen++;
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -14266,6 +14530,12 @@ static void bewaar(void)
         print(aantal_bloeddruk == 1 ?
               " bloeddrukmeting" : " bloeddrukmetingen");
     }
+    if (aantal_plantendagen > 0) {
+        print(", ");
+        print_number(aantal_plantendagen);
+        print(aantal_plantendagen == 1 ? " plantendag"
+                                       : " plantendagen");
+    }
     if (routine_gedaan) {
         print(", je routine (");
         print_number(routine_klaar_aantal());
@@ -14307,6 +14577,7 @@ static void voer_commando_uit(const char *cmd)
         print("  calorieen - totaal, drink/water - doel 8, slaap\n");
         print("  slaap 23u30 7u00, bloeddruk 131 79 76 - meten\n");
         print("  routine - checklist, routine klaar 1 - vink af\n");
+        print("  plant water - planten gegeven, planten - lijst\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -14382,6 +14653,9 @@ static void voer_commando_uit(const char *cmd)
         bloeddruk(arg);
     } else if (str_equal_ci(woord, "routine")) {
         routine(arg);
+    } else if (str_equal_ci(woord, "plant") ||
+               str_equal_ci(woord, "planten")) {
+        planten(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();
