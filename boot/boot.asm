@@ -1,11 +1,11 @@
 ; Geert - bootloader
-; Laadt de kernel van schijf (LBA 1..) naar 0x8000, schakelt naar
+; Laadt Coldcore (de kernel) van schijf (LBA 1..) naar 0x8000, schakelt naar
 ; protected mode (32-bit) en springt naar de kernel.
 [org 0x7c00]
 [bits 16]
 
 KERNEL_ADDR   equ 0x8000
-KERNEL_SECTORS equ 192         ; max 96 KiB kernel
+KERNEL_SECTORS equ 256         ; max 128 KiB Coldcore-kernel
 CHUNK_SECTORS  equ 32          ; 16 KiB per keer (geen 64K-grens kruisen)
 
 start:
@@ -72,7 +72,7 @@ protected_mode:
 [bits 16]
 boot_drive: db 0
 chunks_left: db 0
-error_msg:  db "Geert: schijffout bij laden kernel", 0
+error_msg:  db "Geert: schijffout bij laden Coldcore", 0
 
 align 4
 dap:

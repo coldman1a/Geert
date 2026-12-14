@@ -1,23 +1,30 @@
 # Geert
 
 Het eigen besturingssysteem van Geert, vanaf nul gebouwd.
+De kernel — het hart van het systeem, dat met de computer
+zelf praat (scherm, toetsenbord, klok, netwerkkaart en
+geheugen) — heet **Coldcore**. Het bureaublad en de
+assistent **Alissa** draaien bovenop Coldcore.
 
 Bij het opstarten zie je een rustig opstartscherm zoals op een iMac:
-groot **Hallo** in het midden, met daaronder **Geert**, een
+groot **Hallo** in het midden, met daaronder **Geert** en
+"met Coldcore als hart", een
 menubalk bovenaan en een dock onderaan, zoals macOS. Daarna kan je
-op Enter drukken en praten met je eigen assistent (zoals Jarvis):
+op Enter drukken en praten met je eigen assistent
+**Alissa** (zoals Jarvis, met vrouwenstem):
 hij begroet je en voert getypte commando's uit in het Nederlands,
 met een AZERTY-toetsenbord (België).
 
 ## Wat zit erin?
 
-- `boot/boot.asm` — bootloader: laadt de kernel van schijf, schakelt
-  naar 32-bit protected mode en springt naar de kernel.
-- `kernel/kernel.c` — de kernel in C: VGA-tekstscherm, het grote
-  Hallo-opstartscherm, toetsenbord-invoer (AZERTY België) en de
-  assistent met commando's.
-- `kernel/entry.asm` — instappunt van de kernel.
-- `kernel/linker.ld` — linkerscript (kernel op adres 0x8000).
+- `boot/boot.asm` — bootloader: laadt Coldcore van schijf
+  (max. 128 KiB), schakelt naar 32-bit protected mode en
+  springt naar Coldcore.
+- `kernel/kernel.c` — Coldcore, de kernel in C:
+  VGA-tekstscherm, het grote Hallo-opstartscherm, toetsenbord-invoer (AZERTY België) en de
+  assistent Alissa met commando's.
+- `kernel/entry.asm` — instappunt van Coldcore.
+- `kernel/linker.ld` — linkerscript (Coldcore op adres 0x8000).
 - `Makefile` — bouwt alles tot één schijfimage `geert.img`.
 
 ## Vereisten
@@ -50,13 +57,15 @@ make run
 Er opent een QEMU-venster met het Hallo-scherm. Typen kan meteen;
 de toetsenbordindeling is AZERTY (België).
 
-## Eerste opstart: de setup-assistent
+## Eerste opstart: Alissa stelt zich voor
 
 Na het Hallo-scherm druk je op Enter. Dan start de
-setup-assistent, zoals bij een nieuwe iMac: hij vraagt stap
+setup-assistent Alissa, zoals bij een nieuwe iMac: zij
+stelt zich voor als Alissa, vertelt dat
+het hart van Geert Coldcore heet en vraagt stap
 voor stap je naam, je favoriete kleur, of je van muziek en
 grapjes houdt, een slotcode (leeg = geen slot) en welke stem
-je wil (vrouwenstem of mannenstem; Geert koos vrouwenstem). Hij
+je wil (vrouwenstem of mannenstem; Geert koos vrouwenstem). Zij
 reageert persoonlijk ("Hallo <naam>, leuk je te ontmoeten!"),
 bevestigt je keuzes en past naam en kleur meteen toe op het
 bureaublad en in de assistent.
@@ -68,16 +77,19 @@ PC-speaker-piepjes bij elke vraag (hoger en vriendelijker
 bij de vrouwenstem), als eerste stap naar een
 echte stem. Je antwoorden typ je met het toetsenbord.
 
-## De assistent
+## De assistent: Alissa
 
-Na de setup begroet de assistent je:
-"Hallo <naam>, waarmee kan ik helpen?" Typ een commando en druk op Enter:
+Na de setup begroet Alissa je:
+"Hallo <naam>, ik ben Alissa. Waarmee kan ik helpen?" Typ een commando en druk op Enter:
 
 - `instellingen` — de setup opnieuw doen of wijzigen
 - `over mij` — je gekozen instellingen tonen
 
 - `help` — lijst met commando's
-- `over` — info over Geert
+- `over` — Alissa stelt zich voor; info over Geert en
+  de Coldcore-kernel
+- `kernel` (of `coldcore`) — uitleg over Coldcore, het hart
+  van Geert
 - `tijd` — hoe laat het is (klok van de computer)
 - `datum` — welke dag het vandaag is
 - `reken` — rekenmachine, bijvoorbeeld `reken 5+3` (ook `-`, `*`, `/`)

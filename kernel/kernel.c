@@ -1,7 +1,10 @@
-/* Geert - kernel
+/* Geert - met Coldcore als kernel
+ *
+ * Coldcore is het hart van Geert: het praat met de computer
+ * zelf (scherm, toetsenbord, klok, netwerkkaart, geheugen).
  *
  * Opstartscherm zoals een iMac: groot "Hallo" in het midden,
- * daaronder "Geert". Daarna praat je met je assistent (AZERTY België).
+ * daaronder "Geert". Daarna praat je met Alissa, je assistent (AZERTY België).
  * Commando's: help, over, tijd, datum, reken, kleur, naam, spel,
  *             notitie, taak, taken, klaar, weer, muziek, herstart,
  *             kalender, timer, tekening, dobbelsteen, munt,
@@ -12,7 +15,7 @@
  *             browser, open, versleutel, ontsleutel, hash, https,
  *             toevalsgetal, willekeurig, sleutel,
  *             geheim, ongeheim, bewaak, controleer,
- *             knoei, certificaat,
+ *             knoei, certificaat, kernel, coldcore,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -1664,7 +1667,7 @@ static void bureaublad(void)
     teken_menubalk();
     cursor_x = 0;
     cursor_y = 2;
-    print("Terug bij je assistent, ");
+    print("Terug bij Alissa, ");
     print(gebruikersnaam);
     print(". Waarmee kan ik helpen?\n");
 }
@@ -1708,7 +1711,7 @@ static void coldmania_app(void)
     teken_menubalk();
     cursor_x = 0;
     cursor_y = 2;
-    print("Terug bij je assistent, ");
+    print("Terug bij Alissa, ");
     print(gebruikersnaam);
     print(". Waarmee kan ik helpen?\n");
 }
@@ -3390,7 +3393,7 @@ static void browser(const char *arg)
     }
     voeg_toe(adres, a, pad);
     browser_venster(adres);
-    print("Terug bij je assistent, ");
+    print("Terug bij Alissa, ");
     print(gebruikersnaam);
     print(". ");
     print(http_status);
@@ -4551,7 +4554,7 @@ static int vraag_ja_nee(const char *vraag)
 {
     char buf[16];
     for (;;) {
-        print("\x0e Assistent: ");
+        print("\x0e Alissa: ");
         print(vraag);
         print(" (ja/nee) ");
         lees_regel(buf, sizeof(buf));
@@ -4559,7 +4562,7 @@ static int vraag_ja_nee(const char *vraag)
             return 1;
         if (str_equal_ci(buf, "nee") || str_equal_ci(buf, "n"))
             return 0;
-        print("\x0e Assistent: Typ 'ja' of 'nee', alsjeblieft.\n");
+        print("\x0e Alissa: Typ 'ja' of 'nee', alsjeblieft.\n");
     }
 }
 
@@ -4571,22 +4574,24 @@ static void setup_assistent(int eerste_keer)
     cursor_x = 0;
     cursor_y = 2;
     if (eerste_keer) {
-        print("\x0e Assistent: Hallo! Ik ben je assistent.\n");
-        print("\x0e Assistent: Ik help je Geert instellen, net als\n");
+        print("\x0e Alissa: Hallo! Ik ben Alissa,\n");
+        print("             je assistent met vrouwenstem.\n");
+        print("\x0e Alissa: Het hart van Geert heet Coldcore.\n");
+        print("\x0e Alissa: Ik help je Geert instellen, net als\n");
         print("             bij een nieuwe iMac. Het duurt maar even.\n");
-        print("\x0e Assistent: Mijn echte stem heb ik nog niet, dus\n");
+        print("\x0e Alissa: Mijn echte stem heb ik nog niet, dus\n");
         print("             ik praat met piepjes en grote tekst.\n\n");
     } else {
-        print("\x0e Assistent: We doen de instellingen opnieuw.\n\n");
+        print("\x0e Alissa: We doen de instellingen opnieuw.\n\n");
     }
 
     /* Stap 1: naam */
     stem_signaal(1);
-    print("\x0e Assistent: Hoe heet je? ");
+    print("\x0e Alissa: Hoe heet je? ");
     lees_regel(buf, sizeof(buf));
     if (*buf)
         kopieer_tekst(gebruikersnaam, buf, sizeof(gebruikersnaam));
-    print("\x0e Assistent: Hallo ");
+    print("\x0e Alissa: Hallo ");
     print(gebruikersnaam);
     print(", leuk je te ontmoeten!\n\n");
 
@@ -4596,9 +4601,9 @@ static void setup_assistent(int eerste_keer)
         "zwart", "blauw", "groen", "cyaan", "rood", "paars", "bruin"
     };
     for (;;) {
-        print("\x0e Assistent: Wat is je favoriete kleur?\n");
+        print("\x0e Alissa: Wat is je favoriete kleur?\n");
         print("             zwart, blauw, groen, cyaan, rood, paars, bruin\n");
-        print("\x0e Assistent: Typ een kleur (leeg = zwart): ");
+        print("\x0e Alissa: Typ een kleur (leeg = zwart): ");
         lees_regel(buf, sizeof(buf));
         if (!*buf) {
             zet_kleur(0);
@@ -4615,44 +4620,44 @@ static void setup_assistent(int eerste_keer)
                           sizeof(kleur_naam));
             break;
         }
-        print("\x0e Assistent: Die kleur ken ik niet, probeer opnieuw.\n");
+        print("\x0e Alissa: Die kleur ken ik niet, probeer opnieuw.\n");
     }
-    print("\x0e Assistent: Mooi, je scherm is nu ");
+    print("\x0e Alissa: Mooi, je scherm is nu ");
     print(kleur_naam);
     print(".\n\n");
 
     /* Stap 3: muziek en grapjes */
     stem_signaal(3);
     wil_muziek = vraag_ja_nee("Hou je van muziek?");
-    print(wil_muziek ? "Assistent: Leuk, dan speel ik straks een liedje.\n"
-                     : "Assistent: Oke, geen muziek. Rustig aan.\n");
+    print(wil_muziek ? "Alissa: Leuk, dan speel ik straks een liedje.\n"
+                     : "Alissa: Oke, geen muziek. Rustig aan.\n");
     stem_signaal(4);
     wil_grapjes = vraag_ja_nee("Hou je van grapjes?");
-    print(wil_grapjes ? "Assistent: Top, ik ken er een paar goeie.\n\n"
-                      : "Assistent: Oke, serieus blijven. Begrepen.\n\n");
+    print(wil_grapjes ? "Alissa: Top, ik ken er een paar goeie.\n\n"
+                      : "Alissa: Oke, serieus blijven. Begrepen.\n\n");
 
     /* Stap 4: slotcode (optioneel) */
     stem_signaal(5);
-    print("\x0e Assistent: Wil je een slotcode om je scherm te\n");
+    print("\x0e Alissa: Wil je een slotcode om je scherm te\n");
     print("             vergrendelen? Typ een code, of druk op\n");
     print("             Enter voor geen slot.\n");
-    print("\x0e Assistent: Slotcode: ");
+    print("\x0e Alissa: Slotcode: ");
     lees_regel_verborgen(buf, sizeof(buf));
     if (*buf) {
         kopieer_tekst(slot_code, buf, sizeof(slot_code));
         heeft_slot = 1;
-        print("\x0e Assistent: Slotcode bewaard. Vergrendelen kan\n");
+        print("\x0e Alissa: Slotcode bewaard. Vergrendelen kan\n");
         print("             straks met het commando 'slot'.\n\n");
     } else {
         heeft_slot = 0;
         slot_code[0] = '\0';
-        print("\x0e Assistent: Geen slot, dat kan later nog met 'slot'.\n\n");
+        print("\x0e Alissa: Geen slot, dat kan later nog met 'slot'.\n\n");
     }
 
     /* Stap 5: stemkeuze */
     stem_signaal(6);
     for (;;) {
-        print("\x0e Assistent: Welke stem wil je dat ik heb?\n");
+        print("\x0e Alissa: Welke stem wil je dat ik heb?\n");
         print("             Typ 'vrouw' of 'man' (leeg = vrouw): ");
         lees_regel(buf, sizeof(buf));
         if (!*buf || str_equal_ci(buf, "vrouw") ||
@@ -4664,16 +4669,16 @@ static void setup_assistent(int eerste_keer)
             vrouwenstem = 0;
             break;
         }
-        print("\x0e Assistent: Typ 'vrouw' of 'man', alsjeblieft.\n");
+        print("\x0e Alissa: Typ 'vrouw' of 'man', alsjeblieft.\n");
     }
-    print("\x0e Assistent: Goed, ik praat met een ");
+    print("\x0e Alissa: Goed, ik praat met een ");
     print(vrouwenstem ? "vrouwenstem" : "mannenstem");
     print(".\n\n");
     stem_signaal(7);
 
     /* Bevestiging */
     stem_signaal(6);
-    print("\x0e Assistent: Klaar, ");
+    print("\x0e Alissa: Klaar, ");
     print(gebruikersnaam);
     print("! Je instellingen:\n");
     print("  Naam: ");
@@ -4690,21 +4695,22 @@ static void setup_assistent(int eerste_keer)
     print(vrouwenstem ? "vrouwenstem" : "mannenstem");
     print("\n\n");
     if (wil_grapjes) {
-        print("\x0e Assistent: En zoals beloofd, een grapje:\n");
+        print("\x0e Alissa: En zoals beloofd, een grapje:\n");
         print(grappen[grap_index]);
         grap_index = (grap_index + 1) % 4;
         put_char('\n');
     }
     if (wil_muziek) {
-        print("\x0e Assistent: En een kort liedje voor je...\n");
+        print("\x0e Alissa: En een kort liedje voor je...\n");
         speaker_noot(262, 250);
         speaker_noot(330, 250);
         speaker_noot(392, 250);
         speaker_noot(523, 450);
     }
-    print("\x0e Assistent: Hallo ");
+    print("\x0e Alissa: Hallo ");
     print(gebruikersnaam);
-    print(", waarmee kan ik helpen?\n");
+    print(", ik ben Alissa.\n");
+    print("Waarmee kan ik helpen?\n");
     print("Typ 'help' voor de commando's, 'bureaublad' voor\n");
     print("je bureaublad of 'instellingen' om dit opnieuw te doen.\n\n");
 }
@@ -5052,16 +5058,25 @@ static void voer_commando_uit(const char *cmd)
         print("  spel, steen-papier-schaar, dobbelsteen, munt\n");
         print("  tekening hart, compliment, grap, hallo, over\n");
         print("  instellingen - setup opnieuw, over mij - jouw keuzes\n");
+        print("  kernel - over Coldcore, het hart van Geert\n");
         print("  wis - scherm leeg, herstart - opnieuw opstarten\n");
     } else if (str_equal_ci(woord, "instellingen")) {
         setup_assistent(0);
     } else if (str_equal_ci(woord, "over") && str_equal_ci(arg, "mij")) {
         over_mij();
+    } else if (str_equal_ci(woord, "kernel") ||
+               str_equal_ci(woord, "coldcore")) {
+        print("Coldcore is de kernel van Geert: het hart van\n");
+        print("het besturingssysteem. Coldcore praat met de\n");
+        print("computer zelf: scherm, toetsenbord, klok,\n");
+        print("netwerkkaart en geheugen. Het bureaublad en\n");
+        print("ik, Alissa, draaien bovenop Coldcore.\n");
     } else if (str_equal_ci(woord, "over")) {
-        print("Ik ben de assistent van Geert, het eigen\n");
-        print("besturingssysteem van Geert. Vanaf nul gebouwd:\n");
-        print("bootloader, kernel in C en AZERTY-toetsenbord.\n");
-        print("Het bureaublad lijkt op een iMac, in tekstmodus.\n");
+        print("Ik ben Alissa, de assistent van Geert,\n");
+        print("Vanaf nul gebouwd:\n");
+        print("bootloader, Coldcore-kernel in C en\n");
+        print("AZERTY-toetsenbord. Het bureaublad lijkt op\n");
+        print("een iMac, in tekstmodus.\n");
     } else if (str_equal_ci(woord, "tijd")) {
         print_time();
     } else if (str_equal_ci(woord, "datum")) {
@@ -5214,8 +5229,9 @@ void kernel_main(void)
     draw_hallo();
     print_centered(17, "Geert", attr_text);
     print_centered(19, "Welkom bij je eigen besturingssysteem", attr_soft);
+    print_centered(20, "met Coldcore als hart", attr_soft);
     teken_dock();
-    print_centered(24, "Druk op Enter om met je assistent te praten", attr_soft);
+    print_centered(24, "Druk op Enter om met Alissa te praten", attr_soft);
 
     while (keyboard_read() != '\n') { }
 
