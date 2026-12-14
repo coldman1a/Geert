@@ -212,6 +212,11 @@ Na de setup begroet Alissa je:
   venster toont welk liedje speelt of gespeeld
   is. Eerlijk: het is PC-speaker-piepjesmuziek,
   nog geen echte geluidsdriver.
+  In de Reken-app (REKEN in het dock) reken je
+  met klikbare knoppen: cijfers, + - x / en =,
+  met C om alles te wissen. Typen met AZERTY kan
+  ook (Enter is =). Hele getallen, zoals bij
+  `reken 5+3`; delen door nul weigert Alissa.
   Esc (of een toets buiten Notities, Taken,
   Agenda en Boodschappen)
   gaat terug naar tekstmodus. Lukt
@@ -608,6 +613,8 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   van 1 tot 10, Alissa zegt hoger of lager
 - [x] Muziek-app grafisch bedienen: klik een
   liedje en Alissa speelt het (PC-speaker)
+- [x] Rekenmachine-app grafisch bedienen: klik
+  cijfers en + - x / = in het dock (REKEN)
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

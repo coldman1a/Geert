@@ -1911,7 +1911,7 @@ static void gfx_lijn(int x1, int y1, int x2, int y2, int dikte, u32 kleur)
 /* Simpel 5x7-lettertype: heel alfabet, cijfers en
  * leestekens. Kleine letters worden hoofdletters. */
 static const char gfx_letters[] =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :/.!,-+'?()";
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :/.!,-+'?()=";
 static const u8 gfx_font[][7] = {
     {0x0e,0x11,0x11,0x1f,0x11,0x11,0x11}, /* A */
     {0x1e,0x11,0x11,0x1e,0x11,0x11,0x1e}, /* B */
@@ -1961,6 +1961,7 @@ static const u8 gfx_font[][7] = {
     {0x0e,0x11,0x01,0x02,0x04,0x00,0x04}, /* ? */
     {0x02,0x04,0x08,0x08,0x08,0x04,0x02}, /* ( */
     {0x08,0x04,0x02,0x02,0x02,0x04,0x08}, /* ) */
+    {0x00,0x00,0x1f,0x00,0x1f,0x00,0x00}, /* = */
 };
 
 static int gfx_tekst_breedte(const char *tekst, int schaal)
@@ -2456,10 +2457,10 @@ static const char *gfx_klik_naam(int x, int y)
     static const char *apps[] = {
         "KALENDER", "BROWSER", "NOTITIES", "TAKEN",
         "BOODSCHAPPEN", "MUZIEK", "SPEL", "BESTANDEN",
-        "COLDMANIA", "HELP"
+        "COLDMANIA", "REKEN", "HELP"
     };
-    if (y >= 368 && y < 436 && x >= 80 && x < 560)
-        return apps[(x - 80) / 48];         /* dock */
+    if (y >= 368 && y < 436 && x >= 67 && x < 573)
+        return apps[(x - 67) / 46];         /* dock */
     if (y < 26 && x < 96)
         return "INSTELLINGEN";  /* logo + GEERT in menubalk */
     if (y < 26)
@@ -2492,6 +2493,63 @@ static int gfx_spel_feedback = 0; /* 0=geen 1=hoger 2=lager 3=juist */
 /* Grafische Muziek-app: klik een liedje om te spelen */
 static int gfx_muziek_laatste = -1;
 static int gfx_muziek_status = 0; /* 0=geen 1=speelt 2=gespeeld */
+/* Grafische Rekenmachine-app: klik cijfers en bewerkingen,
+ * of typ ze met AZERTY. Hele getallen, zoals 'reken'. */
+static int gfx_reken_waarde = 0;    /* getal op het scherm */
+static int gfx_reken_bewaard = 0;   /* eerste getal van de som */
+static char gfx_reken_op = 0;       /* + - * / of 0 */
+static int gfx_reken_nieuw = 1;     /* volgende cijfer begint vers */
+static int gfx_reken_fout = 0;      /* delen door nul */
+static void gfx_reken_toets(char toets)
+{
+    if (toets >= '0' && toets <= '9') {
+        if (gfx_reken_fout || gfx_reken_nieuw) {
+            gfx_reken_waarde = toets - '0';
+            gfx_reken_nieuw = 0;
+            gfx_reken_fout = 0;
+        } else if (gfx_reken_waarde < 100000000 &&
+                   gfx_reken_waarde > -100000000) {
+            gfx_reken_waarde = gfx_reken_waarde * 10 +
+                               (toets - '0') *
+                               (gfx_reken_waarde < 0 ? -1 : 1);
+        }
+        return;
+    }
+    if (toets == 'C' || toets == 'c') {
+        gfx_reken_waarde = 0;
+        gfx_reken_bewaard = 0;
+        gfx_reken_op = 0;
+        gfx_reken_nieuw = 1;
+        gfx_reken_fout = 0;
+        return;
+    }
+    if (toets == 'x' || toets == 'X')
+        toets = '*';
+    if (toets != '+' && toets != '-' && toets != '*' &&
+        toets != '/' && toets != '=' && toets != '\n')
+        return;
+    if (gfx_reken_op && !gfx_reken_nieuw && !gfx_reken_fout) {
+        int a = gfx_reken_bewaard, b = gfx_reken_waarde;
+        if (gfx_reken_op == '+')
+            gfx_reken_waarde = a + b;
+        else if (gfx_reken_op == '-')
+            gfx_reken_waarde = a - b;
+        else if (gfx_reken_op == '*')
+            gfx_reken_waarde = a * b;
+        else if (b == 0)
+            gfx_reken_fout = 1;
+        else
+            gfx_reken_waarde = a / b;
+    }
+    if (toets == '=' || toets == '\n') {
+        gfx_reken_op = 0;
+        gfx_reken_nieuw = 1;
+    } else if (!gfx_reken_fout) {
+        gfx_reken_bewaard = gfx_reken_waarde;
+        gfx_reken_op = toets;
+        gfx_reken_nieuw = 1;
+    }
+}
 static void gfx_spel_nieuw(void)
 {
     struct rtc t;
@@ -2526,6 +2584,9 @@ static void gfx_onderbalk(const char *open_app)
     } else if (open_app && str_equal_ci(open_app, "MUZIEK")) {
         gfx_tekst(320, 448, "KLIK EEN LIEDJE - ALISSA SPEELT HET", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "REKEN")) {
+        gfx_tekst(320, 448, "KLIK OF TYP CIJFERS EN + - X / =", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "C WIST ALLES - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "SPEL")) {
         gfx_tekst(320, 448, "KLIK EEN GETAL - ALISSA ZEGT HOGER OF LAGER", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
@@ -2603,6 +2664,7 @@ static void gfx_muis_lus(void)
                              str_equal_ci(open_app, "TAKEN") ||
                              str_equal_ci(open_app, "KALENDER") ||
                              str_equal_ci(open_app, "BOODSCHAPPEN") ||
+                             str_equal_ci(open_app, "REKEN") ||
                              str_equal_ci(open_app, "AGENDA"))) {
                 /* Typen in de grafische Notities-, Taken-
                  * of Agenda-app.
@@ -2614,7 +2676,14 @@ static void gfx_muis_lus(void)
                     c = azerty_be_shift[data];
                 else if (data < 58)
                     c = azerty_be[data];
-                if (str_equal_ci(open_app, "TAKEN")) {
+                if (str_equal_ci(open_app, "REKEN")) {
+                    /* Typen in de Rekenmachine-app (AZERTY):
+                     * cijfers, + - x / en Enter als =. */
+                    if (c == '\b')
+                        gfx_reken_toets('C');
+                    else if (c)
+                        gfx_reken_toets(c);
+                } else if (str_equal_ci(open_app, "TAKEN")) {
                     /* Typen in de grafische Taken-app:
                      * Enter zet de invoer als nieuwe taak
                      * in dezelfde lijst als 'taak <tekst>',
@@ -2842,6 +2911,22 @@ static void gfx_muis_lus(void)
                 muis_cursor_teken();
                 speel_liedje(gfx_muziek_laatste);
                 gfx_muziek_status = 2;
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       str_equal_ci(open_app, "REKEN") &&
+                       muis_x >= venster_x + 24 &&
+                       muis_x < venster_x + VENSTER_W - 24 &&
+                       muis_y >= venster_y + 104 &&
+                       muis_y < venster_y + 104 + 4 * 42 &&
+                       (muis_x - (venster_x + 24)) % 104 < 96 &&
+                       (muis_y - (venster_y + 104)) % 42 < 36) {
+                /* Klik op een knop van de Rekenmachine */
+                static const char knoppen[] = "789/456x123-0C=+";
+                int kolom = (muis_x - (venster_x + 24)) / 104;
+                int rij = (muis_y - (venster_y + 104)) / 42;
+                gfx_reken_toets(knoppen[rij * 4 + kolom]);
                 gfx_bureaublad_teken();
                 gfx_app_venster(open_app);
                 gfx_onderbalk(open_app);
@@ -3130,16 +3215,16 @@ static void gfx_bureaublad_teken(void)
     /* Dock onderaan in het midden, zoals macOS */
     {
         static const char *apps[] = {
-            "KALENDER", "BROWSER", "NOTITIES", "TAKEN",
+            "KALEND", "BROWSER", "NOTITIE", "TAKEN",
             "BOODSCH", "MUZIEK", "SPEL", "BESTAND",
-            "COLDMANIA", "HELP"
+            "COLDM", "REKEN", "HELP"
         };
         static const u32 kleuren[] = {
             0x00e04040, 0x0040a0e0, 0x00e0c040, 0x0040c060,
             0x00e08030, 0x00a060e0, 0x004060e0, 0x0040b0c0,
-            0x00f2f2f5, 0x00808088
+            0x00f2f2f5, 0x00208040, 0x00808088
         };
-        const int dock_x = 72, dock_y = 368, dock_w = 496, dock_h = 68;
+        const int dock_x = 59, dock_y = 368, dock_w = 522, dock_h = 68;
         gfx_vlak(dock_x + 4, dock_y + 5, dock_w, dock_h, 0x000a0e18);
         gfx_vlak(dock_x, dock_y, dock_w, dock_h, 0x00c8c8ce);
         gfx_vlak(dock_x, dock_y, 4, 4, GFX_DONKER);
@@ -3147,8 +3232,8 @@ static void gfx_bureaublad_teken(void)
         gfx_vlak(dock_x, dock_y + dock_h - 4, 4, 4, GFX_DONKER);
         gfx_vlak(dock_x + dock_w - 4, dock_y + dock_h - 4, 4, 4,
                  GFX_DONKER);
-        for (int i = 0; i < 10; i++) {
-            int slot_x = dock_x + 8 + i * 48;
+        for (int i = 0; i < 11; i++) {
+            int slot_x = dock_x + 8 + i * 46;
             gfx_vlak(slot_x + 6, dock_y + 7, 36, 36, kleuren[i]);
             gfx_vlak(slot_x + 6, dock_y + 7, 3, 3, 0x00c8c8ce);
             gfx_vlak(slot_x + 39, dock_y + 7, 3, 3, 0x00c8c8ce);
@@ -3471,13 +3556,14 @@ static void gfx_app_venster(const char *naam)
             "GEERT IN MENUBALK: INSTELLINGEN",
             "SPEL: KLIK EEN GETAL VAN 1 TOT 10",
             "MUZIEK: KLIK EEN LIEDJE OM TE SPELEN",
+            "REKEN: KLIK OF TYP CIJFERS EN + - X / =",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "ZOALS NOTITIE, TAAK, AGENDA,",
             "BROWSER, VEILIG EN BEWAAR."
         };
-        for (int i = 0; i < 14; i++)
-            gfx_tekst_links(tx, ty + i * 18, regels[i], 2, GFX_TEKST);
+        for (int i = 0; i < 15; i++)
+            gfx_tekst_links(tx, ty + i * 17, regels[i], 2, GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         static const char *liedjes[] = {
             "VADER JACOB", "ODE AAN DE VREUGDE",
@@ -3510,6 +3596,53 @@ static void gfx_app_venster(const char *naam)
         }
         gfx_tekst_links(tx, y + h - 18,
                         "KLIK = SPELEN - OOK: TYP MUZIEK",
+                        1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "REKEN")) {
+        /* Rekenmachine met klikbare knoppen, zoals
+         * 'reken 5+3' maar dan grafisch. */
+        gfx_vlak(tx, ty, w - 48, 48, 0x00111820);
+        gfx_vlak(tx, ty, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, ty + 47, w - 48, 1, GFX_RAND);
+        if (gfx_reken_fout) {
+            gfx_tekst(x + w / 2, ty + 16,
+                      "DELEN DOOR NUL KAN NIET!", 2, 0x00ff8080);
+        } else {
+            n = 0;
+            if (gfx_reken_op) {
+                n = voeg_getal_toe(regel, n, gfx_reken_bewaard);
+                n = voeg_toe(regel, n, " ");
+                regel[n++] = gfx_reken_op == '*' ? 'x'
+                                                 : gfx_reken_op;
+                regel[n] = '\0';
+                n = voeg_toe(regel, n, " ");
+            }
+            n = voeg_getal_toe(regel, n, gfx_reken_waarde);
+            gfx_tekst(x + w / 2, ty + 12, regel, 4, 0x00f2f2f5);
+        }
+        {
+            static const char *knoppen[] = {
+                "7", "8", "9", "/", "4", "5", "6", "x",
+                "1", "2", "3", "-", "0", "C", "=", "+"
+            };
+            for (int i = 0; i < 16; i++) {
+                int bx = tx + (i % 4) * 104;
+                int by = ty + 60 + (i / 4) * 42;
+                u32 kleur = (i % 4 == 3) ? 0x00e08030
+                          : i == 13 ? 0x00e04040
+                          : i == 14 ? 0x0040c060
+                                    : 0x00ffffff;
+                gfx_vlak(bx, by, 96, 36, kleur);
+                gfx_vlak(bx, by, 96, 1, GFX_RAND);
+                gfx_vlak(bx, by + 35, 96, 1, GFX_RAND);
+                gfx_vlak(bx, by, 1, 36, GFX_RAND);
+                gfx_vlak(bx + 95, by, 1, 36, GFX_RAND);
+                gfx_tekst(bx + 48, by + 9, knoppen[i], 3,
+                          kleur == 0x00ffffff ? GFX_TEKST
+                                              : 0x00ffffff);
+            }
+        }
+        gfx_tekst_links(tx, y + h - 18,
+                        "KLIK OF TYP - OOK: TYP REKEN 5+3",
                         1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "SPEL")) {
         /* Raad het getal met muisklik, zoals 'spel' */
@@ -3604,7 +3737,8 @@ static void grafisch(void)
         print("Instellingen (kleur, muziek, grapjes,\n");
         print("stem), speel in Spel raad-het-getal\n");
         print("met muisklik op de cijferknoppen en\n");
-        print("klik in Muziek een liedje om te spelen.\n");
+        print("klik in Muziek een liedje om te spelen\n");
+        print("en reken in Reken met klikbare knoppen.\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
