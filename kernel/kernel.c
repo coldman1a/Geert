@@ -34,7 +34,8 @@
  *             eigenprogrammas, mijnprogrammas, zeg,
  *             monitor, activiteit, taakbeheer,
  *             winkel, appstore, programmawinkel,
- *             installeer, verwijder, bibliotheek, mijnapps
+ *             installeer, verwijder, bibliotheek, mijnapps,
+ *             studio, zet, variabelen, herhaal
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -545,7 +546,8 @@ static const char *const commando_namen[] = {
     "mijnprogrammas", "zeg", "monitor", "activiteit",
     "taakbeheer", "winkel", "appstore",
     "programmawinkel", "installeer", "verwijder",
-    "verwijderprogramma", "bibliotheek", "mijnapps", 0
+    "verwijderprogramma", "bibliotheek", "mijnapps",
+    "studio", "zet", "variabelen", "herhaal", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6159,7 +6161,7 @@ static void gfx_rond_vlak(int x, int y, int breedte, int hoogte,
 /* Simpel 5x7-lettertype: heel alfabet, cijfers en
  * leestekens. Kleine letters worden hoofdletters. */
 static const char gfx_letters[] =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :/.!,-+'?()=<>";
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :/.!,-+'?()=<>$;";
 static const u8 gfx_font[][7] = {
     {0x0e,0x11,0x11,0x1f,0x11,0x11,0x11}, /* A */
     {0x1e,0x11,0x11,0x1e,0x11,0x11,0x1e}, /* B */
@@ -6212,6 +6214,8 @@ static const u8 gfx_font[][7] = {
     {0x00,0x00,0x1f,0x00,0x1f,0x00,0x00}, /* = */
     {0x02,0x04,0x08,0x10,0x08,0x04,0x02}, /* < */
     {0x08,0x04,0x02,0x01,0x02,0x04,0x08}, /* > */
+    {0x04,0x0f,0x14,0x0e,0x05,0x1e,0x04}, /* $ */
+    {0x00,0x0c,0x0c,0x00,0x0c,0x04,0x08}, /* ; */
 };
 
 static int gfx_tekst_breedte(const char *tekst, int schaal)
@@ -6720,6 +6724,8 @@ static int gfx_bestand_gekozen = -1;
 static int gfx_eigen_aantal(void);
 static const char *gfx_eigen_naam(int nth);
 static int gfx_eigen_wis(int nth);
+static const char *gfx_eigen_inhoud(int nth);
+static int gfx_studio_voorbeeld(void);
 /* Programmawinkel (les 20): catalogus verderop,
  * installeren/verwijderen bij de eigen programma's. */
 static int gfx_winkel_geinstalleerd(int i);
@@ -6754,6 +6760,8 @@ static const char *gfx_klik_naam(int x, int y)
         return "MISSIE";        /* Mission Control */
     if (y < 26 && x >= 408 && x < 460)
         return "ZOEK";          /* Spotlight (les 18) */
+    if (y < 26 && x >= 460 && x < 512)
+        return "STUDIO";        /* Alissa Studio (les 2) */
     if (y < 26)
         return "MENUBALK";
     if (y < 78)
@@ -7268,6 +7276,16 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, ". Typ routine in tekst "
                                "om af te vinken.");
         }
+    } else if (gfx_bevat_ci(vraag, "studio") ||
+               gfx_bevat_ci(vraag, "variabele") ||
+               gfx_bevat_ci(vraag, "herhaal")) {
+        n = voeg_toe(a, n, "Klik STUDIO in de "
+                           "menubalk: daar zie je je "
+                           "programma regel voor regel. "
+                           "Nieuw: zet naam = Geert, "
+                           "dan zeg Hallo $naam, en "
+                           "herhaal 3 zeg Hoera. In "
+                           "tekst kan het ook: studio.");
     } else if (gfx_bevat_ci(vraag, "bibliotheek") ||
                gfx_bevat_ci(vraag, "mijn apps") ||
                gfx_bevat_ci(vraag, "mijn programma")) {
@@ -7532,6 +7550,20 @@ static char gfx_winkel_melding[64];
  * uitvoert, geen losse machinecode. */
 static int gfx_bibliotheek = 0;
 static char gfx_bibliotheek_melding[64];
+/* Alissa Studio (nieuwe reeks les 2 van 10): klik
+ * STUDIO in de menubalk (of typ 'studio', of klik een
+ * kaart in Mijn programma's) en je programma staat
+ * regel voor regel in een donker codevenster, zoals
+ * op een iMac. Links kies je een programma, DRAAI
+ * voert het uit in tekst en VOORBEELD maakt het
+ * programma 'groet' met de nieuwe stappen:
+ * variabelen (zet naam = Geert, zeg Hallo $naam)
+ * en herhalen (herhaal 3 zeg Hoera). Eerlijk: nog
+ * steeds commando's die Alissa uitvoert, geen losse
+ * machinecode. */
+static int gfx_studio = 0;
+static int gfx_studio_keuze = 0;
+static char gfx_studio_melding[64];
 static const char *const winkel_namen[AANTAL_WINKEL] = {
     "ochtend", "avond", "gezondheid",
     "planten", "geld", "focus"
@@ -7742,8 +7774,11 @@ static void gfx_onderbalk(const char *open_app)
     }
     gfx_rond_vlak(42, 443, 556, 34, 12, 0x00081018);
     gfx_rond_vlak(40, 441, 560, 34, 12, 0x00182844);
-    if (gfx_bibliotheek) {
-        gfx_tekst(320, 448, "MIJN PROGRAMMA'S: DRAAI OF WIS EEN KAART", 1, 0x0090a8c8);
+    if (gfx_studio) {
+        gfx_tekst(320, 448, "STUDIO: KLIK EEN PROGRAMMA - DRAAI VOERT UIT", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
+    } else if (gfx_bibliotheek) {
+        gfx_tekst(320, 448, "MIJN PROGRAMMA'S: KLIK KAART = STUDIO", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
     } else if (gfx_winkel) {
         gfx_tekst(320, 448, "WINKEL: INSTALLEER - DRAAI - VERWIJDER", 1, 0x0090a8c8);
@@ -7855,7 +7890,8 @@ static void gfx_muis_lus(void)
     int idx = 0;
     const char *open_app = (gfx_launchpad || gfx_missie ||
                             gfx_spotlight || gfx_monitor ||
-                            gfx_winkel || gfx_bibliotheek)
+                            gfx_winkel || gfx_bibliotheek ||
+                            gfx_studio)
                                ? 0 : gfx_start_app;
     if (open_app) {
         gfx_app_venster(open_app);
@@ -7925,13 +7961,15 @@ static void gfx_muis_lus(void)
             if (data == 0x01) {             /* Esc = terug */
                 if (gfx_launchpad || gfx_missie ||
                     gfx_spotlight || gfx_monitor ||
-                    gfx_winkel || gfx_bibliotheek) {
+                    gfx_winkel || gfx_bibliotheek ||
+                    gfx_studio) {
                     gfx_launchpad = 0;
                     gfx_missie = 0;
                     gfx_spotlight = 0;
                     gfx_monitor = 0;
                     gfx_winkel = 0;
                     gfx_bibliotheek = 0;
+                    gfx_studio = 0;
                     muis_cursor_wis();
                     gfx_bureaublad_teken();
                     gfx_onderbalk(0);
@@ -8163,7 +8201,7 @@ static void gfx_muis_lus(void)
                 }
                 continue;
             }
-            if (gfx_winkel || gfx_bibliotheek)
+            if (gfx_winkel || gfx_bibliotheek || gfx_studio)
                 continue;   /* alleen klikken en Esc hier */
             break;                          /* andere toets = terug */
         }
@@ -8252,7 +8290,76 @@ static void gfx_muis_lus(void)
         if (klik) {
             const char *naam = gfx_klik_naam(muis_x, muis_y);
             muis_cursor_wis();
-            if (gfx_bibliotheek) {
+            if (gfx_studio) {
+                /* Klik in Alissa Studio (les 2): links een
+                 * programma kiezen, DRAAI voert het uit in
+                 * tekst, VOORBEELD maakt 'groet' met zet,
+                 * $naam en herhaal, TERUG gaat naar Mijn
+                 * programma's, buiten klikken sluit. */
+                int aantal = gfx_eigen_aantal();
+                if (muis_x >= 84 && muis_x < 224 &&
+                    muis_y >= 130 && muis_y < 130 + 6 * 36 &&
+                    (muis_y - 130) % 36 < 30) {
+                    int rij = (muis_y - 130) / 36;
+                    if (rij < aantal) {
+                        gfx_studio_keuze = rij;
+                        gfx_studio_melding[0] = '\0';
+                    }
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else if (aantal && muis_x >= 236 &&
+                           muis_x < 386 && muis_y >= 330 &&
+                           muis_y < 366) {
+                    const char *vol = gfx_eigen_naam(
+                        gfx_studio_keuze < aantal
+                            ? gfx_studio_keuze : 0);
+                    char naam[24];
+                    int lengte = str_len(vol);
+                    if (lengte > 10)
+                        lengte -= 10;
+                    int j = 0;
+                    while (j < lengte && j < 23) {
+                        naam[j] = vol[j];
+                        j++;
+                    }
+                    naam[j] = '\0';
+                    kopieer_tekst(gfx_eigen_te_draaien, naam,
+                                  sizeof(gfx_eigen_te_draaien));
+                    gfx_studio = 0;
+                    break;  /* draait in tekst */
+                } else if (muis_x >= 398 && muis_x < 560 &&
+                           muis_y >= 330 && muis_y < 366) {
+                    int uitkomst = gfx_studio_voorbeeld();
+                    for (int i = 0; i < gfx_eigen_aantal(); i++)
+                        if (str_equal_ci(gfx_eigen_naam(i),
+                                         "groet.programma"))
+                            gfx_studio_keuze = i;
+                    kopieer_tekst(gfx_studio_melding,
+                        uitkomst == 1
+                            ? "GROET GEMAAKT - KLIK DRAAI"
+                        : uitkomst == 0
+                            ? "GROET STAAT ER AL - KLIK DRAAI"
+                            : "VOORBEELD LUKTE NIET, VOL",
+                        sizeof(gfx_studio_melding));
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else if (muis_x >= 84 && muis_x < 224 &&
+                           muis_y >= 330 && muis_y < 366) {
+                    gfx_studio = 0;
+                    gfx_bibliotheek = 1;
+                    gfx_bibliotheek_melding[0] = '\0';
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else if (muis_x < 64 || muis_x >= 576 ||
+                           muis_y < 42 || muis_y >= 422) {
+                    gfx_studio = 0;
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else {
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                }
+            } else if (gfx_bibliotheek) {
                 /* Klik in Mijn programma's: DRAAI voert
                  * het programma uit in tekst, WIS haalt
                  * het weg. Leeg? Dan brengt de knop je
@@ -8310,6 +8417,15 @@ static void gfx_muis_lus(void)
                         n = voeg_toe(gfx_bibliotheek_melding, n,
                                      " GEWIST - BEWAAR = SCHIJF");
                         gfx_bibliotheek_melding[n] = '\0';
+                    } else if (!(muis_y >= cy + 46 &&
+                                 muis_y < cy + 70)) {
+                        /* Kaart zelf klikken: openen in
+                         * Alissa Studio (les 2), regel
+                         * voor regel in beeld. */
+                        gfx_bibliotheek = 0;
+                        gfx_studio = 1;
+                        gfx_studio_keuze = kaart;
+                        gfx_studio_melding[0] = '\0';
                     }
                     gfx_bureaublad_teken();
                     gfx_onderbalk(0);
@@ -8844,6 +8960,14 @@ static void gfx_muis_lus(void)
                 open_app = 0;
                 gfx_bureaublad_teken();
                 gfx_onderbalk(0);
+            } else if (naam && str_equal_ci(naam, "STUDIO")) {
+                /* STUDIO in de menubalk: Alissa Studio
+                 * met je programma regel voor regel. */
+                gfx_studio = 1;
+                gfx_studio_melding[0] = '\0';
+                open_app = 0;
+                gfx_bureaublad_teken();
+                gfx_onderbalk(0);
             } else if (naam && str_equal_ci(naam, "WINKEL")) {
                 /* WINKEL in de menubalk: Programmawinkel
                  * om programma's te installeren. */
@@ -8980,6 +9104,7 @@ static void gfx_bureaublad_teken(void)
     gfx_schijf(416, 11, 3, 0x00eef0f4);
     gfx_lijn(420, 15, 424, 19, 1, GFX_ACCENT);
     gfx_tekst_links(428, 10, "ZOEK", 1, GFX_ACCENT);
+    gfx_tekst_links(462, 10, "STUDIO", 1, GFX_ACCENT);
     if (t.month >= 1 && t.month <= 12) {
         n = voeg_toe(regel, 0, dagen_kort[weekdag(t.year, t.month, t.day)]);
         n = voeg_toe(regel, n, " ");
@@ -8997,6 +9122,140 @@ static void gfx_bureaublad_teken(void)
                       0x00e8ecf4);
         gfx_tekst_links(GFX_BREED - gfx_tekst_breedte(regel, 1) - 17,
                         10, regel, 1, GFX_TEKST);
+    }
+
+    if (gfx_studio) {
+        /* Alissa Studio (nieuwe reeks les 2 van 10):
+         * frosted venster zoals op een iMac, links je
+         * programma's, rechts het gekozen programma
+         * regel voor regel in een donker codevenster,
+         * met het echte Coldmania-logo en regenboog. */
+        for (int y = 27; y < 440; y++)
+            for (int x = 0; x < GFX_BREED; x++) {
+                u32 kleur = gfx_fb[y * GFX_BREED + x];
+                int r = (int)((kleur >> 16) & 0xff) / 3 + 6;
+                int g = (int)((kleur >> 8) & 0xff) / 3 + 10;
+                int b = (int)(kleur & 0xff) / 3 + 20;
+                gfx_fb[y * GFX_BREED + x] =
+                    (u32)((r << 16) | (g << 8) | b);
+            }
+        gfx_rond_vlak(68, 49, 512, 380, 16, 0x00040810);
+        gfx_rond_vlak(63, 41, 514, 382, 17, GFX_RAND);
+        gfx_rond_vlak(64, 42, 512, 380, 16, 0x00eef1f6);
+        gfx_rond_vlak(64, 42, 512, 52, 16, 0x00f8fafc);
+        gfx_vlak(64, 78, 512, 16, 0x00f8fafc);
+        {
+            static const u32 strip[] = {
+                0x00e04040, 0x00e08030, 0x00e0c040,
+                0x0040c060, 0x0040a0e0, 0x007040c0
+            };
+            for (int i = 0; i < 6; i++)
+                gfx_vlak(64 + i * 86, 94, i == 5 ? 82 : 86,
+                         4, strip[i]);
+        }
+        gfx_logo_teken(96, 68, 17, 2, 0x00111111, 0x00f8fafc);
+        gfx_tekst(322, 49, "ALISSA STUDIO", 3, 0x00ffffff);
+        gfx_tekst(320, 48, "ALISSA STUDIO", 3, GFX_TEKST);
+        int aantal = gfx_eigen_aantal();
+        if (gfx_studio_keuze >= aantal)
+            gfx_studio_keuze = aantal ? aantal - 1 : 0;
+        if (gfx_studio_melding[0]) {
+            gfx_rond_vlak(150, 102, 340, 16, 8, 0x00dff2df);
+            gfx_tekst_max(320, 106, gfx_studio_melding,
+                          56, 1, 0x001c5c2e);
+        } else {
+            gfx_tekst(320, 104,
+                      "VARIABELEN EN HERHAAL - REGEL VOOR REGEL",
+                      1, GFX_ZACHT);
+        }
+        /* Links: je programma's als pillen */
+        gfx_tekst_links(84, 120, "JOUW PROGRAMMA'S", 1,
+                        GFX_ZACHT);
+        if (!aantal) {
+            gfx_tekst_links(84, 140, "NOG GEEN", 1, GFX_TEKST);
+            gfx_tekst_links(84, 154, "PROGRAMMA.", 1, GFX_TEKST);
+            gfx_tekst_links(84, 176, "KLIK VOORBEELD", 1,
+                            GFX_ZACHT);
+            gfx_tekst_links(84, 190, "EN ALISSA MAAKT", 1,
+                            GFX_ZACHT);
+            gfx_tekst_links(84, 204, "GROET VOOR JE.", 1,
+                            GFX_ZACHT);
+        }
+        for (int i = 0; i < aantal && i < 6; i++) {
+            int py = 130 + i * 36;
+            int gekozen = i == gfx_studio_keuze;
+            gfx_rond_vlak(84, py, 140, 30, 10,
+                          gekozen ? GFX_ACCENT : 0x00ffffff);
+            const char *vol = gfx_eigen_naam(i);
+            char naam[24];
+            int lengte = str_len(vol);
+            if (lengte > 10)
+                lengte -= 10;
+            int j = 0;
+            while (j < lengte && j < 23) {
+                naam[j] = vol[j];
+                j++;
+            }
+            naam[j] = '\0';
+            gfx_tekst_max(154, py + 11, naam, 20, 1,
+                          gekozen ? 0x00ffffff : GFX_TEKST);
+        }
+        /* Rechts: donker codevenster met regels */
+        gfx_rond_vlak(236, 120, 324, 196, 12, 0x00081018);
+        gfx_rond_vlak(236, 118, 324, 196, 12, 0x00141c2c);
+        gfx_schijf(252, 132, 5, 0x00e04040);
+        gfx_schijf(268, 132, 5, 0x00e0c040);
+        gfx_schijf(284, 132, 5, 0x0040c060);
+        const char *regels = aantal
+            ? gfx_eigen_inhoud(gfx_studio_keuze)
+            : "zet naam = Geert; zeg Hallo $naam; "
+              "herhaal 3 zeg Hoera";
+        gfx_tekst_links(300, 128,
+                        aantal ? "JOUW PROGRAMMA"
+                               : "VOORBEELD: GROET",
+                        1, 0x0090a8c8);
+        {
+            char kopie[64];
+            kopieer_tekst(kopie, regels, sizeof(kopie));
+            int begin = 0, lijn = 0;
+            for (int i = 0; lijn < 7; i++) {
+                if (kopie[i] == ';' || kopie[i] == '\0') {
+                    char einde = kopie[i];
+                    kopie[i] = '\0';
+                    const char *regel = kopie + begin;
+                    while (*regel == ' ')
+                        regel++;
+                    if (*regel) {
+                        char nr[4];
+                        int m = voeg_getal_toe(nr, 0, lijn + 1);
+                        nr[m++] = '.';
+                        nr[m] = '\0';
+                        gfx_tekst_links(252, 152 + lijn * 22,
+                                        nr, 1, 0x0040c060);
+                        gfx_tekst_max(282, 152 + lijn * 22,
+                                      regel, 44, 1,
+                                      0x00e8f0ff);
+                        lijn++;
+                    }
+                    if (!einde)
+                        break;
+                    begin = i + 1;
+                }
+            }
+        }
+        /* Knoppen: TERUG - DRAAI - VOORBEELD */
+        gfx_rond_vlak(84, 330, 140, 36, 12, 0x00e8e8ee);
+        gfx_tekst(154, 344, "TERUG", 1, GFX_TEKST);
+        if (aantal) {
+            gfx_rond_vlak(236, 330, 150, 36, 12, 0x00208040);
+            gfx_tekst(311, 344, "DRAAI", 1, 0x00ffffff);
+        }
+        gfx_rond_vlak(398, 330, 162, 36, 12, GFX_ACCENT);
+        gfx_tekst(479, 344, "VOORBEELD", 1, 0x00ffffff);
+        gfx_tekst(320, 396,
+                  "ZET NAAM = GEERT - ZEG HALLO $NAAM - HERHAAL 3 ...",
+                  1, GFX_ZACHT);
+        return;
     }
 
     if (gfx_bibliotheek) {
@@ -10644,6 +10903,8 @@ static void grafisch(void)
         print("praten: typ een vraag of klik een woord,\n");
         print("en typ 'grafiek' voor je gewichten als\n");
         print("staven met een rode doellijn op 85,0 kg.\n");
+        print("Klik STUDIO om een programma regel voor\n");
+        print("regel te zien, met zet/$naam/herhaal.\n");
         print("Klik MIJN APPS voor je eigen programma's\n");
         print("als kaarten, of WINKEL in de menubalk om\n");
         print("te installeren, te draaien en te verwijderen.\n");
@@ -10690,6 +10951,10 @@ static void programma_lijst(void)
     print("programma's zoals ochtend en gezondheid.\n");
     print("Je eigen programma's bij elkaar zie je met\n");
     print("'bibliotheek' of MIJN APPS in de menubalk.\n");
+    print("In Alissa Studio ('studio' of STUDIO) zie je\n");
+    print("een programma regel voor regel; nieuw zijn\n");
+    print("variabelen (zet naam = Geert, zeg Hallo\n");
+    print("$naam) en herhaal 3 zeg Hoera.\n");
 }
 
 static void programma_start(const char *arg)
@@ -18206,6 +18471,16 @@ static const char *gfx_eigen_naam(int nth)
             return bestanden_lijst[i].naam;
     return "";
 }
+static const char *gfx_eigen_inhoud(int nth)
+{
+    for (int i = 0; i < MAX_BESTANDEN; i++)
+        if (bestanden_lijst[i].actief &&
+            bestanden_lijst[i].map == huidige_map &&
+            eigen_is_programma_naam(bestanden_lijst[i].naam) &&
+            nth-- == 0)
+            return bestanden_lijst[i].inhoud;
+    return "";
+}
 static int gfx_eigen_wis(int nth)
 {
     for (int i = 0; i < MAX_BESTANDEN; i++)
@@ -18257,7 +18532,7 @@ static int eigen_commando_ok(const char *cmd)
         "launchpad", "apps", "missie", "spotlight",
         "zoekprogramma", "monitor", "activiteit",
         "taakbeheer", "winkel", "appstore",
-        "bibliotheek", "mijnapps",
+        "bibliotheek", "mijnapps", "studio",
         "programmawinkel", "installeer", "verwijder",
         "verwijderprogramma", "browser", "open", "veilig",
         "internet", "netwerk", "dns", "zoek", "spel",
@@ -18292,6 +18567,181 @@ static int eigen_regels_ok(const char *regels)
         }
     }
     return 1;
+}
+/* --- Variabelen en herhalen (les 2 van 10) ---
+ * Een programma kan nu iets onthouden en herhalen,
+ * zoals echte programma's:
+ *   zet naam = Geert; zeg Hallo $naam
+ *   herhaal 3 zeg Hoera
+ * 'zet' en 'herhaal' kunnen ook los in tekst, en
+ * 'variabelen' toont wat Alissa onthoudt (maximaal
+ * 8, alleen deze sessie). Een onbekende $naam blijft
+ * letterlijk staan, zodat je de fout ziet. Herhaal
+ * kan 1 tot 10 keer en mag geen verboden commando
+ * of opnieuw 'herhaal' bevatten. */
+#define MAX_VARIABELEN 8
+static char var_namen[MAX_VARIABELEN][13];
+static char var_waarden[MAX_VARIABELEN][33];
+static int aantal_variabelen = 0;
+static const char *variabele_zoek(const char *naam)
+{
+    for (int i = 0; i < aantal_variabelen; i++)
+        if (str_equal_ci(naam, var_namen[i]))
+            return var_waarden[i];
+    return 0;
+}
+static void variabele_uitbreiden(const char *in, char *uit,
+                                 int max)
+{
+    int n = 0;
+    for (int i = 0; in[i] && n < max - 1; i++) {
+        if (in[i] == '$' &&
+            ((in[i + 1] >= 'a' && in[i + 1] <= 'z') ||
+             (in[i + 1] >= 'A' && in[i + 1] <= 'Z'))) {
+            char naam[13];
+            int j = 0;
+            while (j < 12 &&
+                   ((in[i + 1 + j] >= 'a' &&
+                     in[i + 1 + j] <= 'z') ||
+                    (in[i + 1 + j] >= 'A' &&
+                     in[i + 1 + j] <= 'Z') ||
+                    (in[i + 1 + j] >= '0' &&
+                     in[i + 1 + j] <= '9') ||
+                    in[i + 1 + j] == '-')) {
+                naam[j] = in[i + 1 + j];
+                j++;
+            }
+            naam[j] = '\0';
+            const char *waarde = variabele_zoek(naam);
+            if (waarde) {
+                for (int k = 0; waarde[k] && n < max - 1; k++)
+                    uit[n++] = waarde[k];
+                i += j;
+                continue;
+            }
+        }
+        uit[n++] = in[i];
+    }
+    uit[n] = '\0';
+}
+static void zet_commando(const char *arg)
+{
+    char naam[24];
+    const char *rest = arg ? eerste_woord(arg, naam,
+                                          sizeof(naam))
+                           : "";
+    while (*rest == ' ' || *rest == '=')
+        rest++;
+    if (str_equal_ci(naam, "wis")) {
+        char wis_naam[24];
+        eerste_woord(rest, wis_naam, sizeof(wis_naam));
+        for (int i = 0; i < aantal_variabelen; i++)
+            if (str_equal_ci(wis_naam, var_namen[i])) {
+                for (int j = i; j < aantal_variabelen - 1; j++) {
+                    kopieer_tekst(var_namen[j], var_namen[j + 1],
+                                  sizeof(var_namen[j]));
+                    kopieer_tekst(var_waarden[j],
+                                  var_waarden[j + 1],
+                                  sizeof(var_waarden[j]));
+                }
+                aantal_variabelen--;
+                print("Variabele gewist: ");
+                print(wis_naam);
+                print("\n");
+                return;
+            }
+        print("Die variabele ken ik niet, ");
+        print(gebruikersnaam);
+        print(".\n");
+        return;
+    }
+    if (!eigen_naam_ok(naam) || !*rest ||
+        str_len(rest) > 32) {
+        print("Zo onthoudt Alissa iets:\n");
+        print("zet naam = Geert\n");
+        print("Daarna: zeg Hallo $naam\n");
+        print("Naam 2 tot 12 tekens, waarde maximaal 32.\n");
+        return;
+    }
+    for (int i = 0; rest[i]; i++)
+        if (rest[i] == '|' || rest[i] == ';') {
+            print("Een | of ; mag niet in een waarde, ");
+            print(gebruikersnaam);
+            print(".\n");
+            return;
+        }
+    int plek = -1;
+    for (int i = 0; i < aantal_variabelen; i++)
+        if (str_equal_ci(naam, var_namen[i]))
+            plek = i;
+    if (plek < 0) {
+        if (aantal_variabelen >= MAX_VARIABELEN) {
+            print("Ik onthoud al 8 variabelen, ");
+            print(gebruikersnaam);
+            print(".\nWis er een: zet wis <naam>\n");
+            return;
+        }
+        plek = aantal_variabelen++;
+    }
+    kopieer_tekst(var_namen[plek], naam,
+                  sizeof(var_namen[plek]));
+    kopieer_tekst(var_waarden[plek], rest,
+                  sizeof(var_waarden[plek]));
+    print(naam);
+    print(" = ");
+    print(rest);
+    print(" (onthouden, typ 'variabelen')\n");
+}
+static void variabelen_lijst(void)
+{
+    if (!aantal_variabelen) {
+        print("Nog geen variabelen, ");
+        print(gebruikersnaam);
+        print(".\nProbeer: zet naam = Geert\n");
+        print("Daarna: zeg Hallo $naam\n");
+        return;
+    }
+    print("Variabelen die Alissa onthoudt:\n");
+    for (int i = 0; i < aantal_variabelen; i++) {
+        print("  $");
+        print(var_namen[i]);
+        print(" = ");
+        print(var_waarden[i]);
+        print("\n");
+    }
+    print("Wissen kan met: zet wis <naam>\n");
+}
+static void herhaal_commando(const char *arg)
+{
+    char getal[24] = "";
+    const char *rest = arg ? eerste_woord(arg, getal,
+                                          sizeof(getal))
+                           : "";
+    int aantal = 0;
+    for (int i = 0; getal[i]; i++) {
+        if (getal[i] < '0' || getal[i] > '9') {
+            aantal = -1;
+            break;
+        }
+        aantal = aantal * 10 + (getal[i] - '0');
+    }
+    char woord[24];
+    eerste_woord(rest, woord, sizeof(woord));
+    if (aantal < 1 || aantal > 10 || !*rest ||
+        str_equal_ci(woord, "herhaal") ||
+        !eigen_commando_ok(rest)) {
+        print("Zo herhaal je iets (1 tot 10 keer):\n");
+        print("herhaal 3 zeg Hoera\n");
+        print("Geen slot, herstart, grafisch, netwerk\n");
+        print("of opnieuw herhaal erin.\n");
+        return;
+    }
+    for (int i = 0; i < aantal; i++) {
+        char uitgebreid[96];
+        variabele_uitbreiden(rest, uitgebreid,
+                             sizeof(uitgebreid));
+        voer_commando_uit(uitgebreid);
+    }
 }
 static void eigen_programma_maak(const char *arg)
 {
@@ -18394,6 +18844,32 @@ static void eigen_programma_lijst(void)
     }
     print("Maken kan met: maak programma <naam> <regels>\n");
 }
+/* Voorbeeld uit Alissa Studio (les 2): maakt het
+ * programma 'groet' met zet, $naam en herhaal.
+ * 1 = gemaakt, 0 = stond er al, -1 = bestanden vol. */
+static int gfx_studio_voorbeeld(void)
+{
+    if (zoek_bestand("groet.programma") >= 0)
+        return 0;
+    int plek = -1;
+    for (int i = 0; i < MAX_BESTANDEN; i++)
+        if (!bestanden_lijst[i].actief) {
+            plek = i;
+            break;
+        }
+    if (plek < 0)
+        return -1;
+    bestanden_lijst[plek].map = huidige_map;
+    bestanden_lijst[plek].actief = 1;
+    kopieer_tekst(bestanden_lijst[plek].naam,
+                  "groet.programma",
+                  sizeof(bestanden_lijst[plek].naam));
+    kopieer_tekst(bestanden_lijst[plek].inhoud,
+                  "zet naam = Geert; zeg Hallo $naam; "
+                  "herhaal 3 zeg Hoera",
+                  sizeof(bestanden_lijst[plek].inhoud));
+    return 1;
+}
 static int eigen_diepte = 0;
 static void eigen_programma_draai(const char *arg)
 {
@@ -18447,11 +18923,21 @@ static void eigen_programma_draai(const char *arg)
             while (lengte > 0 && regel[lengte - 1] == ' ')
                 regel[--lengte] = '\0';
             if (*regel) {
+                char uitgebreid[96];
+                variabele_uitbreiden(regel, uitgebreid,
+                                     sizeof(uitgebreid));
                 print("> ");
-                print(regel);
+                print(uitgebreid);
                 print("\n");
-                if (eigen_commando_ok(regel)) {
-                    voer_commando_uit(regel);
+                char eerste[24];
+                const char *rest = eerste_woord(
+                    uitgebreid, eerste, sizeof(eerste));
+                if (str_equal_ci(eerste, "herhaal") &&
+                    eigen_commando_ok(uitgebreid)) {
+                    herhaal_commando(rest);
+                    gedaan++;
+                } else if (eigen_commando_ok(uitgebreid)) {
+                    voer_commando_uit(uitgebreid);
                     gedaan++;
                 } else {
                     print("Overgeslagen: dat mag niet in een\n");
@@ -19943,6 +20429,9 @@ static void voer_commando_uit(const char *cmd)
         print("  monitor - draaiende programma's beheren\n");
         print("  winkel - programma's installeren en draaien\n");
         print("  bibliotheek/mijnapps - je programma's als kaarten\n");
+        print("  studio - programma regel voor regel, STUDIO-knop\n");
+        print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
+        print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
         print("  installeer ochtend, verwijder ochtend\n");
         print("  maak programma ochtend zeg Hallo; vandaag\n");
         print("  draai ochtend - eigen programma, eigenprogrammas\n");
@@ -20164,6 +20653,56 @@ static void voer_commando_uit(const char *cmd)
         gfx_monitor = 1;
         grafisch();
         gfx_monitor = 0;
+    } else if (str_equal_ci(woord, "studio")) {
+        char tweede[24];
+        eerste_woord(arg, tweede, sizeof(tweede));
+        if (str_equal_ci(tweede, "voorbeeld")) {
+            int uitkomst = gfx_studio_voorbeeld();
+            print(uitkomst == 1
+                      ? "Voorbeeld gemaakt: groet\n"
+                  : uitkomst == 0
+                      ? "groet staat er al, "
+                      : "Voorbeeld lukte niet, ");
+            if (uitkomst == 0) {
+                print(gebruikersnaam);
+                print(".\n");
+            } else if (uitkomst < 0) {
+                print(gebruikersnaam);
+                print(" (bestanden vol).\n");
+            }
+            print("Regels: zet naam = Geert;\n");
+            print("zeg Hallo $naam; herhaal 3 zeg Hoera\n");
+            print("Draaien kan met: draai groet\n");
+            print("'bewaar' zet het op schijf.\n");
+        } else {
+            if (*tweede) {
+                for (int i = 0; i < gfx_eigen_aantal(); i++) {
+                    char buf[24];
+                    const char *vol = gfx_eigen_naam(i);
+                    int lengte = str_len(vol);
+                    if (lengte > 10)
+                        lengte -= 10;
+                    int j = 0;
+                    while (j < lengte && j < 23) {
+                        buf[j] = vol[j];
+                        j++;
+                    }
+                    buf[j] = '\0';
+                    if (str_equal_ci(tweede, buf))
+                        gfx_studio_keuze = i;
+                }
+            }
+            gfx_studio = 1;
+            gfx_studio_melding[0] = '\0';
+            grafisch();
+            gfx_studio = 0;
+        }
+    } else if (str_equal_ci(woord, "zet")) {
+        zet_commando(arg);
+    } else if (str_equal_ci(woord, "variabelen")) {
+        variabelen_lijst();
+    } else if (str_equal_ci(woord, "herhaal")) {
+        herhaal_commando(arg);
     } else if (str_equal_ci(woord, "bibliotheek") ||
                str_equal_ci(woord, "mijnapps")) {
         char tweede[24];
@@ -20315,7 +20854,10 @@ static void voer_commando_uit(const char *cmd)
         eigen_programma_lijst();
     } else if (str_equal_ci(woord, "zeg")) {
         if (*arg) {
-            print(arg);
+            char uitgebreid[96];
+            variabele_uitbreiden(arg, uitgebreid,
+                                 sizeof(uitgebreid));
+            print(uitgebreid);
             print("\n");
         } else {
             print("Wat moet ik zeggen, ");

@@ -1117,6 +1117,26 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   `bewaar` zet alles op schijf. Eerlijk: nog
   steeds reeksen commando's die Alissa uitvoert,
   geen losse machinecode
+- [x] Alissa Studio + variabelen en herhalen
+  (nieuwe reeks les 2 van 10): klik STUDIO in de
+  menubalk (of typ `studio`, of klik een kaart in
+  Mijn programma's) en je programma staat regel
+  voor regel in een donker codevenster in een
+  frosted venster met het echte Coldmania-logo en
+  regenboogstrip, zoals op een iMac. Links kies je
+  een programma, DRAAI voert het uit in tekst,
+  VOORBEELD maakt het programma `groet` en TERUG
+  gaat naar Mijn programma's. Nieuw in programma's:
+  variabelen met `zet naam = Geert` en daarna
+  `zeg Hallo $naam` (`variabelen` toont ze, `zet
+  wis naam` wist er een, maximaal 8, alleen deze
+  sessie) en herhalen met `herhaal 3 zeg Hoera`
+  (1 tot 10 keer, geen verboden commando of
+  opnieuw herhaal erin). `studio voorbeeld` maakt
+  groet ook in tekst en `bewaar` zet het op schijf,
+  zodat het na herstart terugkomt. Eerlijk: nog
+  steeds reeksen commando's die Alissa uitvoert,
+  geen losse machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
