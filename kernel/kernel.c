@@ -2422,15 +2422,28 @@ static void muis_stop(void)
 static void gfx_bureaublad_teken(void);
 static void gfx_app_venster(const char *naam);
 
+/* Bestanden-app: de mappen/bestanden zelf staan verderop
+ * in dit bestand; deze hulpfuncties staan daar ook. */
+static int gfx_aantal_mappen(void);
+static int gfx_huidige_map(void);
+static const char *gfx_map_naam(int i);
+static void gfx_ga_naar_map(int i);
+static int gfx_aantal_bestanden(void);
+static int gfx_bestand_index(int nth);
+static const char *gfx_bestand_naam(int idx);
+static const char *gfx_bestand_inhoud(int idx);
+static int gfx_bestand_gekozen = -1;
+
 /* Welke app/kaart ligt er op (x, y)? 0 = niks */
 static const char *gfx_klik_naam(int x, int y)
 {
     static const char *apps[] = {
         "KALENDER", "BROWSER", "NOTITIES", "TAKEN",
-        "BOODSCHAPPEN", "MUZIEK", "SPEL", "COLDMANIA", "HELP"
+        "BOODSCHAPPEN", "MUZIEK", "SPEL", "BESTANDEN",
+        "COLDMANIA", "HELP"
     };
-    if (y >= 368 && y < 436 && x >= 96 && x < 546)
-        return apps[(x - 96) / 50];         /* dock */
+    if (y >= 368 && y < 436 && x >= 80 && x < 560)
+        return apps[(x - 80) / 48];         /* dock */
     if (y < 26)
         return "MENUBALK";
     if (x >= 24 && x < 304) {
@@ -2467,6 +2480,9 @@ static void gfx_onderbalk(const char *open_app)
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "BOODSCHAPPEN")) {
         gfx_tekst(320, 448, "KLIK ITEM = GEKOCHT - TYP + ENTER = NIEUW", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "BESTANDEN")) {
+        gfx_tekst(320, 448, "KLIK MAP = OPENEN - KLIK BESTAND = LEZEN", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app && (str_equal_ci(open_app, "KALENDER") ||
                             str_equal_ci(open_app, "AGENDA"))) {
@@ -2738,6 +2754,32 @@ static void gfx_muis_lus(void)
                 gfx_app_venster(open_app);
                 gfx_onderbalk(open_app);
             } else if (open_app &&
+                       str_equal_ci(open_app, "BESTANDEN") &&
+                       muis_x >= venster_x + 24 &&
+                       muis_x < venster_x + 194 &&
+                       muis_y >= venster_y + 100 &&
+                       muis_y < venster_y + 100 +
+                                 gfx_aantal_mappen() * 22) {
+                /* Klik op een map: erin gaan, zoals 'ga <map>' */
+                gfx_ga_naar_map((muis_y - (venster_y + 100)) / 22);
+                gfx_bestand_gekozen = -1;
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       str_equal_ci(open_app, "BESTANDEN") &&
+                       muis_x >= venster_x + 220 &&
+                       muis_x < venster_x + VENSTER_W - 24 &&
+                       muis_y >= venster_y + 100 &&
+                       muis_y < venster_y + 100 +
+                                 gfx_aantal_bestanden() * 22) {
+                /* Klik op een bestand: inhoud tonen, zoals 'lees' */
+                gfx_bestand_gekozen = gfx_bestand_index(
+                    (muis_y - (venster_y + 100)) / 22);
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
                        muis_x >= venster_x &&
                        muis_x < venster_x + VENSTER_W &&
                        muis_y >= venster_y &&
@@ -2951,14 +2993,15 @@ static void gfx_bureaublad_teken(void)
     {
         static const char *apps[] = {
             "KALENDER", "BROWSER", "NOTITIES", "TAKEN",
-            "BOODSCH", "MUZIEK", "SPEL", "COLDMANIA", "HELP"
+            "BOODSCH", "MUZIEK", "SPEL", "BESTAND",
+            "COLDMANIA", "HELP"
         };
         static const u32 kleuren[] = {
             0x00e04040, 0x0040a0e0, 0x00e0c040, 0x0040c060,
-            0x00e08030, 0x00a060e0, 0x004060e0, 0x00f2f2f5,
-            0x00808088
+            0x00e08030, 0x00a060e0, 0x004060e0, 0x0040b0c0,
+            0x00f2f2f5, 0x00808088
         };
-        const int dock_x = 88, dock_y = 368, dock_w = 466, dock_h = 68;
+        const int dock_x = 72, dock_y = 368, dock_w = 496, dock_h = 68;
         gfx_vlak(dock_x + 4, dock_y + 5, dock_w, dock_h, 0x000a0e18);
         gfx_vlak(dock_x, dock_y, dock_w, dock_h, 0x00c8c8ce);
         gfx_vlak(dock_x, dock_y, 4, 4, GFX_DONKER);
@@ -2966,22 +3009,22 @@ static void gfx_bureaublad_teken(void)
         gfx_vlak(dock_x, dock_y + dock_h - 4, 4, 4, GFX_DONKER);
         gfx_vlak(dock_x + dock_w - 4, dock_y + dock_h - 4, 4, 4,
                  GFX_DONKER);
-        for (int i = 0; i < 9; i++) {
-            int slot_x = dock_x + 8 + i * 50;
-            gfx_vlak(slot_x + 10, dock_y + 7, 36, 36, kleuren[i]);
-            gfx_vlak(slot_x + 10, dock_y + 7, 3, 3, 0x00c8c8ce);
-            gfx_vlak(slot_x + 43, dock_y + 7, 3, 3, 0x00c8c8ce);
-            gfx_vlak(slot_x + 10, dock_y + 40, 3, 3, 0x00c8c8ce);
-            gfx_vlak(slot_x + 43, dock_y + 40, 3, 3, 0x00c8c8ce);
-            if (i == 7) {                   /* echt Coldmania-logo */
-                gfx_logo_teken(slot_x + 28, dock_y + 25, 15, 1,
+        for (int i = 0; i < 10; i++) {
+            int slot_x = dock_x + 8 + i * 48;
+            gfx_vlak(slot_x + 6, dock_y + 7, 36, 36, kleuren[i]);
+            gfx_vlak(slot_x + 6, dock_y + 7, 3, 3, 0x00c8c8ce);
+            gfx_vlak(slot_x + 39, dock_y + 7, 3, 3, 0x00c8c8ce);
+            gfx_vlak(slot_x + 6, dock_y + 40, 3, 3, 0x00c8c8ce);
+            gfx_vlak(slot_x + 39, dock_y + 40, 3, 3, 0x00c8c8ce);
+            if (i == 8) {                   /* echt Coldmania-logo */
+                gfx_logo_teken(slot_x + 24, dock_y + 25, 15, 1,
                                0x00111111, 0x00f2f2f5);
             } else {
                 char letter[2] = { apps[i][0], '\0' };
-                gfx_tekst(slot_x + 28, dock_y + 18, letter, 2,
+                gfx_tekst(slot_x + 24, dock_y + 18, letter, 2,
                           0x00ffffff);
             }
-            gfx_tekst(slot_x + 28, dock_y + 50, apps[i], 1, GFX_TEKST);
+            gfx_tekst(slot_x + 24, dock_y + 50, apps[i], 1, GFX_TEKST);
         }
     }
 
@@ -3156,6 +3199,61 @@ static void gfx_app_venster(const char *naam)
         gfx_tekst_links(tx, y + h - 32,
                         "ZELFDE AGENDA ALS: AGENDA TEKST",
                         1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "BESTANDEN")) {
+        /* Mappen links, bestanden rechts; klikken opent
+         * een map of leest een bestand. Zelfde mappen en
+         * bestanden als 'map', 'ga', 'bestand' en 'lees',
+         * dus 'bewaar' neemt ze mee op schijf. */
+        n = voeg_toe(regel, 0, "MAP: START");
+        if (gfx_huidige_map() != 0) {
+            n = voeg_toe(regel, n, "/");
+            n = voeg_toe(regel, n, gfx_map_naam(gfx_huidige_map()));
+        }
+        gfx_tekst_links(tx, ty, regel, 2, GFX_ACCENT);
+        gfx_tekst_links(tx, ty + 32, "MAPPEN", 1, GFX_ZACHT);
+        gfx_tekst_links(tx + 196, ty + 32, "BESTANDEN", 1, GFX_ZACHT);
+        for (int i = 0; i < gfx_aantal_mappen() && i < 8; i++) {
+            int ry = ty + 56 + i * 22;
+            if (i == gfx_huidige_map())
+                gfx_vlak(tx - 4, ry - 2, 174, 20, 0x00dceaf8);
+            gfx_vlak(tx, ry, 14, 11, 0x00e0c040);
+            gfx_tekst_max(tx + 22, ry, gfx_map_naam(i), 24, 2,
+                          GFX_TEKST);
+        }
+        if (gfx_aantal_bestanden() == 0)
+            gfx_tekst_links(tx + 196, ty + 56, "GEEN BESTANDEN",
+                            2, GFX_ZACHT);
+        for (int i = 0; i < gfx_aantal_bestanden() && i < 8; i++) {
+            int idx = gfx_bestand_index(i);
+            int ry = ty + 56 + i * 22;
+            if (idx == gfx_bestand_gekozen)
+                gfx_vlak(tx + 192, ry - 2, w - 220, 20, 0x00dceaf8);
+            gfx_vlak(tx + 196, ry, 11, 14, 0x00ffffff);
+            gfx_vlak(tx + 196, ry, 11, 1, GFX_RAND);
+            gfx_vlak(tx + 196, ry + 13, 11, 1, GFX_RAND);
+            gfx_tekst_max(tx + 216, ry, gfx_bestand_naam(idx),
+                          32, 2, GFX_TEKST);
+        }
+        /* Inhoud van het gekozen bestand onderaan */
+        gfx_vlak(tx, y + h - 78, w - 48, 46, 0x00ffffff);
+        gfx_vlak(tx, y + h - 78, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 33, w - 48, 1, GFX_RAND);
+        if (gfx_bestand_gekozen >= 0) {
+            gfx_tekst_max(tx + 10, y + h - 70,
+                          gfx_bestand_inhoud(gfx_bestand_gekozen),
+                          66, 1, GFX_TEKST);
+            if (str_len(gfx_bestand_inhoud(gfx_bestand_gekozen)) > 66)
+                gfx_tekst_max(tx + 10, y + h - 56,
+                              gfx_bestand_inhoud(gfx_bestand_gekozen) + 66,
+                              66, 1, GFX_TEKST);
+        } else {
+            gfx_tekst_links(tx + 10, y + h - 64,
+                            "KLIK OP EEN BESTAND OM TE LEZEN",
+                            1, GFX_ZACHT);
+        }
+        gfx_tekst_links(tx, y + h - 24,
+                        "NIEUW: TYP MAP NAAM / BESTAND NAAM TEKST",
+                        1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "COLDMANIA")) {
         gfx_logo_teken(x + 90, y + 150, 70, 4, 0x00111111, GFX_KAART);
         gfx_tekst_links(x + 190, ty + 20, "COLDMANIA.BE", 3, GFX_ACCENT);
@@ -3198,13 +3296,14 @@ static void gfx_app_venster(const char *naam)
             "TAKEN: KLIK VINKT AF, TYP + ENTER NIEUW",
             "AGENDA: TYP AFSPRAAK + ENTER",
             "BOODSCH: KLIK = GEKOCHT, TYP + ENTER",
+            "BESTAND: KLIK MAP OF BESTAND OM TE LEZEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "ZOALS NOTITIE, TAAK, AGENDA,",
             "BROWSER, VEILIG EN BEWAAR."
         };
-        for (int i = 0; i < 11; i++)
+        for (int i = 0; i < 12; i++)
             gfx_tekst_links(tx, ty + i * 22, regels[i], 2, GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         gfx_tekst(x + w / 2, ty + 40, "MUZIEK", 4, GFX_ACCENT);
@@ -3258,7 +3357,8 @@ static void grafisch(void)
         print("opent de app; sleep de titelbalk om het\n");
         print("venster te verplaatsen, typ in\n");
         print("Notities/Taken/Agenda/Boodschappen,\n");
-        print("klik een taak of boodschap af,\n");
+        print("klik een taak of boodschap af, open in\n");
+        print("Bestanden een map en lees een bestand,\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
@@ -10356,6 +10456,46 @@ static int zoek_bestand(const char *naam)
             str_equal_ci(bestanden_lijst[i].naam, naam))
             return i;
     return -1;
+}
+
+/* Hulpfuncties voor de grafische Bestanden-app */
+static int gfx_aantal_mappen(void) { return aantal_mappen; }
+static int gfx_huidige_map(void) { return huidige_map; }
+static const char *gfx_map_naam(int i)
+{
+    return (i >= 0 && i < aantal_mappen) ? map_namen[i] : "";
+}
+static void gfx_ga_naar_map(int i)
+{
+    if (i >= 0 && i < aantal_mappen)
+        huidige_map = i;
+}
+static int gfx_aantal_bestanden(void)
+{
+    int aantal = 0;
+    for (int i = 0; i < MAX_BESTANDEN; i++)
+        if (bestanden_lijst[i].actief &&
+            bestanden_lijst[i].map == huidige_map)
+            aantal++;
+    return aantal;
+}
+static int gfx_bestand_index(int nth)
+{
+    for (int i = 0; i < MAX_BESTANDEN; i++)
+        if (bestanden_lijst[i].actief &&
+            bestanden_lijst[i].map == huidige_map && nth-- == 0)
+            return i;
+    return -1;
+}
+static const char *gfx_bestand_naam(int idx)
+{
+    return (idx >= 0 && idx < MAX_BESTANDEN)
+               ? bestanden_lijst[idx].naam : "";
+}
+static const char *gfx_bestand_inhoud(int idx)
+{
+    return (idx >= 0 && idx < MAX_BESTANDEN)
+               ? bestanden_lijst[idx].inhoud : "";
 }
 
 static void toon_pad(void)

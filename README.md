@@ -185,6 +185,14 @@ Na de setup begroet Alissa je:
   is dezelfde lijst als bij `koop <tekst>` en
   `gekocht <nummer>`, dus `bewaar` neemt ook
   die mee op schijf.
+  In de Bestanden-app (BESTAND in het dock) zie je
+  links de mappen en rechts de bestanden in de
+  huidige map; klik op een map om erin te gaan
+  (zoals `ga <map>`) en klik op een bestand om de
+  inhoud onderaan te lezen (zoals `lees <naam>`).
+  Dat zijn dezelfde mappen en bestanden als bij
+  `map`, `bestand` en `bestanden`, dus `bewaar`
+  neemt ze mee op schijf.
   Esc (of een toets buiten Notities, Taken,
   Agenda en Boodschappen)
   gaat terug naar tekstmodus. Lukt
@@ -571,6 +579,10 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   typ + Enter zet een nieuwe taak in de lijst
 - [x] Agenda-app grafisch bedienen: typ een afspraak
   + Enter in Kalender/Agenda, zelfde agenda als tekst
+- [x] Boodschappen-app grafisch bedienen: klik vinkt
+  gekocht af, typ + Enter zet een nieuwe boodschap
+- [x] Bestanden-app grafisch bedienen: klik op een map
+  om te openen en op een bestand om te lezen
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
