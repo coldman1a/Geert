@@ -2228,10 +2228,9 @@ static int gfx_logo(void)
  * kalender, taken, notities, agenda, Coldmania) en
  * een dock onderaan. De kaarten tonen echte gegevens
  * van deze sessie. De PS/2-muis beweegt een cursor;
- * klikken op dock of kaart toont welke app gekozen
- * is. Druk op een toets om terug te gaan.
- * Eerlijk: klikken opent de app nog niet, het geeft
- * alleen een melding onderaan het scherm. */
+ * klikken op dock of kaart opent de app in een
+ * venster; de rode stoplichtknop sluit het weer.
+ * Druk op een toets om terug te gaan naar tekst. */
 #define GFX_DONKER  0x00141828
 #define GFX_KAART   0x00f2f2f5
 #define GFX_BALK    0x00e2e2e8
@@ -2273,11 +2272,11 @@ static void gfx_kaart(int x, int y, int breedte, int hoogte,
  * muis aan, leest pakketjes van 3 bytes (knoppen,
  * beweging x, beweging y) en tekent een pijlcursor
  * in het grafische bureaublad. Klikken op het dock
- * of een kaart herkent Alissa en toont onderaan
- * welke app gekozen is.
- * Eerlijk: klikken opent de app nog niet, het geeft
- * alleen een melding. Terug naar tekst doe je met
- * een toets, zoals voorheen. */
+ * of een kaart opent de app in een venster met de
+ * echte gegevens van deze sessie; de rode
+ * stoplichtknop sluit het venster weer en klikken
+ * op een andere app in het dock wisselt. Terug
+ * naar tekst doe je met een toets, zoals voorheen. */
 static int muis_x = 320, muis_y = 240;
 static int muis_knoppen = 0, muis_aan = 0, muis_getekend = 0;
 #define MUIS_BREED 12
@@ -2413,6 +2412,9 @@ static void muis_stop(void)
         (void)inb(0x60);
 }
 
+static void gfx_bureaublad_teken(void);
+static void gfx_app_venster(const char *naam);
+
 /* Welke app/kaart ligt er op (x, y)? 0 = niks */
 static const char *gfx_klik_naam(int x, int y)
 {
@@ -2456,16 +2458,17 @@ static void gfx_muis_lus(void)
     int heeft_muis = muis_start();
     gfx_tekst(320, 448,
               heeft_muis
-                  ? "BEWEEG DE MUIS EN KLIK OP DOCK OF KAART"
+                  ? "KLIK OP DOCK OF KAART OM APP TE OPENEN"
                   : "GEEN MUIS GEVONDEN",
               1, 0x0090a8c8);
-    gfx_tekst(320, 460, "DRUK OP EEN TOETS OM TERUG TE GAAN",
+    gfx_tekst(320, 460, "RODE KNOP SLUIT - TOETS = TERUG NAAR TEKST",
               1, 0x0090a8c8);
     if (heeft_muis)
         muis_cursor_teken();
 
     u8 pakket[3];
     int idx = 0;
+    const char *open_app = 0;
     for (;;) {
         u8 status = inb(0x64);
         if (!(status & 1))
@@ -2504,20 +2507,39 @@ static void gfx_muis_lus(void)
         }
         if (klik) {
             const char *naam = gfx_klik_naam(muis_x, muis_y);
-            char regel[64];
-            int n;
-            if (naam) {
-                n = voeg_toe(regel, 0, "GEKOZEN: ");
-                n = voeg_toe(regel, n, naam);
-                n = voeg_toe(regel, n,
-                             " - OPENT NOG NIET, ALLEEN MELDING");
-            } else {
-                n = voeg_toe(regel, 0,
-                             "GEKLIKT OP BUREAUBLAD - NIKS GEKOZEN");
-            }
-            (void)n;
             muis_cursor_wis();
-            gfx_melding(regel);
+            if (open_app && muis_x >= 96 && muis_x < 116 &&
+                muis_y >= 58 && muis_y < 78) {
+                /* Rode stoplichtknop van het app-venster */
+                open_app = 0;
+                gfx_bureaublad_teken();
+                gfx_vlak(0, 440, GFX_BREED, 40, GFX_DONKER);
+                gfx_tekst(320, 448,
+                          "KLIK OP DOCK OF KAART OM APP TE OPENEN",
+                          1, 0x0090a8c8);
+                gfx_tekst(320, 460,
+                          "RODE KNOP SLUIT - TOETS = TERUG NAAR TEKST",
+                          1, 0x0090a8c8);
+            } else if (naam && !str_equal_ci(naam, "MENUBALK") &&
+                       (!open_app || muis_y >= 368 ||
+                        !str_equal_ci(naam, open_app))) {
+                /* App openen (of wisselen via het dock).
+                 * Eerst bureaublad opnieuw, zodat het oude
+                 * venster weg is, dan het nieuwe venster. */
+                if (open_app)
+                    gfx_bureaublad_teken();
+                open_app = naam;
+                gfx_app_venster(naam);
+                gfx_vlak(0, 440, GFX_BREED, 40, GFX_DONKER);
+                gfx_tekst(320, 448,
+                          "RODE KNOP SLUIT DIT VENSTER",
+                          1, 0x0090a8c8);
+                gfx_tekst(320, 460,
+                          "KLIK DOCK OM TE WISSELEN - TOETS = TEKST",
+                          1, 0x0090a8c8);
+            } else if (!open_app) {
+                gfx_melding("GEKLIKT OP BUREAUBLAD - NIKS GEKOZEN");
+            }
             muis_cursor_teken();
         }
         muis_knoppen = knoppen;
@@ -2526,7 +2548,7 @@ static void gfx_muis_lus(void)
     muis_stop();
 }
 
-static int gfx_bureaublad(void)
+static void gfx_bureaublad_teken(void)
 {
     static const char *dagen_kort[] = {
         "ZO", "MA", "DI", "WO", "DO", "VR", "ZA"
@@ -2538,21 +2560,6 @@ static int gfx_bureaublad(void)
     static const int dagen_per_maand[] = {
         31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
     };
-    u16 vbe_id = vbe_lees(0);
-    if (vbe_id < 0xb0c0 || vbe_id > 0xb0c6)
-        return 0;                           /* geen Bochs-VBE */
-    u32 fb = vga_framebuffer();
-    if (!fb)
-        return 0;
-    gfx_fb = (volatile u32 *)fb;
-    vga_bewaar();
-
-    vbe_schrijf(4, 0x00);                   /* eerst uit */
-    vbe_schrijf(1, GFX_BREED);
-    vbe_schrijf(2, GFX_HOOG);
-    vbe_schrijf(3, 32);                     /* 32-bit kleur */
-    vbe_schrijf(4, 0x41);                   /* aan + framebuffer */
-
     struct rtc t;
     rtc_lees(&t);
     char regel[64];
@@ -2754,6 +2761,142 @@ static int gfx_bureaublad(void)
         }
     }
 
+}
+
+/* App-venster openen: groot venster in het midden met
+ * stoplichtknoppen en de echte gegevens van deze
+ * sessie. De rode knop (links bovenaan) sluit weer. */
+static void gfx_app_venster(const char *naam)
+{
+    const int x = 90, y = 52, w = 460, h = 300;
+    char regel[64];
+    int n;
+    struct rtc t;
+    rtc_lees(&t);
+    gfx_kaart(x, y, w, h, naam);
+    int tx = x + 24, ty = y + 44;
+
+    if (str_equal_ci(naam, "NOTITIES")) {
+        if (heeft_notitie) {
+            gfx_tekst_max(tx, ty, notitie_tekst, 52, 2, GFX_TEKST);
+            if (str_len(notitie_tekst) > 26)
+                gfx_tekst_max(tx, ty + 24, notitie_tekst + 26,
+                              52, 2, GFX_TEKST);
+        } else {
+            gfx_tekst_links(tx, ty, "NOG GEEN NOTITIE.", 2, GFX_ZACHT);
+        }
+        gfx_tekst_links(tx, y + h - 40,
+                        "NIEUWE NOTITIE: TYP NOTITIE TEKST",
+                        1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "TAKEN")) {
+        if (aantal_taken == 0)
+            gfx_tekst_links(tx, ty, "GEEN TAKEN. ALLES KLAAR!",
+                            2, GFX_ZACHT);
+        for (int i = 0; i < aantal_taken && i < 8; i++) {
+            n = voeg_getal_toe(regel, 0, i + 1);
+            n = voeg_toe(regel, n, taken_klaar[i] ? ". [X] " : ". [ ] ");
+            n = voeg_toe(regel, n, taken_lijst[i]);
+            gfx_tekst_max(tx, ty + i * 24, regel, 52, 2,
+                          taken_klaar[i] ? GFX_ZACHT : GFX_TEKST);
+        }
+        gfx_tekst_links(tx, y + h - 40,
+                        "NIEUWE TAAK: TYP TAAK TEKST", 1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "KALENDER") ||
+               str_equal_ci(naam, "AGENDA")) {
+        n = voeg_twee_toe(regel, 0, t.day);
+        n = voeg_toe(regel, n, "/");
+        n = voeg_twee_toe(regel, n, t.month);
+        n = voeg_toe(regel, n, "/");
+        n = voeg_getal_toe(regel, n, t.year);
+        gfx_tekst(x + w / 2, ty, regel, 4, GFX_ACCENT);
+        if (aantal_agenda == 0)
+            gfx_tekst_links(tx, ty + 56, "GEEN AFSPRAKEN.",
+                            2, GFX_ZACHT);
+        for (int i = 0; i < aantal_agenda && i < 6; i++) {
+            n = voeg_getal_toe(regel, 0, i + 1);
+            n = voeg_toe(regel, n, ". ");
+            n = voeg_toe(regel, n, agenda_lijst[i]);
+            gfx_tekst_max(tx, ty + 56 + i * 24, regel, 52, 2, GFX_TEKST);
+        }
+        gfx_tekst_links(tx, y + h - 40,
+                        "AFSPRAAK: TYP AGENDA TEKST", 1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "COLDMANIA")) {
+        gfx_logo_teken(x + 90, y + 150, 70, 4, 0x00111111, GFX_KAART);
+        gfx_tekst_links(x + 190, ty + 20, "COLDMANIA.BE", 3, GFX_ACCENT);
+        gfx_tekst_links(x + 190, ty + 64, "JOUW SITE, ALS APP",
+                        2, GFX_TEKST);
+        gfx_tekst_links(x + 190, ty + 96, "LEDEN, TIJDLIJN,",
+                        1, GFX_ZACHT);
+        gfx_tekst_links(x + 190, ty + 110, "BERICHTEN EN MEER.",
+                        1, GFX_ZACHT);
+        gfx_tekst_links(tx, y + h - 40,
+                        "ECHT OPENEN: TYP VEILIG COLDMANIA.BE",
+                        1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "BROWSER")) {
+        gfx_vlak(tx, ty, w - 48, 30, 0x00ffffff);
+        gfx_vlak(tx, ty, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, ty + 29, w - 48, 1, GFX_RAND);
+        gfx_tekst_links(tx + 12, ty + 8, "HTTPS://COLDMANIA.BE",
+                        2, GFX_TEKST);
+        gfx_tekst_links(tx, ty + 56, "DE BROWSER VAN GEERT,",
+                        2, GFX_TEKST);
+        gfx_tekst_links(tx, ty + 84, "IN NETSCAPE-STIJL.",
+                        2, GFX_TEKST);
+        gfx_tekst_links(tx, y + h - 40,
+                        "OPENEN: TYP BROWSER OF VEILIG ADRES",
+                        1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "KLOK")) {
+        n = voeg_twee_toe(regel, 0, t.hour);
+        n = voeg_toe(regel, n, ":");
+        n = voeg_twee_toe(regel, n, t.min);
+        n = voeg_toe(regel, n, ":");
+        n = voeg_twee_toe(regel, n, t.sec);
+        gfx_tekst(x + w / 2, ty + 60, regel, 6, GFX_ACCENT);
+        gfx_tekst(x + w / 2, ty + 140, "ALISSA HOUDT DE TIJD BIJ",
+                  1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "HELP")) {
+        static const char *regels[] = {
+            "KLIK OP DOCK OF KAART: APP OPENT",
+            "RODE KNOP: VENSTER SLUITEN",
+            "TOETS: TERUG NAAR TEKST BIJ ALISSA",
+            "",
+            "TYP HELP VOOR ALLE COMMANDO'S,",
+            "ZOALS NOTITIE, TAAK, AGENDA,",
+            "BROWSER, VEILIG EN BEWAAR."
+        };
+        for (int i = 0; i < 7; i++)
+            gfx_tekst_links(tx, ty + i * 24, regels[i], 2, GFX_TEKST);
+    } else if (str_equal_ci(naam, "MUZIEK")) {
+        gfx_tekst(x + w / 2, ty + 40, "MUZIEK", 4, GFX_ACCENT);
+        gfx_tekst(x + w / 2, ty + 110,
+                  "ALISSA SPEELT VADER JACOB", 1, GFX_ZACHT);
+        gfx_tekst_links(tx, y + h - 40,
+                        "AFSPELEN: TYP MUZIEK", 1, GFX_ZACHT);
+    } else {                                /* SPEL en rest */
+        gfx_tekst(x + w / 2, ty + 40, "SPEL", 4, GFX_ACCENT);
+        gfx_tekst(x + w / 2, ty + 110,
+                  "RAAD HET GETAL VAN 1 TOT 10", 1, GFX_ZACHT);
+        gfx_tekst_links(tx, y + h - 40,
+                        "SPELEN: TYP SPEL", 1, GFX_ZACHT);
+    }
+}
+
+static int gfx_bureaublad(void)
+{
+    u16 vbe_id = vbe_lees(0);
+    if (vbe_id < 0xb0c0 || vbe_id > 0xb0c6)
+        return 0;                           /* geen Bochs-VBE */
+    u32 fb = vga_framebuffer();
+    if (!fb)
+        return 0;
+    gfx_fb = (volatile u32 *)fb;
+    vga_bewaar();
+    vbe_schrijf(4, 0x00);                   /* eerst uit */
+    vbe_schrijf(1, GFX_BREED);
+    vbe_schrijf(2, GFX_HOOG);
+    vbe_schrijf(3, 32);                     /* 32-bit kleur */
+    vbe_schrijf(4, 0x41);                   /* aan + framebuffer */
+    gfx_bureaublad_teken();
     gfx_muis_lus();
     vbe_schrijf(4, 0x00);                   /* grafisch uit */
     vga_herstel();                          /* tekstmodus terug */
@@ -2772,8 +2915,8 @@ static void grafisch(void)
         print(":\n640x480, menubalk, vensters met\n");
         print("stoplichtknoppen en dock, zoals een iMac.\n");
         print("De muis werkt: klikken op dock of kaart\n");
-        print("toont welke app gekozen is. Eerlijk: de\n");
-        print("app opent nog niet, alleen een melding.\n");
+        print("opent de app in een venster; de rode\n");
+        print("stoplichtknop sluit het weer.\n");
         return;
     }
     print("Grafisch lukt hier niet (geen framebuffer),\n");
@@ -2825,8 +2968,8 @@ static void logo(void)
         print(": 640x480 grafisch, hexagram met klavertje.\n");
         print("Typ 'grafisch' voor het grafische\n");
         print("bureaublad met vensters en dock.\n");
-        print("Daar werkt ook de muis: klikken toont\n");
-        print("welke app gekozen is.\n");
+        print("Daar werkt ook de muis: klikken opent\n");
+        print("de app in een venster.\n");
         return;
     }
     /* Terugval: logo in tekstmodus */
@@ -10468,7 +10611,7 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  grafisch/muis, bureaublad, logo - iMac-look + muis\n");
+        print("  grafisch/muis - klik dock: app opent, rood sluit\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");

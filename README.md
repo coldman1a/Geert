@@ -157,11 +157,14 @@ Na de setup begroet Alissa je:
   Notities, Taken, Muziek, Spel, Coldmania en Help.
   De PS/2-muis werkt: Coldcore beweegt een pijlcursor
   over het bureaublad en klikken op het dock of een
-  kaart toont onderaan welke app gekozen is, bijv.
-  "GEKOZEN: COLDMANIA - OPENT NOG NIET, ALLEEN
-  MELDING". Druk op een toets om terug te gaan naar
-  tekstmodus. Eerlijk: klikken opent de app nog niet,
-  het geeft alleen een melding. Lukt
+  kaart opent de app in een groot venster met
+  stoplichtknoppen en de echte gegevens van deze
+  sessie (Notities, Taken, Kalender/Agenda, Coldmania
+  met het echte logo, Browser, Klok, Muziek, Spel en
+  Help). De rode stoplichtknop sluit het venster
+  weer; klikken op een andere app in het dock
+  wisselt. Druk op een toets om terug te gaan naar
+  tekstmodus. Lukt
   grafisch niet (andere videokaart), dan zegt Alissa
   dat eerlijk en verwijst ze naar `bureaublad`.
 - `coldmania` — Coldmania-app: Geerts site als app in het
@@ -536,9 +539,9 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [x] Grafisch bureaublad eerste stap: vensters en dock
   in echte pixels (`grafisch`, 640x480)
 - [x] Muisdriver: PS/2-cursor in het grafische
-  bureaublad, klikken op dock/kaart toont de gekozen
-  app (`grafisch` of `muis`; opent nog niet, alleen
-  een melding)
+  bureaublad (`grafisch` of `muis`)
+- [x] Apps openen met muisklik: klik op dock/kaart
+  opent app-venster, rode knop sluit, dock wisselt
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
