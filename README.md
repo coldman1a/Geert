@@ -397,6 +397,21 @@ Na de setup begroet Alissa je:
   resultaten er zijn en wat het eerste is. Let op:
   `zoek` alleen blijft het DNS-commando
   (`zoek coldmania.be`).
+- Pijltje omhoog/omlaag aan de prompt — bladeren door
+  je laatste 20 commando's van deze sessie; wat je al
+  getypt had komt terug als je weer helemaal omlaag
+  bladert. Enter voert het getoonde commando uit
+  (aanpassen kan eerst ook, met Backspace).
+- `geschiedenis` (of `historiek`) — je laatste
+  commando's als genummerde lijst. `!!` (of `opnieuw`) doet het
+  laatste commando opnieuw, `!3` (of `opnieuw 3`)
+  nummer 3 uit de lijst en `!vind` (of
+  `opnieuw vind`) het laatste commando dat met
+  vind begint. De `!` staat op Belgische AZERTY
+  naast de è-toets. `geschiedenis wis` maakt de lijst
+  leeg. Bewust alleen in het geheugen: `bewaar` zet
+  de geschiedenis niet op schijf en een
+  slotcode-commando komt er nooit in te staan.
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
   slaap, bloeddruk, routine, planten, sport,
@@ -904,6 +919,14 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   een stuk van een woord; de eerste 12 resultaten
   worden getoond. In de Alissa-chat kent ze ook
   "vind melk" en "zoek melk"
+- [x] Commando-geschiedenis (nieuwe reeks les 11
+  van 20): pijltje omhoog/omlaag bladert door de
+  laatste 20 commando's aan de prompt (concept
+  komt terug bij omlaag), `geschiedenis` toont de
+  genummerde lijst, `!!`/`!3`/`!vind` herhalen een
+  commando en `geschiedenis wis` maakt leeg;
+  alleen in het geheugen, slotcode nooit erin en
+  `bewaar` zet het niet op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

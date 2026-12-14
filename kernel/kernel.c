@@ -26,7 +26,8 @@
  *             bloeddruk, druk, routine, plant, planten,
  *             sport, roei, aquarium, aqua,
  *             herinnering, herinneringen, stappen, stap,
- *             vind, zoeken, wis, hallo, grap
+ *             vind, zoeken, geschiedenis, historiek,
+ *             wis, hallo, grap
  */
 
 typedef unsigned char  u8;
@@ -194,7 +195,7 @@ static void draw_hallo(void)
 /* AZERTY (België) toetsenbord, scancode set 1, zonder shift.
  * 0 = geen teken. */
 static const char azerty_be[128] = {
-    0,  27, '&','e','"','\'','(','-','e','_','c','a',')','=', '\b','\t',
+    0,  27, '&','e','"','\'','(','-','e','!','c','a',')','=', '\b','\t',
     'a','z','e','r','t','y','u','i','o','p','^','$','\n', 0,  'q','s',
     'd','f','g','h','j','k','l','m','u','`', 0,  '*','w','x','c','v',
     'b','n',',',';',':','=', 0,  0,  0,  ' ',
@@ -213,9 +214,15 @@ static const char azerty_be_shift[128] = {
     [0x31]='N', [0x32]='?', [0x33]='.', [0x34]='/', [0x35]='+',
 };
 
+/* Speciale toetsen (pijltjes) krijgen een eigen code,
+ * zodat lees_regel_met_geschiedenis ze herkent. */
+#define TOETS_OMHOOG 1
+#define TOETS_OMLAAG 2
+
 static char keyboard_read(void)
 {
     static int shift = 0;
+    static int uitgebreid = 0;  /* vorige byte was 0xe0 */
     for (;;) {
         u8 status = inb(0x64);
         if (status & 1) {
@@ -229,6 +236,22 @@ static char keyboard_read(void)
             if (scancode == 0xaa || scancode == 0xb6) {
                 shift = 0;              /* shift losgelaten */
                 continue;
+            }
+            if (scancode == 0xe0) {
+                uitgebreid = 1;         /* pijltje enz. volgt */
+                continue;
+            }
+            if (uitgebreid) {
+                uitgebreid = 0;
+                if (scancode & 0x80)
+                    continue;           /* pijltje losgelaten */
+                if (scancode == 0x48)
+                    return TOETS_OMHOOG;
+                if (scancode == 0x50)
+                    return TOETS_OMLAAG;
+                if (scancode == 0x1c)
+                    return '\n';       /* Enter op numeriek bord */
+                continue;               /* andere speciale toets */
             }
             if (scancode & 0x80)
                 continue;               /* toets losgelaten */
@@ -297,6 +320,243 @@ static int str_equal_ci(const char *a, const char *b)
         i++;
     }
     return a[i] == b[i];
+}
+
+/* --- Commando-geschiedenis (nieuwe reeks, les 11) ---
+ * Alissa onthoudt de laatste 20 commando's van deze
+ * sessie. Met pijltje omhoog/omlaag blader je erdoor
+ * aan de prompt, 'geschiedenis' toont de lijst en
+ * '!!' doet het laatste commando opnieuw ('!3' nummer
+ * 3, '!vind' het laatste dat met vind begint).
+ * Bewust alleen in het geheugen: bewaar zet de
+ * geschiedenis niet op schijf, en een slotcode-
+ * commando komt er nooit in te staan. */
+#define MAX_GESCHIEDENIS 20
+#define GESCHIEDENIS_LENGTE 96
+static char geschiedenis_lijst[MAX_GESCHIEDENIS]
+                              [GESCHIEDENIS_LENGTE];
+static int aantal_geschiedenis = 0;
+
+static int geschiedenis_is_geheim(const char *cmd)
+{
+    char woord[16];
+    int i = 0;
+    while (*cmd == ' ')
+        cmd++;
+    while (cmd[i] && cmd[i] != ' ' && i < 15) {
+        woord[i] = cmd[i];
+        i++;
+    }
+    woord[i] = '\0';
+    /* Slotcode nooit, en 'geschiedenis' zelf ook niet,
+     * anders staat de lijst vol met zichzelf. */
+    return str_equal_ci(woord, "slot") ||
+           str_equal_ci(woord, "wachtwoord") ||
+           str_equal_ci(woord, "geschiedenis") ||
+           str_equal_ci(woord, "historiek");
+}
+
+static void geschiedenis_voeg_toe(const char *cmd)
+{
+    while (*cmd == ' ')
+        cmd++;
+    if (!*cmd || geschiedenis_is_geheim(cmd))
+        return;
+    if (aantal_geschiedenis > 0) {
+        const char *laatste =
+            geschiedenis_lijst[aantal_geschiedenis - 1];
+        int i = 0;
+        while (laatste[i] && cmd[i] && laatste[i] == cmd[i])
+            i++;
+        if (!laatste[i] && !cmd[i])
+            return;             /* zelfde als vorige */
+    }
+    if (aantal_geschiedenis >= MAX_GESCHIEDENIS) {
+        for (int i = 1; i < MAX_GESCHIEDENIS; i++)
+            kopieer_tekst(geschiedenis_lijst[i - 1],
+                          geschiedenis_lijst[i],
+                          GESCHIEDENIS_LENGTE);
+        aantal_geschiedenis = MAX_GESCHIEDENIS - 1;
+    }
+    kopieer_tekst(geschiedenis_lijst[aantal_geschiedenis],
+                  cmd, GESCHIEDENIS_LENGTE);
+    aantal_geschiedenis++;
+}
+
+static void geschiedenis_toon(const char *arg)
+{
+    if (str_equal_ci(arg, "wis")) {
+        aantal_geschiedenis = 0;
+        print("Geschiedenis gewist. Ik begin opnieuw, ");
+        print(gebruikersnaam);
+        print(".\n");
+        return;
+    }
+    if (!aantal_geschiedenis) {
+        print("Nog geen geschiedenis, ");
+        print(gebruikersnaam);
+        print(". Typ eerst een commando.\n");
+        print("Daarna: pijltje omhoog = vorig commando.\n");
+        return;
+    }
+    print("Je laatste commando's, ");
+    print(gebruikersnaam);
+    print(":\n");
+    for (int i = 0; i < aantal_geschiedenis; i++) {
+        print("  ");
+        print_number(i + 1);
+        print(". ");
+        print(geschiedenis_lijst[i]);
+        put_char('\n');
+    }
+    print("Pijltje omhoog/omlaag bladert aan de prompt.\n");
+    print("!! = laatste opnieuw, !");
+    print_number(aantal_geschiedenis);
+    print(" = nummer, geschiedenis wis = leeg.\n");
+}
+
+/* '!!', '!3' of '!vind' herhalen. Geeft 1 als gevonden
+ * (uit gevuld), -1 als het een herhaling is die niet
+ * bestaat, 0 als het geen herhaling is. */
+static int geschiedenis_herhaling(const char *cmd,
+                                  char *uit, int max)
+{
+    while (*cmd == ' ')
+        cmd++;
+    /* 'opnieuw', 'opnieuw 3' en 'opnieuw vind' mogen
+     * ook, voor wie de !-toets niet vindt. */
+    if (cmd[0] != '!') {
+        const char *woord = "opnieuw";
+        int i = 0;
+        while (woord[i] && klein(cmd[i]) == woord[i])
+            i++;
+        if (woord[i] || (cmd[i] && cmd[i] != ' '))
+            return 0;
+        cmd += i;
+        while (*cmd == ' ')
+            cmd++;
+        if (!aantal_geschiedenis)
+            return -1;
+        if (!*cmd) {
+            kopieer_tekst(uit,
+                geschiedenis_lijst[aantal_geschiedenis - 1],
+                max);
+            return 1;
+        }
+        /* Maak er intern '!...' van en ga verder */
+        char samen[GESCHIEDENIS_LENGTE];
+        samen[0] = '!';
+        kopieer_tekst(samen + 1, cmd, sizeof(samen) - 1);
+        return geschiedenis_herhaling(samen, uit, max);
+    }
+    if (!cmd[1])
+        return 0;
+    if (!aantal_geschiedenis)
+        return -1;
+    if (cmd[1] == '!' && !cmd[2]) {
+        kopieer_tekst(uit,
+            geschiedenis_lijst[aantal_geschiedenis - 1], max);
+        return 1;
+    }
+    int alleen_cijfers = 1;
+    int nummer = 0;
+    for (int i = 1; cmd[i]; i++) {
+        if (cmd[i] < '0' || cmd[i] > '9') {
+            alleen_cijfers = 0;
+            break;
+        }
+        nummer = nummer * 10 + (cmd[i] - '0');
+    }
+    if (alleen_cijfers) {
+        if (nummer < 1 || nummer > aantal_geschiedenis)
+            return -1;
+        kopieer_tekst(uit, geschiedenis_lijst[nummer - 1],
+                      max);
+        return 1;
+    }
+    /* Laatste commando dat met deze tekst begint */
+    for (int i = aantal_geschiedenis - 1; i >= 0; i--) {
+        int j = 0;
+        while (cmd[1 + j] && geschiedenis_lijst[i][j] &&
+               klein(cmd[1 + j]) ==
+                   klein(geschiedenis_lijst[i][j]))
+            j++;
+        if (!cmd[1 + j]) {
+            kopieer_tekst(uit, geschiedenis_lijst[i], max);
+            return 1;
+        }
+    }
+    return -1;
+}
+
+/* Regel lezen aan de hoofd-prompt, met pijltje
+ * omhoog/omlaag door de geschiedenis. Wat je al
+ * getypt had komt terug als je weer omlaag bladert
+ * tot voorbij het nieuwste commando. */
+static void lees_regel_met_geschiedenis(char *buf, int max)
+{
+    int lengte = 0;
+    int positie = aantal_geschiedenis;
+    int start_x = cursor_x;
+    int start_y = cursor_y;
+    char concept[GESCHIEDENIS_LENGTE];
+    concept[0] = '\0';
+    buf[0] = '\0';
+    for (;;) {
+        char c = keyboard_read();
+        if (c == TOETS_OMHOOG || c == TOETS_OMLAAG) {
+            int nieuwe = positie;
+            if (c == TOETS_OMHOOG && positie > 0)
+                nieuwe = positie - 1;
+            if (c == TOETS_OMLAAG &&
+                positie < aantal_geschiedenis)
+                nieuwe = positie + 1;
+            if (nieuwe == positie)
+                continue;
+            if (positie == aantal_geschiedenis)
+                kopieer_tekst(concept, buf, sizeof(concept));
+            positie = nieuwe;
+            const char *tekst =
+                positie == aantal_geschiedenis
+                    ? concept
+                    : geschiedenis_lijst[positie];
+            int oud = lengte;
+            kopieer_tekst(buf, tekst, max);
+            lengte = str_len(buf);
+            /* Oude tekst wissen en nieuwe tekenen, ook
+             * als de regel over twee schermregels liep
+             * of het scherm onderaan verschoof. */
+            int verschuiving = start_y +
+                (start_x + oud) / VGA_WIDTH - (VGA_HEIGHT - 1);
+            int teken_y = start_y -
+                (verschuiving > 0 ? verschuiving : 0);
+            int wissen = oud > lengte ? oud : lengte;
+            for (int i = 0; i < wissen; i++) {
+                int plek = start_x + i;
+                put_at(plek % VGA_WIDTH,
+                       teken_y + plek / VGA_WIDTH,
+                       ' ', attr_text);
+            }
+            cursor_x = start_x;
+            cursor_y = teken_y;
+            start_y = teken_y;
+            print(buf);
+        } else if (c == '\n') {
+            put_char('\n');
+            break;
+        } else if (c == '\b') {
+            if (lengte > 0) {
+                lengte--;
+                buf[lengte] = '\0';
+                put_char('\b');
+            }
+        } else if (c >= ' ' && c < 127 && lengte < max - 1) {
+            buf[lengte++] = c;
+            buf[lengte] = '\0';
+            put_char(c);
+        }
+    }
+    buf[lengte] = '\0';
 }
 
 /* Klok en datum uit de CMOS/RTC-chip lezen */
@@ -5872,7 +6132,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, "
-                           "herinneringen, vandaag, week, water, slaap, routine, planten, sport, stappen, taken, agenda, gewicht, calorieen of een grap. Zoeken kan met vind melk.");
+                           "herinneringen, vandaag, week, water, slaap, routine, planten, sport, stappen, taken, agenda, gewicht, calorieen of een grap. Vind melk zoekt; pijltje omhoog herhaalt.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -7617,11 +7877,12 @@ static void gfx_app_venster(const char *naam)
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "VIND <WOORD>: ZOEK IN ALLES (TEKST)",
+            "PIJLTJE OMHOOG: VORIG COMMANDO (TEKST)",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
-        for (int i = 0; i < 17; i++)
-            gfx_tekst_links(tx, ty - 6 + i * 15, regels[i], 2,
+        for (int i = 0; i < 18; i++)
+            gfx_tekst_links(tx, ty - 6 + i * 14, regels[i], 2,
                             GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         static const char *liedjes[] = {
@@ -16287,6 +16548,8 @@ static void voer_commando_uit(const char *cmd)
         print("  herinneringen - lijst, herinnering klaar 1\n");
         print("  stappen 6500 - noteer, stappen - lijst+doel\n");
         print("  vind melk - zoek in alles wat je noteerde\n");
+        print("  pijltje omhoog/omlaag - vorig commando\n");
+        print("  geschiedenis - lijst, opnieuw/!! - herhaal\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -16393,6 +16656,9 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "vind") ||
                str_equal_ci(woord, "zoeken")) {
         vind(arg);
+    } else if (str_equal_ci(woord, "geschiedenis") ||
+               str_equal_ci(woord, "historiek")) {
+        geschiedenis_toon(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();
@@ -16620,7 +16886,23 @@ void kernel_main(void)
     char regel[96];
     for (;;) {
         print("> ");
-        lees_regel(regel, sizeof(regel));
-        voer_commando_uit(regel);
+        lees_regel_met_geschiedenis(regel, sizeof(regel));
+        char herhaald[GESCHIEDENIS_LENGTE];
+        int herhaling = geschiedenis_herhaling(
+            regel, herhaald, sizeof(herhaald));
+        if (herhaling > 0) {
+            print("Ik doe opnieuw: ");
+            print(herhaald);
+            print("\n");
+            voer_commando_uit(herhaald);
+        } else if (herhaling < 0) {
+            print("Dat commando vind ik niet in je ");
+            print("geschiedenis, ");
+            print(gebruikersnaam);
+            print(". Typ 'geschiedenis' voor de lijst.\n");
+        } else {
+            geschiedenis_voeg_toe(regel);
+            voer_commando_uit(regel);
+        }
     }
 }
