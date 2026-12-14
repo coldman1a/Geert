@@ -1213,6 +1213,30 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   schijf. Eerlijk: de programma's zelf zijn nog
   steeds ingebouwd of reeksen commando's die
   Alissa uitvoert, geen losse machinecode
+- [x] Programma's leren rekenen en groter/kleiner
+  kiezen (nieuwe reeks les 7 van 10): een eigen
+  programma kan nu zelf rekenen, zoals echte
+  programma's. `zet score = 5 + 3` rekent Alissa
+  meteen uit (score = 8) en `zet score = $score + 1`
+  telt er een bij, dus een teller kan ook. Hele
+  getallen met + - * x /; delen door nul en te
+  grote getallen weigert ze netjes, tekst blijft
+  gewoon tekst (`zet naam = Geert`). Kiezen kan
+  nu ook met groter/kleiner: `als $score > 5 zeg
+  Goed; anders zeg Jammer`, ook <, >= en <= of
+  groter/kleiner dan; met woorden in plaats van
+  getallen legt Alissa het netjes uit. De toets
+  naast de W op AZERTY België typt nu ook echt
+  < en met shift >. Alissa Studio toont het
+  groter: VARIABELEN, HERHAAL, ALS EN REKENEN in
+  de kop en ZET SCORE = 5 + 3 - ALS $SCORE > 5
+  ZEG GOED onderaan, met het echte
+  Coldmania-logo. `help`, grafische Help en
+  Alissa-chat kennen rekenen/groter en `bewaar`
+  zet het programma op schijf. Eerlijk: de
+  programma's zelf zijn nog steeds ingebouwd of
+  reeksen commando's die Alissa uitvoert, geen
+  losse machinecode
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

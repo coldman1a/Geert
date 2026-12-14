@@ -212,6 +212,7 @@ static const char azerty_be[128] = {
     'a','z','e','r','t','y','u','i','o','p','^','$','\n', 0,  'q','s',
     'd','f','g','h','j','k','l','m','u','`', 0,  '*','w','x','c','v',
     'b','n',',',';',':','=', 0,  0,  0,  ' ',
+    [0x56]='<',   /* toets naast W op AZERTY België (les 7) */
 };
 
 /* Met shift: cijfers op de bovenste rij en hoofdletters (AZERTY België) */
@@ -225,6 +226,7 @@ static const char azerty_be_shift[128] = {
     [0x23]='H', [0x24]='J', [0x25]='K', [0x26]='L', [0x27]='M',
     [0x2c]='W', [0x2d]='X', [0x2e]='C', [0x2f]='V', [0x30]='B',
     [0x31]='N', [0x32]='?', [0x33]='.', [0x34]='/', [0x35]='+',
+    [0x56]='>',   /* shift + toets naast W (les 7) */
 };
 
 /* Speciale toetsen (pijltjes) krijgen een eigen code,
@@ -288,7 +290,7 @@ static char keyboard_read(void)
             if (scancode < 128) {
                 if (shift && azerty_be_shift[scancode])
                     return azerty_be_shift[scancode];
-                if (scancode < 58 && azerty_be[scancode])
+                if (azerty_be[scancode])
                     return azerty_be[scancode];
             }
         }
@@ -7374,7 +7376,9 @@ static void gfx_chat_vraag_stel(const char *vraag)
                gfx_bevat_ci(vraag, "variabele") ||
                gfx_bevat_ci(vraag, "herhaal") ||
                gfx_bevat_ci(vraag, "als") ||
-               gfx_bevat_ci(vraag, "keuze")) {
+               gfx_bevat_ci(vraag, "keuze") ||
+               gfx_bevat_ci(vraag, "rekenen") ||
+               gfx_bevat_ci(vraag, "groter")) {
         n = voeg_toe(a, n, "Klik STUDIO in de "
                            "menubalk: daar zie je je "
                            "programma regel voor regel. "
@@ -7382,7 +7386,9 @@ static void gfx_chat_vraag_stel(const char *vraag)
                            "dan zeg Hallo $naam, en "
                            "herhaal 3 zeg Hoera en "
                            "als $1 = ja zeg Goed; "
-                           "anders zeg Jammer. In "
+                           "anders zeg Jammer. Rekenen "
+                           "kan ook: zet score = 5 + 3 "
+                           "en als $score > 5 zeg Goed. In "
                            "tekst kan het ook: studio.");
     } else if (gfx_bevat_ci(vraag, "bibliotheek") ||
                gfx_bevat_ci(vraag, "mijn apps") ||
@@ -9423,7 +9429,7 @@ static void gfx_bureaublad_teken(void)
                           56, 1, 0x001c5c2e);
         } else {
             gfx_tekst(320, 104,
-                      "VARIABELEN, HERHAAL EN ALS - REGEL VOOR REGEL",
+                      "VARIABELEN, HERHAAL, ALS EN REKENEN",
                       1, GFX_ZACHT);
         }
         /* Links: je programma's als pillen */
@@ -9511,7 +9517,7 @@ static void gfx_bureaublad_teken(void)
         gfx_rond_vlak(398, 330, 162, 36, 12, GFX_ACCENT);
         gfx_tekst(479, 344, "VOORBEELD", 1, 0x00ffffff);
         gfx_tekst(320, 396,
-                  "ALS $1 = JA ZEG GOED - ANDERS ZEG JAMMER",
+                  "ZET SCORE = 5 + 3 - ALS $SCORE > 5 ZEG GOED",
                   1, GFX_ZACHT);
         return;
     }
@@ -11047,7 +11053,7 @@ static void gfx_app_venster(const char *naam)
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "ZOEK = SPOTLIGHT - MONITOR = STOPPEN",
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
-            "TAB AANVULLEN - SNEL = EIGEN COMMANDO",
+            "STUDIO: ZET SCORE = 5+3, ALS > 5",
             "AANDEEL/KOST: DIVIDEND EN MAANDKOSTEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
@@ -11324,6 +11330,8 @@ static void programma_lijst(void)
     print("variabelen (zet naam = Geert, zeg Hallo\n");
     print("$naam), herhaal 3 zeg Hoera en kiezen:\n");
     print("als $1 = ja zeg Goed; anders zeg Jammer.\n");
+    print("Rekenen kan ook: zet score = 5 + 3 en\n");
+    print("als $score > 5 zeg Goed; anders zeg Jammer.\n");
 }
 
 static void programma_start(const char *arg)
@@ -19005,6 +19013,64 @@ static void variabele_uitbreiden(const char *in, char *uit,
     }
     uit[n] = '\0';
 }
+/* --- Rekenen in programma's (les 7 van 10) ---
+ * Een programma kan nu zelf rekenen, zoals echte
+ * programma's:
+ *   zet score = 5 + 3; zeg Score: $score
+ *   zet score = $score + 1
+ *   als $score > 5 zeg Goed; anders zeg Jammer
+ * Alleen hele getallen met + - * x / (delen door
+ * nul en te grote getallen weigert Alissa netjes).
+ * Tekst blijft gewoon tekst: zet naam = Geert. */
+static int som_uitrekenen(const char *tekst, int *uit)
+{
+    const char *p = tekst;
+    int a, b;
+    if (!lees_getal(&p, &a) || a > 99999 || a < -99999)
+        return 0;
+    while (*p == ' ')
+        p++;
+    if (!*p) {                  /* gewoon een getal */
+        *uit = a;
+        return 1;
+    }
+    char op = *p;
+    if (op == 'x' || op == 'X')
+        op = '*';
+    if (op != '+' && op != '-' && op != '*' && op != '/')
+        return 0;
+    p++;
+    if (!lees_getal(&p, &b) || b > 99999 || b < -99999)
+        return 0;
+    while (*p == ' ')
+        p++;
+    if (*p)
+        return 0;               /* rommel erachter */
+    if (op == '+')
+        *uit = a + b;
+    else if (op == '-')
+        *uit = a - b;
+    else if (op == '*')
+        *uit = a * b;
+    else if (b == 0)
+        return 0;               /* delen door nul */
+    else
+        *uit = a / b;
+    return 1;
+}
+static int tekst_is_getal(const char *tekst, int *uit)
+{
+    const char *p = tekst;
+    int waarde;
+    if (!lees_getal(&p, &waarde))
+        return 0;
+    while (*p == ' ')
+        p++;
+    if (*p)
+        return 0;
+    *uit = waarde;
+    return 1;
+}
 static void zet_commando(const char *arg)
 {
     char naam[24];
@@ -19041,6 +19107,7 @@ static void zet_commando(const char *arg)
         print("Zo onthoudt Alissa iets:\n");
         print("zet naam = Geert\n");
         print("Daarna: zeg Hallo $naam\n");
+        print("Rekenen kan ook: zet score = 5 + 3\n");
         print("Naam 2 tot 12 tekens, waarde maximaal 32.\n");
         return;
     }
@@ -19051,6 +19118,20 @@ static void zet_commando(const char *arg)
             print(".\n");
             return;
         }
+    /* $score erin vullen en een som meteen
+     * uitrekenen (les 7): zet score = $score + 1 */
+    char uitgebreid[64];
+    variabele_uitbreiden(rest, uitgebreid,
+                         sizeof(uitgebreid));
+    char waarde[33];
+    int uitkomst, gerekend = 0;
+    if (som_uitrekenen(uitgebreid, &uitkomst) &&
+        str_len(uitgebreid) > 1) {
+        voeg_getal_toe(waarde, 0, uitkomst);
+        gerekend = 1;
+    } else {
+        kopieer_tekst(waarde, uitgebreid, sizeof(waarde));
+    }
     int plek = -1;
     for (int i = 0; i < aantal_variabelen; i++)
         if (str_equal_ci(naam, var_namen[i]))
@@ -19066,11 +19147,16 @@ static void zet_commando(const char *arg)
     }
     kopieer_tekst(var_namen[plek], naam,
                   sizeof(var_namen[plek]));
-    kopieer_tekst(var_waarden[plek], rest,
+    kopieer_tekst(var_waarden[plek], waarde,
                   sizeof(var_waarden[plek]));
     print(naam);
     print(" = ");
-    print(rest);
+    print(waarde);
+    if (gerekend) {
+        print(" (");
+        print(uitgebreid);
+        print(" uitgerekend)");
+    }
     print(" (onthouden, typ 'variabelen')\n");
 }
 static void variabelen_lijst(void)
@@ -19151,6 +19237,10 @@ static void als_uitleg(void)
 {
     print("Zo kiest een programma zelf:\n");
     print("als $1 = ja zeg Goed zo; anders zeg Jammer\n");
+    print("Groter/kleiner kan ook (les 7):\n");
+    print("zet score = 5 + 3\n");
+    print("als $score > 5 zeg Goed; anders zeg Jammer\n");
+    print("Ook <, >= en <=, of groter/kleiner dan.\n");
     print("In een programma: maak programma keuze\n");
     print("als $1 = ja zeg Goed zo; anders zeg Jammer\n");
     print("Daarna: draai keuze ja  of  draai keuze nee\n");
@@ -19160,20 +19250,87 @@ static void als_commando(const char *arg)
     char uitgebreid[96];
     variabele_uitbreiden(arg ? arg : "", uitgebreid,
                          sizeof(uitgebreid));
+    /* Links, teken (= > < >= <= of groter/kleiner
+     * dan) en rechts eruit halen; spaties rond het
+     * teken mogen, maar hoeven niet. */
     char links[24], rechts[24];
-    const char *rest = eerste_woord(uitgebreid, links,
-                                    sizeof(links));
-    while (*rest == ' ' || *rest == '=')
-        rest++;
-    rest = eerste_woord(rest, rechts, sizeof(rechts));
-    while (*rest == ' ')
-        rest++;
+    const char *p = uitgebreid;
+    int n = 0;
+    while (*p && *p != ' ' && *p != '=' && *p != '>' &&
+           *p != '<' && n < 23)
+        links[n++] = *p++;
+    links[n] = '\0';
+    while (*p == ' ')
+        p++;
+    int teken = 0;              /* 0 =  1 >  2 <  3 >=  4 <= */
+    if (p[0] == '>' && p[1] == '=') {
+        teken = 3;
+        p += 2;
+    } else if (p[0] == '<' && p[1] == '=') {
+        teken = 4;
+        p += 2;
+    } else if (*p == '>') {
+        teken = 1;
+        p++;
+    } else if (*p == '<') {
+        teken = 2;
+        p++;
+    } else if (*p == '=') {
+        p++;
+    } else {
+        char woord[24];
+        const char *na = eerste_woord(p, woord,
+                                      sizeof(woord));
+        if (str_equal_ci(woord, "groter") ||
+            str_equal_ci(woord, "kleiner")) {
+            teken = str_equal_ci(woord, "groter") ? 1 : 2;
+            p = na;
+            while (*p == ' ')
+                p++;
+            char dan[24];
+            const char *na_dan = eerste_woord(p, dan,
+                                              sizeof(dan));
+            if (str_equal_ci(dan, "dan"))
+                p = na_dan;
+        }
+    }
+    while (*p == ' ')
+        p++;
+    n = 0;
+    while (*p && *p != ' ' && n < 23)
+        rechts[n++] = *p++;
+    rechts[n] = '\0';
+    while (*p == ' ')
+        p++;
+    const char *rest = p;
     if (!*links || !*rechts || !als_commando_ok(rest)) {
         als_laatste = -1;
         als_uitleg();
         return;
     }
-    als_laatste = str_equal_ci(links, rechts) ? 1 : 0;
+    int lgetal, rgetal;
+    int beide_getal = tekst_is_getal(links, &lgetal) &&
+                      tekst_is_getal(rechts, &rgetal);
+    if (teken && !beide_getal) {
+        als_laatste = -1;
+        print("Groter/kleiner kan alleen met getallen, ");
+        print(gebruikersnaam);
+        print(".\n");
+        als_uitleg();
+        return;
+    }
+    if (teken == 1)
+        als_laatste = lgetal > rgetal;
+    else if (teken == 2)
+        als_laatste = lgetal < rgetal;
+    else if (teken == 3)
+        als_laatste = lgetal >= rgetal;
+    else if (teken == 4)
+        als_laatste = lgetal <= rgetal;
+    else if (beide_getal)
+        als_laatste = lgetal == rgetal;
+    else
+        als_laatste = str_equal_ci(links, rechts) ? 1 : 0;
     if (als_laatste)
         voer_commando_uit(rest);
 }
@@ -20919,6 +21076,7 @@ static void voer_commando_uit(const char *cmd)
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
         print("  als $1 = ja zeg Goed; anders zeg Jammer\n");
+        print("  zet score = 5 + 3, als $score > 5 zeg Goed\n");
         print("  installeer ochtend, verwijder ochtend\n");
         print("  maak programma ochtend zeg Hallo; vandaag\n");
         print("  draai ochtend - eigen programma, eigenprogrammas\n");
