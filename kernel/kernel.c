@@ -32,7 +32,9 @@
  *             abonnement, abonnementen, wis, hallo, grap,
  *             spotlight, zoekprogramma, maak, draai,
  *             eigenprogrammas, mijnprogrammas, zeg,
- *             monitor, activiteit, taakbeheer
+ *             monitor, activiteit, taakbeheer,
+ *             winkel, appstore, programmawinkel,
+ *             installeer, verwijder
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -541,7 +543,9 @@ static const char *const commando_namen[] = {
     "spotlight", "zoekprogramma", "maak",
     "maakprogramma", "draai", "eigenprogrammas",
     "mijnprogrammas", "zeg", "monitor", "activiteit",
-    "taakbeheer", 0
+    "taakbeheer", "winkel", "appstore",
+    "programmawinkel", "installeer", "verwijder",
+    "verwijderprogramma", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6715,6 +6719,12 @@ static int gfx_bestand_gekozen = -1;
  * de bestanden verderop. */
 static int gfx_eigen_aantal(void);
 static const char *gfx_eigen_naam(int nth);
+/* Programmawinkel (les 20): catalogus verderop,
+ * installeren/verwijderen bij de eigen programma's. */
+static int gfx_winkel_geinstalleerd(int i);
+static int gfx_winkel_aantal_geinstalleerd(void);
+static int gfx_winkel_installeer(int i);
+static int gfx_winkel_verwijder(int i);
 static void eigen_programma_draai(const char *arg);
 static void voer_commando_uit(const char *cmd);
 static int gfx_aantal_draait(void);
@@ -6731,13 +6741,15 @@ static const char *gfx_klik_naam(int x, int y)
         return apps[(x - 43) / 46];         /* dock */
     if (y < 26 && x < 96)
         return "INSTELLINGEN";  /* logo + GEERT in menubalk */
-    if (y < 26 && x >= 196 && x < 308)
+    if (y < 26 && x >= 148 && x < 200)
+        return "WINKEL";        /* Programmawinkel (les 20) */
+    if (y < 26 && x >= 200 && x < 274)
         return "MONITOR";       /* Activiteitenmonitor */
-    if (y < 26 && x >= 308 && x < 404)
+    if (y < 26 && x >= 274 && x < 356)
         return "PROGRAMMAS";    /* programma's in menubalk */
-    if (y < 26 && x >= 404 && x < 462)
+    if (y < 26 && x >= 356 && x < 408)
         return "MISSIE";        /* Mission Control */
-    if (y < 26 && x >= 462 && x < 512)
+    if (y < 26 && x >= 408 && x < 460)
         return "ZOEK";          /* Spotlight (les 18) */
     if (y < 26)
         return "MENUBALK";
@@ -7253,6 +7265,17 @@ static void gfx_chat_vraag_stel(const char *vraag)
             n = voeg_toe(a, n, ". Typ routine in tekst "
                                "om af te vinken.");
         }
+    } else if (gfx_bevat_ci(vraag, "winkel") ||
+               gfx_bevat_ci(vraag, "installeer")) {
+        int aantal = gfx_winkel_aantal_geinstalleerd();
+        n = voeg_toe(a, n, "Klik WINKEL in de menubalk: "
+                           "daar installeer je programma's "
+                           "zoals ochtend en gezondheid. Er "
+                           "zijn er nu ");
+        n = voeg_getal_toe(a, n, aantal);
+        n = voeg_toe(a, n, " geinstalleerd. Draaien kan "
+                           "met de knop DRAAI of in tekst: "
+                           "draai ochtend.");
     } else if (gfx_bevat_ci(vraag, "monitor") ||
                gfx_bevat_ci(vraag, "activiteit") ||
                gfx_bevat_ci(vraag, "taakbeheer")) {
@@ -7465,6 +7488,51 @@ static int gfx_missie = 0;
  * geheugencijfers: alleen echte gegevens van Geert. */
 static int gfx_monitor = 0;
 static int gfx_start_aantal[AANTAL_PROGRAMMAS];
+/* Programmawinkel (nieuwe reeks les 20 van 20):
+ * klik WINKEL in de menubalk (of typ 'winkel') en
+ * er komt een mooie winkel zoals op een iMac over
+ * het bureaublad, met kaarten om programma's te
+ * installeren, te draaien en te verwijderen.
+ * Installeren zet een echt eigen programma neer
+ * (bestand met .programma erachter, zoals les 18),
+ * dus Spotlight vindt het, 'draai ochtend' voert
+ * het uit en 'bewaar' zet het op schijf. In tekst
+ * kan het ook: 'winkel lijst', 'installeer
+ * ochtend' en 'verwijder ochtend'. Eerlijk: dit
+ * zijn programma's van commando's die Alissa
+ * uitvoert, nog geen losse machinecode uit een
+ * echte App Store. */
+#define AANTAL_WINKEL 6
+static int gfx_winkel = 0;
+static char gfx_winkel_melding[64];
+static const char *const winkel_namen[AANTAL_WINKEL] = {
+    "ochtend", "avond", "gezondheid",
+    "planten", "geld", "focus"
+};
+static const char *const winkel_titels[AANTAL_WINKEL] = {
+    "OCHTEND", "AVOND", "GEZONDHEID",
+    "PLANTEN", "GELD", "FOCUS"
+};
+static const char *const winkel_uitleg[AANTAL_WINKEL] = {
+    "DAGOVERZICHT EN JE ROUTINE",
+    "WEEK EN HERINNERINGEN",
+    "GEWICHT, BLOEDDRUK, SLAAP",
+    "PLANTEN EN AQUARIUM",
+    "DIVIDEND EN MAANDKOSTEN",
+    "TAKEN, AGENDA, BOODSCHAPPEN"
+};
+static const char *const winkel_regels[AANTAL_WINKEL] = {
+    "zeg Goeiemorgen; vandaag; routine",
+    "zeg Goedenavond; week; herinneringen",
+    "gewichten; bloeddruk; slaap; stappen",
+    "planten; aquarium; herinneringen",
+    "aandelen; kosten",
+    "taken; agenda; boodschappen; vandaag"
+};
+static const u32 winkel_kleuren[AANTAL_WINKEL] = {
+    0x00e8a020, 0x004060c0, 0x00e04060,
+    0x0030b060, 0x00208040, 0x007040c0
+};
 static int gfx_laatste_programma = -1;
 static int gfx_programma_index(const char *naam)
 {
@@ -7647,7 +7715,10 @@ static void gfx_onderbalk(const char *open_app)
     }
     gfx_rond_vlak(42, 443, 556, 34, 12, 0x00081018);
     gfx_rond_vlak(40, 441, 560, 34, 12, 0x00182844);
-    if (gfx_monitor) {
+    if (gfx_winkel) {
+        gfx_tekst(320, 448, "WINKEL: INSTALLEER - DRAAI - VERWIJDER", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
+    } else if (gfx_monitor) {
         gfx_tekst(320, 448, "MONITOR: KLIK RIJ = WISSEL - STOP = STOPPEN", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "ESC OF KLIK BUITEN = TERUG NAAR BUREAUBLAD", 1, 0x0090a8c8);
     } else if (gfx_spotlight) {
@@ -7753,7 +7824,8 @@ static void gfx_muis_lus(void)
     u8 pakket[3];
     int idx = 0;
     const char *open_app = (gfx_launchpad || gfx_missie ||
-                            gfx_spotlight || gfx_monitor)
+                            gfx_spotlight || gfx_monitor ||
+                            gfx_winkel)
                                ? 0 : gfx_start_app;
     if (open_app) {
         gfx_app_venster(open_app);
@@ -7822,11 +7894,13 @@ static void gfx_muis_lus(void)
                 continue;
             if (data == 0x01) {             /* Esc = terug */
                 if (gfx_launchpad || gfx_missie ||
-                    gfx_spotlight || gfx_monitor) {
+                    gfx_spotlight || gfx_monitor ||
+                    gfx_winkel) {
                     gfx_launchpad = 0;
                     gfx_missie = 0;
                     gfx_spotlight = 0;
                     gfx_monitor = 0;
+                    gfx_winkel = 0;
                     muis_cursor_wis();
                     gfx_bureaublad_teken();
                     gfx_onderbalk(0);
@@ -8058,6 +8132,8 @@ static void gfx_muis_lus(void)
                 }
                 continue;
             }
+            if (gfx_winkel)
+                continue;   /* alleen klikken en Esc in de winkel */
             break;                          /* andere toets = terug */
         }
         if (idx == 0 && !(data & 0x08))
@@ -8145,7 +8221,71 @@ static void gfx_muis_lus(void)
         if (klik) {
             const char *naam = gfx_klik_naam(muis_x, muis_y);
             muis_cursor_wis();
-            if (gfx_monitor) {
+            if (gfx_winkel) {
+                /* Klik in de Programmawinkel (les 20):
+                 * INSTALLEER zet het programma neer,
+                 * DRAAI voert het uit in tekst (zoals
+                 * Spotlight), VERWIJDER haalt het weg.
+                 * Buiten het venster klikken sluit. */
+                int kaart = -1;
+                if (muis_x >= 84 && muis_x < 84 + 2 * 244 &&
+                    (muis_x - 84) % 244 < 228 &&
+                    muis_y >= 118 && muis_y < 118 + 3 * 88 &&
+                    (muis_y - 118) % 88 < 76)
+                    kaart = ((muis_y - 118) / 88) * 2 +
+                            (muis_x - 84) / 244;
+                if (kaart >= 0) {
+                    int cx = 84 + (kaart % 2) * 244;
+                    int cy = 118 + (kaart / 2) * 88;
+                    int geinstalleerd =
+                        gfx_winkel_geinstalleerd(kaart);
+                    if (muis_y >= cy + 46 && muis_y < cy + 70 &&
+                        geinstalleerd && muis_x >= cx + 156 &&
+                        muis_x < cx + 220) {
+                        kopieer_tekst(gfx_eigen_te_draaien,
+                                      winkel_namen[kaart],
+                                      sizeof(gfx_eigen_te_draaien));
+                        gfx_winkel = 0;
+                        break;  /* draait in tekst, zie grafisch() */
+                    }
+                    if (muis_y >= cy + 46 && muis_y < cy + 70 &&
+                        geinstalleerd && muis_x >= cx + 64 &&
+                        muis_x < cx + 148) {
+                        gfx_winkel_verwijder(kaart);
+                        int n = voeg_toe(gfx_winkel_melding, 0,
+                                         winkel_titels[kaart]);
+                        n = voeg_toe(gfx_winkel_melding, n,
+                                     " VERWIJDERD");
+                        gfx_winkel_melding[n] = '\0';
+                    } else if (muis_y >= cy + 46 &&
+                               muis_y < cy + 70 &&
+                               !geinstalleerd &&
+                               muis_x >= cx + 116 &&
+                               muis_x < cx + 220) {
+                        int uitkomst =
+                            gfx_winkel_installeer(kaart);
+                        int n = voeg_toe(gfx_winkel_melding, 0,
+                                         winkel_titels[kaart]);
+                        n = voeg_toe(gfx_winkel_melding, n,
+                            uitkomst == 1
+                                ? " GEINSTALLEERD - KLIK DRAAI"
+                            : uitkomst == -2
+                                ? " BESTAAT AL ALS EIGEN PROGRAMMA"
+                                : " INSTALLEREN LUKTE NIET");
+                        gfx_winkel_melding[n] = '\0';
+                    }
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else if (muis_x < 64 || muis_x >= 576 ||
+                           muis_y < 42 || muis_y >= 422) {
+                    gfx_winkel = 0;
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                } else {
+                    gfx_bureaublad_teken();
+                    gfx_onderbalk(0);
+                }
+            } else if (gfx_monitor) {
                 /* Klik in de Activiteitenmonitor: rij =
                  * wisselen, STOP = dat programma stoppen
                  * (monitor blijft open), STOP ALLES =
@@ -8595,6 +8735,14 @@ static void gfx_muis_lus(void)
                 sleept = 1;
                 sleep_dx = muis_x - venster_x;
                 sleep_dy = muis_y - venster_y;
+            } else if (naam && str_equal_ci(naam, "WINKEL")) {
+                /* WINKEL in de menubalk: Programmawinkel
+                 * om programma's te installeren. */
+                gfx_winkel = 1;
+                gfx_winkel_melding[0] = '\0';
+                open_app = 0;
+                gfx_bureaublad_teken();
+                gfx_onderbalk(0);
             } else if (naam && str_equal_ci(naam, "MONITOR")) {
                 /* MONITOR in de menubalk: Activiteiten-
                  * monitor met draaiende programma's. */
@@ -8711,17 +8859,18 @@ static void gfx_bureaublad_teken(void)
     gfx_vlak(0, 26, GFX_BREED, 1, 0x009a9aa8);
     gfx_logo_teken(17, 13, 10, 1, 0x00111111, 0x00eef0f4);
     gfx_tekst_links(34, 6, "GEERT", 2, GFX_TEKST);
-    gfx_tekst_links(108, 10, "ARCHIEF  BEWERK", 1, GFX_TEKST);
-    gfx_lijn(202, 15, 207, 8, 1, GFX_ACCENT);
-    gfx_lijn(207, 8, 211, 19, 1, GFX_ACCENT);
-    gfx_lijn(211, 19, 216, 13, 1, GFX_ACCENT);
-    gfx_tekst_links(220, 10, "MONITOR", 1, GFX_ACCENT);
-    gfx_tekst_links(316, 10, "PROGRAMMA'S", 1, GFX_ACCENT);
-    gfx_tekst_links(412, 10, "MISSIE", 1, GFX_ACCENT);
-    gfx_schijf(468, 11, 5, GFX_ACCENT);
-    gfx_schijf(468, 11, 3, 0x00eef0f4);
-    gfx_lijn(472, 15, 476, 19, 1, GFX_ACCENT);
-    gfx_tekst_links(480, 10, "ZOEK", 1, GFX_ACCENT);
+    gfx_tekst_links(104, 10, "ARCHIEF", 1, GFX_TEKST);
+    gfx_tekst_links(156, 10, "WINKEL", 1, GFX_ACCENT);
+    gfx_lijn(210, 15, 215, 8, 1, GFX_ACCENT);
+    gfx_lijn(215, 8, 219, 19, 1, GFX_ACCENT);
+    gfx_lijn(219, 19, 224, 13, 1, GFX_ACCENT);
+    gfx_tekst_links(228, 10, "MONITOR", 1, GFX_ACCENT);
+    gfx_tekst_links(282, 10, "PROGRAMMA'S", 1, GFX_ACCENT);
+    gfx_tekst_links(364, 10, "MISSIE", 1, GFX_ACCENT);
+    gfx_schijf(416, 11, 5, GFX_ACCENT);
+    gfx_schijf(416, 11, 3, 0x00eef0f4);
+    gfx_lijn(420, 15, 424, 19, 1, GFX_ACCENT);
+    gfx_tekst_links(428, 10, "ZOEK", 1, GFX_ACCENT);
     if (t.month >= 1 && t.month <= 12) {
         n = voeg_toe(regel, 0, dagen_kort[weekdag(t.year, t.month, t.day)]);
         n = voeg_toe(regel, n, " ");
@@ -8739,6 +8888,84 @@ static void gfx_bureaublad_teken(void)
                       0x00e8ecf4);
         gfx_tekst_links(GFX_BREED - gfx_tekst_breedte(regel, 1) - 17,
                         10, regel, 1, GFX_TEKST);
+    }
+
+    if (gfx_winkel) {
+        /* Programmawinkel (les 20): frosted venster
+         * over het bureaublad, zoals een App Store op
+         * een iMac, met het echte Coldmania-logo en
+         * een kaart per programma. INSTALLEER zet
+         * een echt eigen programma neer, DRAAI voert
+         * het uit en VERWIJDER haalt het weer weg. */
+        for (int y = 27; y < 440; y++)
+            for (int x = 0; x < GFX_BREED; x++) {
+                u32 kleur = gfx_fb[y * GFX_BREED + x];
+                int r = (int)((kleur >> 16) & 0xff) / 3 + 10;
+                int g = (int)((kleur >> 8) & 0xff) / 3 + 6;
+                int b = (int)(kleur & 0xff) / 3 + 16;
+                gfx_fb[y * GFX_BREED + x] =
+                    (u32)((r << 16) | (g << 8) | b);
+            }
+        gfx_rond_vlak(68, 49, 512, 380, 16, 0x00040810);
+        gfx_rond_vlak(63, 41, 514, 382, 17, GFX_RAND);
+        gfx_rond_vlak(64, 42, 512, 380, 16, 0x00eef1f6);
+        gfx_rond_vlak(64, 42, 512, 52, 16, 0x00f8fafc);
+        gfx_vlak(64, 78, 512, 16, 0x00f8fafc);
+        gfx_logo_teken(96, 68, 17, 2, 0x00111111, 0x00f8fafc);
+        gfx_tekst(322, 49, "PROGRAMMAWINKEL", 3, 0x00ffffff);
+        gfx_tekst(320, 48, "PROGRAMMAWINKEL", 3, GFX_TEKST);
+        if (gfx_winkel_melding[0]) {
+            gfx_rond_vlak(170, 80, 300, 16, 8, 0x00dff2df);
+            gfx_tekst_max(320, 84, gfx_winkel_melding, 56, 1,
+                          0x001c5c2e);
+        } else {
+            n = voeg_getal_toe(regel, 0,
+                               gfx_winkel_aantal_geinstalleerd());
+            n = voeg_toe(regel, n, " VAN ");
+            n = voeg_getal_toe(regel, n, AANTAL_WINKEL);
+            n = voeg_toe(regel, n,
+                         " GEINSTALLEERD - GRATIS, VAN ALISSA");
+            gfx_tekst(320, 84, regel, 1, GFX_ZACHT);
+        }
+        for (int i = 0; i < AANTAL_WINKEL; i++) {
+            int cx = 84 + (i % 2) * 244;
+            int cy = 118 + (i / 2) * 88;
+            u32 kleur = winkel_kleuren[i];
+            int geinstalleerd = gfx_winkel_geinstalleerd(i);
+            gfx_rond_vlak(cx, cy + 2, 228, 76, 12, 0x00d4dce8);
+            gfx_rond_vlak(cx, cy, 228, 76, 12, 0x00ffffff);
+            gfx_rond_vlak(cx + 10, cy + 10, 44, 44, 11,
+                          gfx_lichter(kleur, -60));
+            gfx_rond_vlak(cx + 10, cy + 9, 44, 44, 11, kleur);
+            gfx_rond_vlak(cx + 13, cy + 12, 38, 18, 8,
+                          gfx_lichter(kleur, 55));
+            char letter[2] = { winkel_titels[i][0], '\0' };
+            gfx_tekst(cx + 33, cy + 21, letter, 3, 0x00ffffff);
+            gfx_tekst(cx + 32, cy + 20, letter, 3, 0x00ffffff);
+            gfx_tekst_links(cx + 64, cy + 10, winkel_titels[i],
+                            2, GFX_TEKST);
+            gfx_tekst_max(cx + 64, cy + 28, winkel_uitleg[i],
+                          27, 1, GFX_ZACHT);
+            if (geinstalleerd) {
+                gfx_rond_vlak(cx + 64, cy + 46, 84, 24, 9,
+                              0x00e8e8ee);
+                gfx_tekst(cx + 106, cy + 53, "VERWIJDER", 1,
+                          0x00c03030);
+                gfx_rond_vlak(cx + 156, cy + 46, 64, 24, 9,
+                              0x00208040);
+                gfx_tekst(cx + 188, cy + 53, "DRAAI", 1,
+                          0x00ffffff);
+            } else {
+                gfx_rond_vlak(cx + 116, cy + 46, 104, 24, 9,
+                              GFX_ACCENT);
+                gfx_tekst(cx + 168, cy + 53, "INSTALLEER", 1,
+                          0x00ffffff);
+            }
+        }
+        gfx_tekst(320, 396,
+                  "GEINSTALLEERD = EIGEN PROGRAMMA - BEWAAR = SCHIJF",
+                  1, GFX_ZACHT);
+        return;
     }
 
     if (gfx_monitor) {
@@ -9959,7 +10186,7 @@ static void gfx_app_venster(const char *naam)
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "ZOEK = SPOTLIGHT - MONITOR = STOPPEN",
-            "MAAK PROGRAMMA + DRAAI NAAM (TEKST)",
+            "WINKEL: INSTALLEER - DRAAI - VERWIJDER",
             "TAB AANVULLEN - SNEL = EIGEN COMMANDO",
             "AANDEEL/KOST: DIVIDEND EN MAANDKOSTEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
@@ -10168,6 +10395,8 @@ static void grafisch(void)
         print("praten: typ een vraag of klik een woord,\n");
         print("en typ 'grafiek' voor je gewichten als\n");
         print("staven met een rode doellijn op 85,0 kg.\n");
+        print("Klik WINKEL in de menubalk om programma's\n");
+        print("te installeren, te draaien en te verwijderen.\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
@@ -10206,6 +10435,9 @@ static void programma_lijst(void)
     print("menubalk. Eigen programma: 'maak programma\n");
     print("ochtend zeg Hallo; vandaag', dan 'draai\n");
     print("ochtend'. 'eigenprogrammas' toont ze.\n");
+    print("In de Programmawinkel ('winkel' of WINKEL\n");
+    print("in de menubalk) installeer je kant-en-klare\n");
+    print("programma's zoals ochtend en gezondheid.\n");
 }
 
 static void programma_start(const char *arg)
@@ -17760,7 +17992,9 @@ static int eigen_commando_ok(const char *cmd)
         "grafisch", "muis", "programma's", "programmas",
         "launchpad", "apps", "missie", "spotlight",
         "zoekprogramma", "monitor", "activiteit",
-        "taakbeheer", "browser", "open", "veilig",
+        "taakbeheer", "winkel", "appstore",
+        "programmawinkel", "installeer", "verwijder",
+        "verwijderprogramma", "browser", "open", "veilig",
         "internet", "netwerk", "dns", "zoek", "spel",
         "stopwatch", "timer", "maak", "maakprogramma",
         "geschiedenis", "historiek", "opnieuw", "start",
@@ -17970,6 +18204,175 @@ static void eigen_programma_draai(const char *arg)
     print("' klaar (");
     print_number(gedaan);
     print(gedaan == 1 ? " commando).\n" : " commando's).\n");
+}
+
+/* --- Programmawinkel (nieuwe reeks les 20 van 20) ---
+ * Installeren zet een echt eigen programma neer
+ * (bestand .programma in de huidige map, zoals
+ * les 18): Spotlight vindt het, 'draai ochtend'
+ * voert het uit en 'bewaar' zet het op schijf.
+ * Verwijderen haalt alleen een winkelprogramma
+ * weg; een eigen programma met dezelfde naam maar
+ * andere regels blijft staan. In tekst: 'winkel
+ * lijst', 'installeer ochtend', 'verwijder
+ * ochtend'. Eerlijk: programma's van commando's
+ * die Alissa uitvoert, nog geen machinecode. */
+static int winkel_zoek(const char *naam)
+{
+    for (int i = 0; i < AANTAL_WINKEL; i++)
+        if (str_equal_ci(naam, winkel_namen[i]))
+            return i;
+    return -1;
+}
+static int winkel_plek(int i)
+{
+    char bestandsnaam[24];
+    eigen_bestandsnaam(winkel_namen[i], bestandsnaam,
+                       sizeof(bestandsnaam));
+    return zoek_bestand(bestandsnaam);
+}
+static int gfx_winkel_geinstalleerd(int i)
+{
+    int plek = winkel_plek(i);
+    return plek >= 0 &&
+           str_equal_ci(bestanden_lijst[plek].inhoud,
+                        winkel_regels[i]);
+}
+static int gfx_winkel_aantal_geinstalleerd(void)
+{
+    int aantal = 0;
+    for (int i = 0; i < AANTAL_WINKEL; i++)
+        if (gfx_winkel_geinstalleerd(i))
+            aantal++;
+    return aantal;
+}
+/* 1 = geinstalleerd, 0 = was er al, -1 = vol,
+ * -2 = eigen programma met dezelfde naam */
+static int gfx_winkel_installeer(int i)
+{
+    if (gfx_winkel_geinstalleerd(i))
+        return 0;
+    if (winkel_plek(i) >= 0)
+        return -2;
+    int plek = -1;
+    for (int j = 0; j < MAX_BESTANDEN; j++)
+        if (!bestanden_lijst[j].actief) {
+            plek = j;
+            break;
+        }
+    if (plek < 0)
+        return -1;
+    char bestandsnaam[24];
+    eigen_bestandsnaam(winkel_namen[i], bestandsnaam,
+                       sizeof(bestandsnaam));
+    bestanden_lijst[plek].map = huidige_map;
+    bestanden_lijst[plek].actief = 1;
+    kopieer_tekst(bestanden_lijst[plek].naam, bestandsnaam,
+                  sizeof(bestanden_lijst[plek].naam));
+    kopieer_tekst(bestanden_lijst[plek].inhoud,
+                  winkel_regels[i],
+                  sizeof(bestanden_lijst[plek].inhoud));
+    return 1;
+}
+static int gfx_winkel_verwijder(int i)
+{
+    if (!gfx_winkel_geinstalleerd(i))
+        return 0;
+    bestanden_lijst[winkel_plek(i)].actief = 0;
+    return 1;
+}
+static void winkel_lijst(void)
+{
+    print("Programmawinkel van Alissa:\n");
+    for (int i = 0; i < AANTAL_WINKEL; i++) {
+        print("  ");
+        print(winkel_namen[i]);
+        print(gfx_winkel_geinstalleerd(i)
+                  ? " [geinstalleerd] - "
+                  : " - ");
+        print(winkel_uitleg[i]);
+        print("\n");
+    }
+    print("Installeren: installeer ochtend\n");
+    print("Draaien: draai ochtend (of DRAAI in de winkel)\n");
+    print("Verwijderen: verwijder ochtend\n");
+    print("Grafisch kan ook: typ 'winkel' of klik\n");
+    print("WINKEL in de menubalk. 'bewaar' zet\n");
+    print("geinstalleerde programma's op schijf.\n");
+}
+static void winkel_installeer(const char *arg)
+{
+    char naam[24];
+    eerste_woord(arg ? arg : "", naam, sizeof(naam));
+    int i = winkel_zoek(naam);
+    if (i < 0) {
+        print("Dat programma staat niet in de winkel, ");
+        print(gebruikersnaam);
+        print(".\n");
+        winkel_lijst();
+        return;
+    }
+    int uitkomst = gfx_winkel_installeer(i);
+    if (uitkomst == 1) {
+        print("Geinstalleerd: ");
+        print(winkel_namen[i]);
+        print("\nDraaien kan met: draai ");
+        print(winkel_namen[i]);
+        print("\n'bewaar' zet het op schijf.\n");
+    } else if (uitkomst == 0) {
+        print(winkel_namen[i]);
+        print(" was al geinstalleerd, ");
+        print(gebruikersnaam);
+        print(". Draaien kan met: draai ");
+        print(winkel_namen[i]);
+        print("\n");
+    } else if (uitkomst == -2) {
+        print("Er staat al een eigen programma '");
+        print(winkel_namen[i]);
+        print("' met andere regels, ");
+        print(gebruikersnaam);
+        print(".\nDat laat ik staan. Wis het eerst met:\n");
+        print("wis bestand ");
+        print(winkel_namen[i]);
+        print(".programma\n");
+    } else {
+        print("Je bestanden zitten vol, ");
+        print(gebruikersnaam);
+        print(". Wis er eerst een.\n");
+    }
+}
+static void winkel_verwijder(const char *arg)
+{
+    char naam[24];
+    eerste_woord(arg ? arg : "", naam, sizeof(naam));
+    int i = winkel_zoek(naam);
+    if (i < 0) {
+        print("Dat programma staat niet in de winkel, ");
+        print(gebruikersnaam);
+        print(".\n");
+        winkel_lijst();
+        return;
+    }
+    if (gfx_winkel_verwijder(i)) {
+        print("Verwijderd: ");
+        print(winkel_namen[i]);
+        print("\nOpnieuw installeren kan met: installeer ");
+        print(winkel_namen[i]);
+        print("\n");
+    } else if (winkel_plek(i) >= 0) {
+        print("'");
+        print(winkel_namen[i]);
+        print("' is je eigen programma met andere\n");
+        print("regels, dat verwijder ik niet uit de\n");
+        print("winkel. Wis het zelf met: wis bestand ");
+        print(winkel_namen[i]);
+        print(".programma\n");
+    } else {
+        print(winkel_namen[i]);
+        print(" was niet geinstalleerd, ");
+        print(gebruikersnaam);
+        print(".\n");
+    }
 }
 
 /* --- Zoeken in alles (nieuwe reeks, les 10 van 20) ---
@@ -19273,6 +19676,8 @@ static void voer_commando_uit(const char *cmd)
         print("  missie - draaiende programma's, draait, stop reken\n");
         print("  spotlight - zoek programma, ZOEK in menubalk\n");
         print("  monitor - draaiende programma's beheren\n");
+        print("  winkel - programma's installeren en draaien\n");
+        print("  installeer ochtend, verwijder ochtend\n");
         print("  maak programma ochtend zeg Hallo; vandaag\n");
         print("  draai ochtend - eigen programma, eigenprogrammas\n");
         print("  kalender in grafisch: < > maand, klik een dag\n");
@@ -19493,6 +19898,29 @@ static void voer_commando_uit(const char *cmd)
         gfx_monitor = 1;
         grafisch();
         gfx_monitor = 0;
+    } else if (str_equal_ci(woord, "winkel") ||
+               str_equal_ci(woord, "appstore") ||
+               str_equal_ci(woord, "programmawinkel")) {
+        char tweede[24];
+        const char *rest = eerste_woord(arg, tweede,
+                                        sizeof(tweede));
+        if (str_equal_ci(tweede, "lijst")) {
+            winkel_lijst();
+        } else if (str_equal_ci(tweede, "installeer")) {
+            winkel_installeer(rest);
+        } else if (str_equal_ci(tweede, "verwijder")) {
+            winkel_verwijder(rest);
+        } else {
+            gfx_winkel = 1;
+            gfx_winkel_melding[0] = '\0';
+            grafisch();
+            gfx_winkel = 0;
+        }
+    } else if (str_equal_ci(woord, "installeer")) {
+        winkel_installeer(arg);
+    } else if (str_equal_ci(woord, "verwijder") ||
+               str_equal_ci(woord, "verwijderprogramma")) {
+        winkel_verwijder(arg);
     } else if (str_equal_ci(woord, "draait")) {
         programma_draait();
     } else if (str_equal_ci(woord, "stop")) {

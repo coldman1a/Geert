@@ -1077,6 +1077,29 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   staan je eigen programma's. Eerlijk: alleen
   echte gegevens van Geert, geen verzonnen CPU-
   of geheugencijfers
+- [x] Programmawinkel (nieuwe reeks les 20 van
+  20): klik WINKEL in de menubalk van het
+  grafische bureaublad (of typ `winkel`) en er
+  komt een mooie winkel zoals op een iMac over
+  het bureaublad, met het echte Coldmania-logo
+  en een kaart per programma: ochtend, avond,
+  gezondheid, planten, geld en focus. INSTALLEER
+  zet een echt eigen programma neer (bestand met
+  .programma erachter, zoals les 18), DRAAI voert
+  het uit in tekst en VERWIJDER haalt het weer
+  weg; Esc of buiten klikken gaat terug naar het
+  bureaublad. Spotlight vindt geinstalleerde
+  programma's ook en `bewaar` zet ze op schijf,
+  zodat ze na herstart terugkomen. In tekst kan
+  het ook: `winkel lijst` toont de catalogus,
+  `installeer ochtend` installeert, `draai
+  ochtend` draait en `verwijder ochtend` haalt
+  het weg. Een eigen programma met dezelfde
+  naam maar andere regels blijft staan.
+  Eerlijk: dit zijn programma's van commando's
+  die Alissa uitvoert, nog geen losse machinecode
+  uit een echte App Store. Hiermee is de nieuwe
+  reeks van 20 lessen voltooid
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
