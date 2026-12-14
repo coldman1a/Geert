@@ -18,7 +18,7 @@ met een AZERTY-toetsenbord (België).
 ## Wat zit erin?
 
 - `boot/boot.asm` — bootloader: laadt Coldcore van schijf
-  (max. 192 KiB), schakelt naar 32-bit protected mode en
+  (max. 256 KiB), schakelt naar 32-bit protected mode en
   springt naar Coldcore.
 - `kernel/kernel.c` — Coldcore, de kernel in C:
   VGA-tekstscherm, het grote Hallo-opstartscherm, toetsenbord-invoer (AZERTY België) en de
@@ -169,7 +169,12 @@ Na de setup begroet Alissa je:
   toetsenbord (Backspace wist, cursorblokje achter
   de tekst); dat is dezelfde notitie als bij
   `notitie <tekst>`, dus `bewaar` neemt hem mee
-  op schijf. Esc (of een toets buiten Notities)
+  op schijf. In de Taken-app klik je op een taak
+  om hem af te vinken (of weer open te zetten) en
+  typ je onderaan een nieuwe taak met Enter; dat
+  is dezelfde takenlijst als bij `taak <tekst>` en
+  `klaar <nummer>`, dus `bewaar` neemt ook die mee.
+  Esc (of een toets buiten Notities en Taken)
   gaat terug naar tekstmodus. Lukt
   grafisch niet (andere videokaart), dan zegt Alissa
   dat eerlijk en verwijst ze naar `bureaublad`.

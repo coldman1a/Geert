@@ -2230,8 +2230,10 @@ static int gfx_logo(void)
  * van deze sessie. De PS/2-muis beweegt een cursor;
  * klikken op dock of kaart opent de app in een
  * venster; de rode stoplichtknop sluit het weer,
- * slepen aan de titelbalk verplaatst het venster
- * en in Notities kan je rechtstreeks typen.
+ * slepen aan de titelbalk verplaatst het venster,
+ * in Notities kan je rechtstreeks typen en in
+ * Taken klik je een taak aan om af te vinken of
+ * typ je een nieuwe taak met Enter erbij.
  * Esc (of een toets) gaat terug naar tekst. */
 #define GFX_DONKER  0x00141828
 #define GFX_KAART   0x00f2f2f5
@@ -2446,6 +2448,8 @@ static const char *gfx_klik_naam(int x, int y)
 /* Plek van het open app-venster; slepen aan de
  * titelbalk verplaatst het (les: vensters slepen). */
 static int venster_x = 90, venster_y = 52;
+/* Invoerregel van de grafische Taken-app */
+static char gfx_taak_invoer[48];
 #define VENSTER_W 460
 #define VENSTER_H 300
 
@@ -2454,6 +2458,9 @@ static void gfx_onderbalk(const char *open_app)
     gfx_vlak(0, 440, GFX_BREED, 40, GFX_DONKER);
     if (open_app && str_equal_ci(open_app, "NOTITIES")) {
         gfx_tekst(320, 448, "TYP IN NOTITIES - BACKSPACE WIST", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "TAKEN")) {
+        gfx_tekst(320, 448, "KLIK TAAK = AFVINKEN - TYP + ENTER = NIEUW", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
     } else if (open_app) {
         gfx_tekst(320, 448, "RODE KNOP SLUIT - SLEEP TITELBALK = VERPLAATS", 1, 0x0090a8c8);
@@ -2521,8 +2528,9 @@ static void gfx_muis_lus(void)
                 continue;
             if (data == 0x01)               /* Esc = terug */
                 break;
-            if (open_app && str_equal_ci(open_app, "NOTITIES")) {
-                /* Typen in de grafische Notities-app.
+            if (open_app && (str_equal_ci(open_app, "NOTITIES") ||
+                             str_equal_ci(open_app, "TAKEN"))) {
+                /* Typen in de grafische Notities- of Taken-app.
                  * De tekst komt in dezelfde notitie als
                  * het commando 'notitie <tekst>', dus
                  * 'bewaar' neemt hem ook mee op schijf. */
@@ -2531,22 +2539,48 @@ static void gfx_muis_lus(void)
                     c = azerty_be_shift[data];
                 else if (data < 58)
                     c = azerty_be[data];
-                int lengte = heeft_notitie ? str_len(notitie_tekst) : 0;
-                if (c == '\b') {
-                    if (lengte > 0)
-                        notitie_tekst[--lengte] = '\0';
-                    heeft_notitie = lengte > 0;
-                } else if (c == '\n') {
-                    c = ' ';                /* nieuwe regel = spatie */
-                }
-                if (c >= ' ' && c < 127 &&
-                    lengte < (int)sizeof(notitie_tekst) - 1) {
-                    notitie_tekst[lengte] = c;
-                    notitie_tekst[lengte + 1] = '\0';
-                    heeft_notitie = 1;
+                if (str_equal_ci(open_app, "TAKEN")) {
+                    /* Typen in de grafische Taken-app:
+                     * Enter zet de invoer als nieuwe taak
+                     * in dezelfde lijst als 'taak <tekst>',
+                     * dus 'bewaar' neemt hem mee op schijf. */
+                    int lengte = str_len(gfx_taak_invoer);
+                    if (c == '\b') {
+                        if (lengte > 0)
+                            gfx_taak_invoer[--lengte] = '\0';
+                    } else if (c == '\n') {
+                        if (lengte > 0 && aantal_taken < MAX_TAKEN) {
+                            kopieer_tekst(taken_lijst[aantal_taken],
+                                          gfx_taak_invoer,
+                                          sizeof(taken_lijst[aantal_taken]));
+                            taken_klaar[aantal_taken] = 0;
+                            aantal_taken++;
+                            gfx_taak_invoer[0] = '\0';
+                        }
+                    } else if (c >= ' ' && c < 127 &&
+                               lengte < (int)sizeof(gfx_taak_invoer) - 1) {
+                        gfx_taak_invoer[lengte] = c;
+                        gfx_taak_invoer[lengte + 1] = '\0';
+                    }
+                } else {
+                    int lengte = heeft_notitie ? str_len(notitie_tekst) : 0;
+                    if (c == '\b') {
+                        if (lengte > 0)
+                            notitie_tekst[--lengte] = '\0';
+                        heeft_notitie = lengte > 0;
+                    } else if (c == '\n') {
+                        c = ' ';            /* nieuwe regel = spatie */
+                    }
+                    if (c >= ' ' && c < 127 &&
+                        lengte < (int)sizeof(notitie_tekst) - 1) {
+                        notitie_tekst[lengte] = c;
+                        notitie_tekst[lengte + 1] = '\0';
+                        heeft_notitie = 1;
+                    }
                 }
                 if (c) {
                     muis_cursor_wis();
+                    gfx_bureaublad_teken();
                     gfx_app_venster(open_app);
                     gfx_onderbalk(open_app);
                     if (heeft_muis)
@@ -2613,6 +2647,19 @@ static void gfx_muis_lus(void)
                 open_app = 0;
                 gfx_bureaublad_teken();
                 gfx_onderbalk(0);
+            } else if (open_app && str_equal_ci(open_app, "TAKEN") &&
+                       muis_x >= venster_x + 16 &&
+                       muis_x < venster_x + VENSTER_W - 16 &&
+                       muis_y >= venster_y + 44 &&
+                       muis_y < venster_y + 44 + aantal_taken * 24 &&
+                       muis_y < venster_y + 44 + 8 * 24) {
+                /* Klik op een taak: afvinken of weer open.
+                 * Zelfde lijst als 'klaar <nummer>'. */
+                int i = (muis_y - (venster_y + 44)) / 24;
+                taken_klaar[i] = !taken_klaar[i];
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
             } else if (open_app &&
                        muis_x >= venster_x &&
                        muis_x < venster_x + VENSTER_W &&
@@ -2624,7 +2671,10 @@ static void gfx_muis_lus(void)
                 sleep_dy = muis_y - venster_y;
             } else if (naam && !str_equal_ci(naam, "MENUBALK") &&
                        (!open_app || muis_y >= 368 ||
-                        !str_equal_ci(naam, open_app))) {
+                        muis_x < venster_x ||
+                        muis_x >= venster_x + VENSTER_W ||
+                        muis_y < venster_y ||
+                        muis_y >= venster_y + VENSTER_H)) {
                 /* App openen (of wisselen via het dock).
                  * Eerst bureaublad opnieuw, zodat het oude
                  * venster weg is, dan het nieuwe venster. */
@@ -2900,14 +2950,47 @@ static void gfx_app_venster(const char *naam)
             gfx_tekst_links(tx, ty, "GEEN TAKEN. ALLES KLAAR!",
                             2, GFX_ZACHT);
         for (int i = 0; i < aantal_taken && i < 8; i++) {
+            /* Klikbaar vakje: groen met vinkje als klaar */
+            gfx_vlak(tx, ty + i * 24, 16, 16,
+                     taken_klaar[i] ? 0x0040c060 : 0x00ffffff);
+            gfx_vlak(tx, ty + i * 24, 16, 1, GFX_RAND);
+            gfx_vlak(tx, ty + i * 24 + 15, 16, 1, GFX_RAND);
+            gfx_vlak(tx, ty + i * 24, 1, 16, GFX_RAND);
+            gfx_vlak(tx + 15, ty + i * 24, 1, 16, GFX_RAND);
+            if (taken_klaar[i])
+                gfx_tekst(tx + 8, ty + i * 24 + 1, "X", 2, 0x00ffffff);
             n = voeg_getal_toe(regel, 0, i + 1);
-            n = voeg_toe(regel, n, taken_klaar[i] ? ". [X] " : ". [ ] ");
+            n = voeg_toe(regel, n, ". ");
             n = voeg_toe(regel, n, taken_lijst[i]);
-            gfx_tekst_max(tx, ty + i * 24, regel, 52, 2,
+            gfx_tekst_max(tx + 26, ty + i * 24, regel, 48, 2,
                           taken_klaar[i] ? GFX_ZACHT : GFX_TEKST);
         }
-        gfx_tekst_links(tx, y + h - 40,
-                        "NIEUWE TAAK: TYP TAAK TEKST", 1, GFX_ZACHT);
+        if (aantal_taken > 8)
+            gfx_tekst_links(tx, ty + 8 * 24,
+                            "MEER TAKEN: TYP TAKEN", 1, GFX_ZACHT);
+        /* Invoerregel voor een nieuwe taak */
+        gfx_vlak(tx, y + h - 66, w - 48, 26, 0x00ffffff);
+        gfx_vlak(tx, y + h - 66, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 41, w - 48, 1, GFX_RAND);
+        gfx_vlak(tx, y + h - 66, 1, 26, GFX_RAND);
+        gfx_vlak(tx + w - 49, y + h - 66, 1, 26, GFX_RAND);
+        if (aantal_taken >= MAX_TAKEN) {
+            gfx_tekst_links(tx + 10, y + h - 60,
+                            "TAKENLIJST VOL", 2, GFX_ZACHT);
+        } else if (gfx_taak_invoer[0]) {
+            gfx_tekst_max(tx + 10, y + h - 60, gfx_taak_invoer,
+                          34, 2, GFX_TEKST);
+            int lengte = str_len(gfx_taak_invoer);
+            if (lengte < 34)
+                gfx_vlak(tx + 10 + lengte * 12, y + h - 60,
+                         10, 14, GFX_ACCENT);
+        } else {
+            gfx_tekst_links(tx + 10, y + h - 60,
+                            "TYP NIEUWE TAAK + ENTER", 2, GFX_ZACHT);
+        }
+        gfx_tekst_links(tx, y + h - 32,
+                        "KLIK OP EEN TAAK OM AF TE VINKEN",
+                        1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "KALENDER") ||
                str_equal_ci(naam, "AGENDA")) {
         n = voeg_twee_toe(regel, 0, t.day);
@@ -2966,13 +3049,14 @@ static void gfx_app_venster(const char *naam)
             "KLIK OP DOCK OF KAART: APP OPENT",
             "SLEEP TITELBALK: VENSTER VERPLAATSEN",
             "NOTITIES: TYPEN KAN IN HET VENSTER",
+            "TAKEN: KLIK VINKT AF, TYP + ENTER NIEUW",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "ZOALS NOTITIE, TAAK, AGENDA,",
             "BROWSER, VEILIG EN BEWAAR."
         };
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 9; i++)
             gfx_tekst_links(tx, ty + i * 24, regels[i], 2, GFX_TEKST);
     } else if (str_equal_ci(naam, "MUZIEK")) {
         gfx_tekst(x + w / 2, ty + 40, "MUZIEK", 4, GFX_ACCENT);
@@ -3024,7 +3108,8 @@ static void grafisch(void)
         print("stoplichtknoppen en dock, zoals een iMac.\n");
         print("De muis werkt: klikken op dock of kaart\n");
         print("opent de app; sleep de titelbalk om het\n");
-        print("venster te verplaatsen, typ in Notities,\n");
+        print("venster te verplaatsen, typ in\n");
+        print("Notities/Taken, klik een taak af,\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
@@ -10720,7 +10805,7 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  grafisch/muis - klik opent, sleep venster, typ notitie\n");
+        print("  grafisch/muis - klik opent, sleep, typ notitie/taak\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
