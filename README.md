@@ -2725,3 +2725,56 @@ Extra driver-stappen batch 4: `apparaten` (PCI-lijst),
 `usb` (USB-controller herkennen), `geluid` (geluidskaart
 herkennen, pc-speaker eerlijk), `serieel` (COM1 16550).
 Bronnen: openbare PCI- en 16550-specificaties, eigen code.
+
+### Batch 5 (lessen 701-750): Alissa leert computers deel 2
+
+- [x] Les 701: Alissa leert `algoritme`
+- [x] Les 702: Alissa leert `variabele`
+- [x] Les 703: Alissa leert `functie`
+- [x] Les 704: Alissa leert `lus`
+- [x] Les 705: Alissa leert `voorwaarde`
+- [x] Les 706: Alissa leert `lijst`
+- [x] Les 707: Alissa leert `string`
+- [x] Les 708: Alissa leert `geheelgetal`
+- [x] Les 709: Alissa leert `boolean`
+- [x] Les 710: Alissa leert `debuggen`
+- [x] Les 711: Alissa leert `testen`
+- [x] Les 712: Alissa leert `versiebeheer`
+- [x] Les 713: Alissa leert `git`
+- [x] Les 714: Alissa leert `github`
+- [x] Les 715: Alissa leert `openbron`
+- [x] Les 716: Alissa leert `licentie`
+- [x] Les 717: Alissa leert `api`
+- [x] Les 718: Alissa leert `database`
+- [x] Les 719: Alissa leert `json`
+- [x] Les 720: Alissa leert `client`
+- [x] Les 721: Alissa leert `protocol`
+- [x] Les 722: Alissa leert `poort`
+- [x] Les 723: Alissa leert `pakket`
+- [x] Les 724: Alissa leert `switch`
+- [x] Les 725: Alissa leert `modem`
+- [x] Les 726: Alissa leert `glasvezel`
+- [x] Les 727: Alissa leert `bluetooth`
+- [x] Les 728: Alissa leert `nfc`
+- [x] Les 729: Alissa leert `cache`
+- [x] Les 730: Alissa leert `ssd`
+- [x] Les 731: Alissa leert `hdd`
+- [x] Les 732: Alissa leert `nvme`
+- [x] Les 733: Alissa leert `moederbord`
+- [x] Les 734: Alissa leert `grafischekaart`
+- [x] Les 735: Alissa leert `voeding`
+- [x] Les 736: Alissa leert `koeling`
+- [x] Les 737: Alissa leert `ventilator`
+- [x] Les 738: Alissa leert `virtualisatie`
+- [x] Les 739: Alissa leert `container`
+- [x] Les 740: Alissa leert `besturingssysteem`
+- [x] Les 741: Alissa leert `interrupt`
+- [x] Les 742: Alissa leert `stuurprogramma`
+- [x] Les 743: Alissa leert `firmware`
+- [x] Les 744: Alissa leert `kernelpanic`
+- [x] Les 745: Alissa leert `terminal`
+- [x] Les 746: Alissa leert `shell`
+- [x] Les 747: Alissa leert `script`
+- [x] Les 748: Alissa leert `logbestand`
+- [x] Les 749: Alissa leert `foutmelding`
+- [x] Les 750: Alissa leert `herstelmodus`

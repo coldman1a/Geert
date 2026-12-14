@@ -639,6 +639,7 @@ static const char *const commando_namen[] = {
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
     "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
     "preset", "presets", "lessen500", "les500", "leer", "veiligcheck", "alissakent",
+    "leer2",
     "progmetanders", "progmetgroet", "progmetprogramma", "progmetcode", "progmetmelk", "progmetwater", "progmetgewicht", "progmetcalorie", "progmettaak", "progmetagenda", "progmetkoop", "progmetnotitie", "progmetroutine", "progmetplant", "progmetsport", "progmetaquarium", "progmetstappen", "progmetslaap", "progmetbloeddruk", "progmetdividend", "progmetkosten", "progmetinternet", "progmetbrowser", "progmetveilig", "progmetpreset", "progmetthema", "progmetachtergrond", "progmetwidget", "progmethelp", "progmethallo", "progmetmuziek", "progmetspel", "progmetkalender", "progmetklok", "progmetreken", "progmetteken", "progmetbestand", "progmetmap", "progmetzoek", "progmetvind", "progmetles", "progmetleer", "progmetalissa", "progmetcoldmania", "progmetgeert", "progmetmorgen", "progmetvandaag", "progmetweek", "progmetmaand", "progmetjaar", "apparaten", "usb", "geluid", "serieel",
     "lessen1000", "les1000",
     "aantalmappen",
@@ -26613,11 +26614,111 @@ static void serieel_commando(const char *arg)
     print(" tekens gestuurd.\n");
 }
 
+
+/* --- Lessen 701-750 (batch 5 van nieuwe 500):
+ * Alissa leert 50 computeronderwerpen deel 2:
+ * programmeren, hardware, drivers, internet
+ * en open source. Zo wordt ze slimmer, zoals
+ * Geert vroeg: alles leren van computers. */
+static const struct { const char *naam;
+    const char *uitleg; const char *probeer; }
+lessen1000_kennis[50] = {
+    {"algoritme","Een algoritme is een stappenplan\nom een probleem op te lossen,\nzoals een recept.","leer2 lus"},
+    {"variabele","Een variabele bewaart een waarde\nmet een naam. In Geert: zet\nscore = 5 en zeg $score.","zet score = 5"},
+    {"functie","Een functie is een stuk programma\nmet een naam dat je telkens\nopnieuw kunt oproepen.","roep"},
+    {"lus","Een lus herhaalt stappen tot een\nvoorwaarde klopt. Geert kent\nherhaal en zolang.","herhaal 3 zeg Hoera"},
+    {"voorwaarde","Een voorwaarde kiest: als dit,\ndan dat, anders iets anders.","als ja = ja zeg Goed"},
+    {"lijst","Een lijst houdt meerdere waarden\nbij elkaar, zoals taken of\nboodschappen in Geert.","taken"},
+    {"string","Een string is tekst in een\nprogramma, zoals je naam of\neen zin voor Alissa.","vraagtekst"},
+    {"geheelgetal","Een geheel getal heeft geen\nkomma. Registers A tot D\nbewaren gehele getallen.","maakcode tel"},
+    {"boolean","Een boolean is waar of niet waar,\n1 of 0. Voorwaarden werken\nermee.","als ja = ja zeg Goed"},
+    {"debuggen","Debuggen is fouten zoeken stap\nvoor stap. debugcode toont\nelke bytecode-stap.","debugcode tel"},
+    {"testen","Testen controleert of iets echt\nwerkt, ook bij foute invoer.\nGeert test in QEMU.","testprogramma"},
+    {"versiebeheer","Versiebeheer bewaart elke versie\nvan code, zodat je terug kunt\nnaar een oudere stand.","versieprogramma"},
+    {"git","Git is versiebeheer voor code.\nElke commit is een bewaard\nmoment in de geschiedenis.","over"},
+    {"github","GitHub bewaart code online.\nGeert staat op github.com/\ncoldman1a/Geert.","over"},
+    {"openbron","Open source betekent: de code\nis te lezen en te gebruiken\nonder een licentie.","leer2 licentie"},
+    {"licentie","Een licentie zegt wat je met\ncode mag doen: gebruiken,\nveranderen en delen.","leer2 openbron"},
+    {"api","Een API is een afspraak hoe\nprogramma's met elkaar praten,\nzoals een menukaart.","coldmania"},
+    {"database","Een database bewaart gegevens\ngestructureerd, zoals leden en\nberichten op Coldmania.","coldmania"},
+    {"json","JSON is tekst om gegevens uit\nte wisselen, met namen en\nwaarden tussen accolades.","vind"},
+    {"client","De client vraagt, de server\nantwoordt. Je browser is een\nclient van coldmania.be.","browser"},
+    {"protocol","Een protocol is een afspraak\nover hoe computers praten,\nzoals TCP en HTTP.","netwerk"},
+    {"poort","Een poort is een genummerde\ndeur op een computer. HTTPS\ngebruikt poort 443.","veilig"},
+    {"pakket","Gegevens reizen in pakketjes\nover het netwerk, elk met\nadres en inhoud.","netwerk"},
+    {"switch","Een switch verbindt toestellen\nin huis met kabels en stuurt\npakketjes naar de juiste.","netwerk"},
+    {"modem","Het modem verbindt je huis met\nde provider, zoals Proximus\ninternet thuis.","netwerk"},
+    {"glasvezel","Glasvezel stuurt licht door\ndunne draden: snel internet\nmet weinig vertraging.","netwerk"},
+    {"bluetooth","Bluetooth verbindt toestellen\nop korte afstand, zoals\noortjes met je gsm.","over"},
+    {"nfc","NFC werkt van heel dichtbij,\nzoals contactloos betalen\nmet kaart of gsm.","over"},
+    {"cache","Cache is snel geheugen dicht\nbij de processor, voor gegevens\ndie vaak nodig zijn.","monitor"},
+    {"ssd","Een SSD bewaart gegevens zonder\nbewegende delen: snel en stil\nals schijf.","bewaar"},
+    {"hdd","Een HDD is een draaiende schijf\nmet magnetische platen:\ngoedkoper, trager dan SSD.","bewaar"},
+    {"nvme","NVMe is een snelle manier om\neen SSD aan te sluiten via\nde PCI-bus.","apparaten"},
+    {"moederbord","Het moederbord verbindt alles:\nprocessor, geheugen, schijf\nen kaarten.","apparaten"},
+    {"grafischekaart","De grafische kaart tekent het\nscherm. Geert gebruikt de\nframebuffer ervan.","grafisch"},
+    {"voeding","De voeding maakt van stopcontact-\nstroom de juiste spanningen\nvoor de pc.","over"},
+    {"koeling","Koeling houdt de processor\nkoud, met ventilator of\nkoelblok, anders vertraagt hij.","monitor"},
+    {"ventilator","Een ventilator blaast warme\nlucht weg. Stof erin maakt\nde pc warmer en luider.","over"},
+    {"virtualisatie","Virtualisatie draait een pc in\neen pc. QEMU doet dat om\nGeert te testen.","over"},
+    {"container","Een container pakt een programma\nmet alles wat het nodig heeft,\nlicht en apart.","over"},
+    {"besturingssysteem","Het besturingssysteem regelt\nhardware en programma's.\nGeert is er zelf een.","over"},
+    {"interrupt","Een interrupt onderbreekt de\nprocessor even: toets ingedrukt,\ntimer klaar, kaart klaar.","kernel"},
+    {"stuurprogramma","Een driver of stuurprogramma\npraat met een apparaat, zoals\nnetwerkkaart of muis.","apparaten"},
+    {"firmware","Firmware is software in het\napparaat zelf, die bij het\nopstarten al werkt.","over"},
+    {"kernelpanic","Een kernel panic is een ernstige\nfout waarbij het systeem stopt\nom erger te voorkomen.","kernel"},
+    {"terminal","De terminal is tekst om commando's\nte typen, zoals Alissa's\nprompt in Geert.","help"},
+    {"shell","De shell leest je commando's en\nvoert ze uit. Alissa is de\nshell van Geert.","help"},
+    {"script","Een script is een reeks commando's\ndie samen een taak doen, zoals\neen eigen programma.","eigenprogrammas"},
+    {"logbestand","Een logbestand schrijft op wat\ner gebeurde, handig om fouten\nte vinden.","logboek"},
+    {"foutmelding","Een foutmelding vertelt wat er\nmis ging. Lees ze rustig,\nze wijst vaak de weg.","help"},
+    {"herstelmodus","Herstelmodus start met het\nminimum om problemen te\nherstellen.","herstart"}
+};
+static void leer2_les(int idx)
+{
+    print("Les ");
+    print_number(701 + idx);
+    print(" van 1000: ");
+    print(lessen1000_kennis[idx].naam);
+    print("\n");
+    print(lessen1000_kennis[idx].uitleg);
+    print("\nProbeer zelf: ");
+    print(lessen1000_kennis[idx].probeer);
+    print("\n");
+}
+static void leer2_commando(const char *arg)
+{
+    char woord[24];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    if (!*woord || str_equal_ci(woord, "lijst")) {
+        print("Alissa kent nog 50 onderwerpen, ");
+        print(gebruikersnaam);
+        print(":\n");
+        for (int i = 0; i < 50; i++) {
+            print_number(701 + i);
+            print(" ");
+            print(lessen1000_kennis[i].naam);
+            print(i % 3 == 2 ? "\n" : "  ");
+        }
+        print("\nLeer er een: leer2 algoritme\n");
+        print("De eerste 50: leer lijst\n");
+        return;
+    }
+    for (int i = 0; i < 50; i++)
+        if (str_equal_ci(woord, lessen1000_kennis[i].naam)) {
+            leer2_les(i);
+            return;
+        }
+    print("Dat onderwerp ken ik nog niet, ");
+    print(gebruikersnaam);
+    print(".\nTyp 'leer2 lijst' voor alle 50.\n");
+}
+
 /*LESSEN1000-BEGIN*/
 /* Overzicht van de tweede 500-lessenreeks
  * (lessen 501-1000): hoeveel er echt af zijn
  * groeit per batch van 50. */
-static int lessen1000_klaar(void) { return 700; }
+static int lessen1000_klaar(void) { return 750; }
 static void lessen1000_commando(const char *arg)
 {
     char woord[24];
@@ -26682,6 +26783,7 @@ static void lessen1000_commando(const char *arg)
                 lessen1000_rapporten[nr - 651].naam);
             return;
         }
+        if (nr <= 750) { leer2_les(nr - 701); return; }
     }
     print("1000-lessenreeks: ");
     print_number(lessen1000_klaar());
@@ -26691,7 +26793,8 @@ static void lessen1000_commando(const char *arg)
     print("Batch 2 (551-600): bytecode: tel3, maal3, productcijfers.\n");
     print("Batch 3 (601-650): bytecode: telpunten, sorteerletters, somac.\n");
     print("Batch 4 (651-700): progmetmelk - programma-rapporten deel 2.\n");
-    print("Nog 300 lessen te gaan, ");
+    print("Batch 5 (701-750): leer2 algoritme - Alissa leert verder.\n");
+    print("Nog 250 lessen te gaan, ");
     print(gebruikersnaam);
     print(".\n");
     print("Een les bekijken/doen: les1000 507\n");
@@ -29482,6 +29585,7 @@ static void voer_commando_uit(const char *cmd)
         print("  preset roodmetal - kleur-presets\n");
         print("  veiligcheck phishing - veiligheid\n");
         print("  alissakent coldmania - Alissa kent je\n");
+        print("  leer2 algoritme - Alissa leert verder\n");
         print("  progmetmelk - programma-rapporten deel 2\n");
         print("  apparaten - PCI-lijst, usb, geluid, serieel\n");
         print("  bytecode: telpunten, sorteerletters, somac\n");
@@ -29903,6 +30007,8 @@ static void voer_commando_uit(const char *cmd)
         veiligcheck_commando(arg);
     } else if (str_equal_ci(woord, "leer")) {
         leer_commando(arg);
+    } else if (str_equal_ci(woord, "leer2")) {
+        leer2_commando(arg);
     } else if (str_equal_ci(woord, "lessen500") ||
                str_equal_ci(woord, "les500")) {
         lessen500_commando(arg);
