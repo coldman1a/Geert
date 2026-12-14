@@ -18,7 +18,7 @@
  *             knoei, certificaat, certificaat lees,
  *             handshake, x25519,
  *             handtekening, ed25519, ecdsa, keten, veilig,
- *             kernel, coldcore, logo, grafisch, muis,
+ *             kernel, coldcore, logo, grafisch, muis, bewaar,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -43,6 +43,8 @@ static char gebruikersnaam[32] = "Geert";
 
 /* Instellingen uit de setup-assistent (eerste opstart) */
 static char kleur_naam[16] = "zwart";
+static int opslag_bewaar(void);  /* les 10: bewaren op schijf */
+static int opslag_geladen = 0;
 static int wil_muziek = 1;
 static int wil_grapjes = 1;
 static int vrouwenstem = 1;  /* Geert koos een vrouwenstem */
@@ -786,6 +788,7 @@ static void herstart(void)
     print("Tot zo, ");
     print(gebruikersnaam);
     print("! Ik herstart de computer...\n");
+    opslag_bewaar();       /* eerst alles op schijf zetten */
     wacht_ms(600);
     /* Wacht tot de toetsenbordcontroller vrij is, dan resetpuls */
     while (inb(0x64) & 0x02) { }
@@ -1289,7 +1292,8 @@ static void gekocht(const char *arg)
 
 /* --- Slot: simpele vergrendeling tijdens de sessie ---
  * Let op: dit is speelgoed-beveiliging, geen echte beveiliging.
- * De code staat alleen in het geheugen en is weg na herstart. */
+ * De code staat alleen in het geheugen, wordt bewust niet
+ * op schijf bewaard en is weg na herstart. */
 static char slot_code[32];
 static int heeft_slot = 0;
 
@@ -9815,9 +9819,10 @@ static void over_mij(void)
     print("\nWijzigen kan met: instellingen\n");
 }
 
-/* --- Les: bestanden en mappen in het geheugen ---
- * Virtueel bestandssysteem tijdens de sessie: mappen en bestanden
- * staan alleen in het geheugen en zijn weg na herstart.
+/* --- Les: bestanden en mappen ---
+ * Mappen en bestanden staan in het geheugen en worden met
+ * 'bewaar' (les 10) ook op schijf gezet, zodat ze na
+ * herstart terugkomen.
  * Er is een startmap; nieuwe mappen hangen daaronder (plat,
  * geen mappen in mappen). */
 #define MAX_MAPPEN    8
@@ -10098,6 +10103,353 @@ static void wis_bestand(const char *arg)
     put_char('\n');
 }
 
+
+/* --- Les 10 van 10: bewaren op schijf (ATA PIO) ---
+ * Coldcore schrijft instellingen, notitie, taken, agenda,
+ * boodschappen, mappen en bestanden naar een vaste plek in
+ * de schijfimage (LBA 1024, 16 sectoren = 8 KiB, ruim voorbij
+ * bootloader en kernel). Bij het opstarten leest hij ze terug,
+ * zodat alles blijft staan na herstart.
+ * Eerlijk: dit werkt met de QEMU-schijfimage (IDE/ATA).
+ * Op een echte usb-stick kan Geert nog niet schrijven; daarvoor
+ * is later een usb-driver nodig. De slotcode bewaren we bewust
+ * NIET op schijf, anders stond die leesbaar in de image.
+ * Veiligheid: er wordt alleen geschreven als sector 0 echt de
+ * Geert-bootloader is (handtekening + tekst "Coldcore"), zodat
+ * we nooit zomaar op een andere schijf schrijven. */
+#define OPSLAG_LBA      1024
+#define OPSLAG_SECTOREN 16
+static u8 opslag_buf[OPSLAG_SECTOREN * 512];
+
+static int ata_wacht(int drq_nodig)
+{
+    for (int i = 0; i < 1000000; i++) {
+        u8 status = inb(0x1f7);
+        if (status == 0xff)
+            return 0;               /* geen schijf aan de bus */
+        if (status & 0x01)
+            return 0;               /* fout */
+        if (!(status & 0x80) && (!drq_nodig || (status & 0x08)))
+            return 1;
+    }
+    return 0;                       /* time-out */
+}
+
+static int ata_sector(int schrijven, u32 lba, u8 *buf)
+{
+    outb(0x3f6, 0x02);              /* geen interrupts, wij pollen */
+    if (!ata_wacht(0))
+        return 0;
+    outb(0x1f6, (u8)(0xe0 | ((lba >> 24) & 0x0f)));  /* master, LBA */
+    for (int i = 0; i < 4; i++)
+        (void)inb(0x3f6);           /* 400 ns wachten */
+    if (!ata_wacht(0))
+        return 0;
+    outb(0x1f2, 1);                 /* een sector */
+    outb(0x1f3, (u8)lba);
+    outb(0x1f4, (u8)(lba >> 8));
+    outb(0x1f5, (u8)(lba >> 16));
+    outb(0x1f7, schrijven ? 0x30 : 0x20);
+    if (!ata_wacht(1))
+        return 0;
+    if (schrijven) {
+        for (int i = 0; i < 256; i++)
+            outw(0x1f0, (u16)(buf[i * 2] | (buf[i * 2 + 1] << 8)));
+        outb(0x1f7, 0xe7);          /* flush: echt naar schijf */
+        return ata_wacht(0);
+    }
+    for (int i = 0; i < 256; i++) {
+        u16 w = inw(0x1f0);
+        buf[i * 2] = (u8)w;
+        buf[i * 2 + 1] = (u8)(w >> 8);
+    }
+    return 1;
+}
+
+/* Is dit echt de Geert-schijfimage? */
+static int opslag_schijf_ok(void)
+{
+    static u8 sector0[512];
+    if (!ata_sector(0, 0, sector0))
+        return 0;
+    if (sector0[510] != 0x55 || sector0[511] != 0xaa)
+        return 0;
+    const char *zoek = "Coldcore";
+    for (int i = 0; i < 512 - 8; i++) {
+        int j = 0;
+        while (j < 8 && sector0[i + j] == (u8)zoek[j])
+            j++;
+        if (j == 8)
+            return 1;
+    }
+    return 0;
+}
+
+static int opslag_pos;
+static void opslag_tekst(const char *tekst)
+{
+    while (*tekst && opslag_pos < (int)sizeof(opslag_buf) - 1)
+        opslag_buf[opslag_pos++] = (u8)*tekst++;
+}
+static void opslag_regel(const char *sleutel, const char *waarde)
+{
+    opslag_tekst(sleutel);
+    opslag_tekst("=");
+    opslag_tekst(waarde);
+    opslag_tekst("\n");
+}
+static void opslag_vlag_regel(const char *sleutel, int vlag,
+                              const char *waarde)
+{
+    opslag_tekst(sleutel);
+    opslag_tekst(vlag ? "=1|" : "=0|");
+    opslag_tekst(waarde);
+    opslag_tekst("\n");
+}
+
+static int opslag_bewaar(void)
+{
+    if (!opslag_schijf_ok())
+        return 0;
+    for (unsigned i = 0; i < sizeof(opslag_buf); i++)
+        opslag_buf[i] = 0;
+    opslag_pos = 0;
+    opslag_tekst("GEERT-OPSLAG-1\n");
+    opslag_regel("naam", gebruikersnaam);
+    opslag_regel("kleur", kleur_naam);
+    opslag_vlag_regel("muziek", wil_muziek, "");
+    opslag_vlag_regel("grapjes", wil_grapjes, "");
+    opslag_vlag_regel("stem", vrouwenstem, "");
+    if (heeft_notitie)
+        opslag_regel("notitie", notitie_tekst);
+    for (int i = 0; i < aantal_taken; i++)
+        opslag_vlag_regel("taak", taken_klaar[i], taken_lijst[i]);
+    for (int i = 0; i < aantal_agenda; i++)
+        opslag_regel("agenda", agenda_lijst[i]);
+    for (int i = 0; i < aantal_boodschappen; i++)
+        opslag_vlag_regel("koop", boodschappen_gekocht[i],
+                          boodschappen_lijst[i]);
+    for (int i = 1; i < aantal_mappen; i++)
+        opslag_regel("map", map_namen[i]);
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        if (!bestanden_lijst[i].actief)
+            continue;
+        char kop[8];
+        kop[0] = (char)('0' + bestanden_lijst[i].map);
+        kop[1] = '|';
+        kop[2] = '\0';
+        opslag_tekst("bestand=");
+        opslag_tekst(kop);
+        opslag_tekst(bestanden_lijst[i].naam);
+        opslag_tekst("|");
+        opslag_tekst(bestanden_lijst[i].inhoud);
+        opslag_tekst("\n");
+    }
+    u32 som = 0;
+    for (int i = 0; i < opslag_pos; i++)
+        som += opslag_buf[i];
+    char som_tekst[16];
+    int n = 0;
+    u32 rest = som;
+    if (!rest)
+        som_tekst[n++] = '0';
+    char omgekeerd[16];
+    int m = 0;
+    while (rest) {
+        omgekeerd[m++] = (char)('0' + rest % 10);
+        rest /= 10;
+    }
+    while (m > 0)
+        som_tekst[n++] = omgekeerd[--m];
+    som_tekst[n] = '\0';
+    opslag_regel("som", som_tekst);
+    opslag_tekst("einde\n");
+    for (int i = 0; i < OPSLAG_SECTOREN; i++)
+        if (!ata_sector(1, OPSLAG_LBA + i, opslag_buf + i * 512))
+            return 0;
+    return 1;
+}
+
+static int opslag_begint(const char *regel, const char *sleutel)
+{
+    int i = 0;
+    while (sleutel[i]) {
+        if (regel[i] != sleutel[i])
+            return 0;
+        i++;
+    }
+    return regel[i] == '=';
+}
+
+static int opslag_laden(void)
+{
+    if (!opslag_schijf_ok())
+        return 0;
+    for (int i = 0; i < OPSLAG_SECTOREN; i++)
+        if (!ata_sector(0, OPSLAG_LBA + i, opslag_buf + i * 512))
+            return 0;
+    const char *kop = "GEERT-OPSLAG-1\n";
+    for (int i = 0; kop[i]; i++)
+        if (opslag_buf[i] != (u8)kop[i])
+            return 0;
+    /* Controlegetal nakijken voor we iets overnemen */
+    int som_plek = -1;
+    for (int i = 0; i < (int)sizeof(opslag_buf) - 5; i++) {
+        if (opslag_buf[i] == '\n' && opslag_buf[i + 1] == 's' &&
+            opslag_buf[i + 2] == 'o' && opslag_buf[i + 3] == 'm' &&
+            opslag_buf[i + 4] == '=') {
+            som_plek = i + 1;
+            break;
+        }
+    }
+    if (som_plek < 0)
+        return 0;
+    u32 som = 0;
+    for (int i = 0; i < som_plek; i++)
+        som += opslag_buf[i];
+    u32 bewaard = 0;
+    for (int i = som_plek + 4; opslag_buf[i] >= '0' &&
+         opslag_buf[i] <= '9'; i++)
+        bewaard = bewaard * 10 + (u32)(opslag_buf[i] - '0');
+    if (som != bewaard)
+        return 0;
+
+    /* Alles leegmaken en opnieuw vullen uit de regels */
+    aantal_taken = 0;
+    aantal_agenda = 0;
+    aantal_boodschappen = 0;
+    aantal_mappen = 1;
+    huidige_map = 0;
+    heeft_notitie = 0;
+    notitie_tekst[0] = '\0';
+    for (int i = 0; i < MAX_BESTANDEN; i++)
+        bestanden_lijst[i].actief = 0;
+
+    int pos = 15;                   /* na "GEERT-OPSLAG-1\n" */
+    while (pos < som_plek) {
+        char regel[160];
+        int lengte = 0;
+        while (pos < som_plek && opslag_buf[pos] != '\n' &&
+               lengte < (int)sizeof(regel) - 1)
+            regel[lengte++] = (char)opslag_buf[pos++];
+        regel[lengte] = '\0';
+        pos++;                      /* de newline overslaan */
+        const char *waarde = regel;
+        while (*waarde && *waarde != '=')
+            waarde++;
+        if (*waarde == '=')
+            waarde++;
+        if (opslag_begint(regel, "naam") && *waarde)
+            kopieer_tekst(gebruikersnaam, waarde,
+                          sizeof(gebruikersnaam));
+        else if (opslag_begint(regel, "kleur") && *waarde)
+            kopieer_tekst(kleur_naam, waarde, sizeof(kleur_naam));
+        else if (opslag_begint(regel, "muziek"))
+            wil_muziek = waarde[0] == '1';
+        else if (opslag_begint(regel, "grapjes"))
+            wil_grapjes = waarde[0] == '1';
+        else if (opslag_begint(regel, "stem"))
+            vrouwenstem = waarde[0] == '1';
+        else if (opslag_begint(regel, "notitie")) {
+            kopieer_tekst(notitie_tekst, waarde,
+                          sizeof(notitie_tekst));
+            heeft_notitie = 1;
+        } else if (opslag_begint(regel, "taak") &&
+                   aantal_taken < MAX_TAKEN && waarde[1] == '|') {
+            taken_klaar[aantal_taken] = waarde[0] == '1';
+            kopieer_tekst(taken_lijst[aantal_taken], waarde + 2,
+                          sizeof(taken_lijst[0]));
+            aantal_taken++;
+        } else if (opslag_begint(regel, "agenda") &&
+                   aantal_agenda < MAX_AGENDA) {
+            kopieer_tekst(agenda_lijst[aantal_agenda], waarde,
+                          sizeof(agenda_lijst[0]));
+            aantal_agenda++;
+        } else if (opslag_begint(regel, "koop") &&
+                   aantal_boodschappen < MAX_BOODSCHAPPEN &&
+                   waarde[1] == '|') {
+            boodschappen_gekocht[aantal_boodschappen] =
+                waarde[0] == '1';
+            kopieer_tekst(boodschappen_lijst[aantal_boodschappen],
+                          waarde + 2, sizeof(boodschappen_lijst[0]));
+            aantal_boodschappen++;
+        } else if (opslag_begint(regel, "map") &&
+                   aantal_mappen < MAX_MAPPEN && *waarde) {
+            kopieer_tekst(map_namen[aantal_mappen], waarde,
+                          sizeof(map_namen[0]));
+            aantal_mappen++;
+        } else if (opslag_begint(regel, "bestand") &&
+                   waarde[0] >= '0' && waarde[0] <= '7' &&
+                   waarde[1] == '|') {
+            int map = waarde[0] - '0';
+            const char *naam = waarde + 2;
+            const char *inhoud = naam;
+            while (*inhoud && *inhoud != '|')
+                inhoud++;
+            if (*inhoud == '|' && map < aantal_mappen) {
+                for (int i = 0; i < MAX_BESTANDEN; i++) {
+                    if (bestanden_lijst[i].actief)
+                        continue;
+                    bestanden_lijst[i].actief = 1;
+                    bestanden_lijst[i].map = map;
+                    int j = 0;
+                    while (naam[j] && naam[j] != '|' &&
+                           j < (int)sizeof(bestanden_lijst[i].naam) - 1) {
+                        bestanden_lijst[i].naam[j] = naam[j];
+                        j++;
+                    }
+                    bestanden_lijst[i].naam[j] = '\0';
+                    kopieer_tekst(bestanden_lijst[i].inhoud,
+                                  inhoud + 1,
+                                  sizeof(bestanden_lijst[i].inhoud));
+                    break;
+                }
+            }
+        }
+    }
+    /* Kleur meteen toepassen */
+    static const char *kleuren[] = {
+        "zwart", "blauw", "groen", "cyaan", "rood", "paars", "bruin"
+    };
+    for (int i = 0; i < 7; i++)
+        if (str_equal_ci(kleur_naam, kleuren[i]))
+            zet_kleur(i);
+    opslag_geladen = 1;
+    return 1;
+}
+
+static void bewaar(void)
+{
+    if (!opslag_bewaar()) {
+        print("Bewaren lukt niet, ");
+        print(gebruikersnaam);
+        print(".\nIk vind geen Geert-schijf om op te schrijven.\n");
+        print("Dit werkt met de QEMU-schijfimage;\n");
+        print("op een echte usb-stick kan ik nog niet schrijven.\n");
+        return;
+    }
+    int bestanden_aantal = 0;
+    for (int i = 0; i < MAX_BESTANDEN; i++)
+        if (bestanden_lijst[i].actief)
+            bestanden_aantal++;
+    print("Bewaard op schijf, ");
+    print(gebruikersnaam);
+    print("! Instellingen, ");
+    print(heeft_notitie ? "je notitie, " : "");
+    print_number(aantal_taken);
+    print(aantal_taken == 1 ? " taak, " : " taken, ");
+    print_number(aantal_agenda);
+    print(" afspraken, ");
+    print_number(aantal_boodschappen);
+    print(" boodschappen, ");
+    print_number(aantal_mappen - 1);
+    print(" mappen en ");
+    print_number(bestanden_aantal);
+    print(" bestanden.\n");
+    print("Na herstart lees ik alles vanzelf terug.\n");
+    print("Je slotcode bewaar ik bewust niet op schijf.\n");
+}
+
 static void voer_commando_uit(const char *cmd)
 {
     /* Splits commando en argument (alles na de eerste spatie) */
@@ -10132,7 +10484,7 @@ static void voer_commando_uit(const char *cmd)
         print("  spel, steen-papier-schaar, dobbelsteen, munt, grap\n");
         print("  tekening hart, compliment, hallo, over, kernel\n");
         print("  instellingen - setup opnieuw, over mij - jouw keuzes\n");
-        print("  wis - scherm leeg, herstart - opnieuw opstarten\n");
+        print("  bewaar - alles op schijf, wis, herstart\n");
     } else if (str_equal_ci(woord, "instellingen")) {
         setup_assistent(0);
     } else if (str_equal_ci(woord, "over") && str_equal_ci(arg, "mij")) {
@@ -10142,7 +10494,8 @@ static void voer_commando_uit(const char *cmd)
         print("Coldcore is de kernel van Geert: het hart van\n");
         print("het besturingssysteem. Coldcore praat met de\n");
         print("computer zelf: scherm, toetsenbord, klok,\n");
-        print("netwerkkaart, muis en geheugen. Het bureaublad en\n");
+        print("netwerkkaart, muis, geheugen en schijf.\n");
+        print("Het bureaublad en\n");
         print("ik, Alissa, draaien bovenop Coldcore.\n");
     } else if (str_equal_ci(woord, "over")) {
         print("Ik ben Alissa, de assistent van Geert,\n");
@@ -10289,6 +10642,10 @@ static void voer_commando_uit(const char *cmd)
         bestanden();
     } else if (str_equal_ci(woord, "lees")) {
         lees(arg);
+    } else if (str_equal_ci(woord, "bewaar") ||
+               str_equal_ci(woord, "opslag") ||
+               str_equal_ci(woord, "schijf")) {
+        bewaar();
     } else if (str_equal_ci(woord, "herstart")) {
         herstart();
     } else if (str_equal_ci(woord, "wis")) {
@@ -10337,8 +10694,39 @@ void kernel_main(void)
 
     while (keyboard_read() != '\n') { }
 
-    /* Eerste opstart: setup-assistent vraagt naam en instellingen */
-    setup_assistent(1);
+    /* Bewaarde gegevens teruglezen van schijf (les 10).
+     * Lukt dat, dan slaan we de setup over: Alissa kent je al.
+     * Anders is dit de eerste opstart en vraagt de
+     * setup-assistent naam en instellingen. */
+    if (opslag_laden()) {
+        clear_screen();
+        teken_menubalk();
+        cursor_x = 0;
+        cursor_y = 2;
+        print("\x0e Alissa: Dag ");
+        print(gebruikersnaam);
+        print(", plezant dat ge er weer zijt!\n");
+        print("\x0e Alissa: Ik heb je instellingen, notitie,\n");
+        print("             taken en bestanden van schijf\n");
+        print("             teruggelezen. Alles staat er nog.\n\n");
+        if (heeft_notitie) {
+            print("Je notitie: ");
+            print(notitie_tekst);
+            put_char('\n');
+        }
+        print("Taken: ");
+        print_number(aantal_taken);
+        print(", afspraken: ");
+        print_number(aantal_agenda);
+        print(", boodschappen: ");
+        print_number(aantal_boodschappen);
+        print("\n\nWaarmee kan ik helpen?\n");
+        print("Typ 'help' voor de commando's of 'bewaar'\n");
+        print("om alles opnieuw op schijf te zetten.\n\n");
+    } else {
+        setup_assistent(1);
+        opslag_bewaar();   /* instellingen meteen bewaren */
+    }
 
     char regel[96];
     for (;;) {

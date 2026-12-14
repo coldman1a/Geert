@@ -2,8 +2,8 @@
 
 Het eigen besturingssysteem van Geert, vanaf nul gebouwd.
 De kernel — het hart van het systeem, dat met de computer
-zelf praat (scherm, toetsenbord, klok, netwerkkaart en
-geheugen) — heet **Coldcore**. Het bureaublad en de
+zelf praat (scherm, toetsenbord, klok, netwerkkaart,
+muis, geheugen en schijf) — heet **Coldcore**. Het bureaublad en de
 assistent **Alissa** draaien bovenop Coldcore.
 
 Bij het opstarten zie je een rustig opstartscherm zoals op een iMac:
@@ -480,15 +480,25 @@ Na de setup begroet Alissa je:
 - `wis bestand brief` — bestand verwijderen (`wis` alleen
   maakt nog steeds het scherm leeg)
 
-  Mappen en bestanden staan alleen in het geheugen tijdens de
-  sessie (virtueel bestandssysteem) en zijn weg na herstart;
-  echt op schijf bewaren is een volgende stap.
+  Mappen en bestanden staan in het geheugen en worden met
+  `bewaar` ook op schijf gezet (zie hieronder).
 - `slot 1234` — scherm vergrendelen met een zelfgekozen
   code; daarna moet je de code intypen om te ontgrendelen.
   `slot` alleen vergrendelt opnieuw, `slot wis` haalt het
   slot weg. Dit is speelgoed-beveiliging tijdens de sessie,
-  geen echte beveiliging; na herstart is de code weg.
-- `herstart` — computer opnieuw opstarten
+  geen echte beveiliging; de code wordt bewust niet op
+  schijf bewaard en is na herstart weg.
+- `bewaar` — instellingen, notitie, taken, agenda,
+  boodschappen, mappen en bestanden op schijf zetten
+  (ATA PIO, vaste plek in de schijfimage). Bij het
+  opstarten leest Alissa alles vanzelf terug en slaat ze
+  de setup over; ook `herstart` bewaart eerst automatisch.
+  Eerlijk: dit werkt met de QEMU-schijfimage (IDE/ATA).
+  Op een echte usb-stick schrijven kan nog niet, daarvoor
+  is later een usb-driver nodig. Opnieuw bouwen (`make`)
+  maakt een nieuwe, lege image. De slotcode wordt bewust
+  niet op schijf bewaard.
+- `herstart` — eerst bewaren, dan opnieuw opstarten
 - `wis` — scherm leegmaken
 - `hallo` — zeg hallo tegen de assistent
 - `grap` — de assistent vertelt een grap
@@ -532,4 +542,7 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
-- [ ] Bestanden lezen van schijf
+- [x] Bestanden bewaren op schijf en teruglezen na
+  herstart (`bewaar`, ATA PIO in de QEMU-image)
+- [ ] Usb-driver, zodat Geert ook op een echte
+  usb-stick kan bewaren
