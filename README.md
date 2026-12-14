@@ -1771,3 +1771,121 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   programma's blijven reeksen commando's die
   Alissa uitvoert, nog geen Windows- of
   Mac-machinecode
+- [x] Menunaam (les 1 van 50): `menunaam uit`
+  haalt "MIJN APPS" uit de menubalk
+- [x] Menustreep (les 2 van 50): `menustreep
+  accent` zet een streep onder de menubalk
+- [x] Klokkleur (les 3 van 50): `klokkleur
+  accent` kleurt datum en klok in de menubalk
+- [x] Begroetinggrootte (les 4 van 50):
+  `begroetinggrootte groot` maakt "HALLO"
+  groter of kleiner
+- [x] Alissapilkleur (les 5 van 50):
+  `alissapilkleur rood` kleurt de Alissa-pil
+- [x] Kalenderkleur (les 6 van 50):
+  `kalenderkleur groen` kleurt de kalenderkaart
+- [x] Klokkaartkleur (les 7 van 50):
+  `klokkaartkleur paars` kleurt de klokkaart
+- [x] Coldmaniatekstkleur (les 8 van 50):
+  `coldmaniatekstkleur rood` kleurt de
+  Coldmania-tekst; het echte logo blijft zwart
+- [x] Dockachtergrond (les 9 van 50):
+  `dockachtergrond donker` kleurt het dock
+- [x] Dockschaduw (les 10 van 50):
+  `dockschaduw uit` haalt de dockschaduw weg
+- [x] Kaartschaduwkleur (les 11 van 50):
+  `kaartschaduwkleur blauw` kleurt kaartschaduwen
+- [x] Stoplichtglans (les 12 van 50):
+  `stoplichtglans uit` haalt glans van knoppen
+- [x] Stoplichtafstand (les 13 van 50):
+  `stoplichtafstand groot` spreidt de knoppen
+- [x] Titelgrootte (les 14 van 50):
+  `titelgrootte klein` maakt kaarttitels kleiner
+- [x] Vastschaduw (les 15 van 50):
+  `vastschaduw uit` haalt snelkoppelingschaduw weg
+- [x] Vastletter (les 16 van 50): `vastletter
+  uit` verbergt de letter op snelkoppelingen
+- [x] Meldingenrand (les 17 van 50):
+  `meldingenrand accent` geeft meldingen een rand
+- [x] Widgetrand (les 18 van 50): `widgetrand
+  dik` geeft de widget een dikke rand
+- [x] Widgetlabel (les 19 van 50):
+  `widgetlabel uit` verbergt het widgetlabel
+- [x] Patroondikte (les 20 van 50):
+  `patroondikte dik` maakt het patroon dikker
+- [x] Cursorkleur (les 21 van 50):
+  `cursorkleur rood` kleurt de muiscursor
+- [x] Hovergrootte (les 22 van 50):
+  `hovergrootte groot` vergroot dockhover meer
+- [x] Dockletter (les 23 van 50): `dockletter
+  uit` verbergt letters op dockiconen; het
+  echte Coldmania-logo blijft staan
+- [x] Vastlabelkleur (les 24 van 50):
+  `vastlabelkleur geel` kleurt snelkoppelinglabels
+- [x] Onderbalkstijl (les 25 van 50):
+  `onderbalkstijl accent` kleurt de onderbalk.
+  Samen 70 uiterlijk-keuzes; `bewaar` zet alles
+  op schijf
+- [x] Driedubbel (les 26 van 50): bytecode
+  `driedubbel` doet A x 3
+- [x] Derde (les 27 van 50): bytecode `derde`
+  doet A / 3
+- [x] Honderdvoud (les 28 van 50): bytecode
+  `honderdvoud` doet A x 100, begrensd
+- [x] Procent (les 29 van 50): bytecode
+  `procent 10` zet A op 10 procent van A
+- [x] Afrondtien (les 30 van 50): bytecode
+  `afrondtien` rondt A af op tientallen
+- [x] Even/oneven springen (les 31 van 50):
+  bytecode `alseven label` en `alsoneven label`
+- [x] Vergelijkb (les 32 van 50): bytecode
+  `vergelijkb` zet A - B in A
+- [x] Somregisters (les 33 van 50): bytecode
+  `somregisters` zet A+B+C+D in A
+- [x] Maxregisters (les 34 van 50): bytecode
+  `maxregisters` zet de grootste in A
+- [x] Minregisters (les 35 van 50): bytecode
+  `minregisters` zet de kleinste in A
+- [x] Wisselcd (les 36 van 50): bytecode
+  `wisselcd` ruilt registers C en D om
+- [x] Draairegisters (les 37 van 50): bytecode
+  `draairegisters` schuift A/B/C/D door
+- [x] Nulregisters (les 38 van 50): bytecode
+  `nulregisters` zet A, B, C en D op 0
+- [x] Laadalle (les 39 van 50): bytecode
+  `laadalle 3` zet alle registers op 3
+- [x] Somtot (les 40 van 50): bytecode
+  `somtot 5` zet 1+2+3+4+5 = 15 in A
+- [x] Kortstecode (les 41 van 50):
+  `kortstecode` toont je kortste machineprogramma
+- [x] Alfabetischcode (les 42 van 50):
+  `alfabetischcode` sorteert machineprogramma's
+- [x] Draaiallecode (les 43 van 50):
+  `draaiallecode` draait alle machineprogramma's
+- [x] Wisallecode (les 44 van 50):
+  `wisallecode` vraagt bevestiging; alleen
+  `wisallecode ja` wist alle machineprogramma's
+- [x] Telalleprogrammas (les 45 van 50):
+  `telalleprogrammas` telt programma's, regels
+  en tekens samen
+- [x] Gemiddeldeprogramma (les 46 van 50):
+  `gemiddeldeprogramma` toont het gemiddelde
+- [x] Meesteinstructies (les 47 van 50):
+  `meesteinstructies` toont het grootste
+  machineprogramma in instructies
+- [x] Minsteinstructies (les 48 van 50):
+  `minsteinstructies` toont het kleinste
+- [x] Vindnaamprogramma (les 49 van 50):
+  `vindnaamprogramma och` zoekt op naamdeel
+- [x] Totaalrapport (les 50 van 50, reeks
+  voltooid): `totaalrapport` telt eigen en
+  machineprogramma's, instructies, uiterlijk,
+  favorieten, groepen en snelkoppelingen samen.
+  Coldcore draait nu vanaf 1 MiB, zodat kernel
+  en geheugen niet in VGA-geheugen komen.
+  `help`, Tab-aanvulling, grafische Help en
+  Alissa-chat kennen de nieuwe commando's.
+  Eerlijk: bytecode blijft code die Coldcore
+  zelf uitvoert en eigen programma's blijven
+  reeksen commando's die Alissa uitvoert, nog
+  geen Windows- of Mac-machinecode

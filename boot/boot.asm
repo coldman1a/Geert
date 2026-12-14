@@ -1,11 +1,13 @@
 ; Geert - bootloader
-; Laadt Coldcore (de kernel) van schijf (LBA 1..) naar 0x8000, schakelt naar
-; protected mode (32-bit) en springt naar de kernel.
+; Laadt Coldcore (de kernel) van schijf (LBA 1..) eerst naar 0x8000,
+; schakelt naar protected mode (32-bit), kopieert Coldcore naar
+; 1 MiB (0x100000, vrij van VGA-geheugen) en springt erheen.
 [org 0x7c00]
 [bits 16]
 
 KERNEL_ADDR   equ 0x8000
-KERNEL_SECTORS equ 1008        ; max 504 KiB Coldcore-kernel
+KERNEL_SECTORS equ 1024        ; max 512 KiB Coldcore-kernel
+KERNEL_HIGH    equ 0x100000    ; Coldcore draait vanaf 1 MiB
 CHUNK_SECTORS  equ 32          ; 16 KiB per keer (geen 64K-grens kruisen)
 
 start:
@@ -66,8 +68,15 @@ protected_mode:
     mov fs, ax
     mov gs, ax
     mov ss, ax
-    mov esp, 0x180000       ; stapel hoog, vrij van de kernel
-    jmp KERNEL_ADDR
+    ; Coldcore naar 1 MiB kopieren, zodat kernel + BSS
+    ; niet in het VGA-geheugen (0xa0000) terechtkomen.
+    mov esi, KERNEL_ADDR
+    mov edi, KERNEL_HIGH
+    mov ecx, KERNEL_SECTORS * 512 / 4
+    cld
+    rep movsd
+    mov esp, 0x200000       ; stapel hoog, vrij van de kernel
+    jmp KERNEL_HIGH
 
 [bits 16]
 boot_drive: db 0
