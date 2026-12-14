@@ -23,7 +23,7 @@
  *             alissa, chat, gewicht, gewichten, grafiek,
  *             calorie, calorieen, kcal, vandaag, dagoverzicht,
  *             week, weekoverzicht, water, drink, slaap,
- *             bloeddruk, druk, wis, hallo, grap
+ *             bloeddruk, druk, routine, wis, hallo, grap
  */
 
 typedef unsigned char  u8;
@@ -1706,6 +1706,139 @@ static void bloeddruk(const char *arg)
           "gemiddelde,\n'bewaar' zet het op schijf.\n");
 }
 
+
+/* --- Routine afvinken (nieuwe reeks, les 4 van 20) ---
+ * Geerts dagelijkse routine als checklist: ochtend,
+ * supplementen bij een maaltijd en avond. 'routine'
+ * toont de lijst van vandaag, 'routine klaar 1' vinkt
+ * af (nog eens = weer open), 'routine wis' zet alles
+ * van vandaag terug open. Elke nieuwe dag begint de
+ * lijst vanzelf opnieuw. 'bewaar' zet datum en
+ * afgevinkte nummers mee op schijf. */
+#define ROUTINE_AANTAL 6
+static const char *routine_items[ROUTINE_AANTAL] = {
+    "Medicatie ochtend",
+    "Gezicht ochtend: reiniger, serum, zonnecreme",
+    "Voeten ochtend: nagel, huid, spray",
+    "Supplementen bij een maaltijd",
+    "Gezicht avond: reiniger, serum, jojoba-olie",
+    "Voeten avond: nagel en huid"
+};
+static int routine_gedaan = 0;      /* bit per item */
+static char routine_datum[12] = "";
+
+static void routine_nieuwe_dag(void)
+{
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    if (!str_equal_ci(routine_datum, vandaag)) {
+        kopieer_tekst(routine_datum, vandaag,
+                      sizeof(routine_datum));
+        routine_gedaan = 0;
+    }
+}
+
+static int routine_klaar_aantal(void)
+{
+    routine_nieuwe_dag();
+    int klaar = 0;
+    for (int i = 0; i < ROUTINE_AANTAL; i++)
+        if (routine_gedaan & (1 << i))
+            klaar++;
+    return klaar;
+}
+
+static void routine_lijst(void)
+{
+    routine_nieuwe_dag();
+    print("Je routine van vandaag (");
+    print(routine_datum);
+    print("):\n");
+    print("  Ochtend:\n");
+    for (int i = 0; i < 3; i++) {
+        print("  ");
+        print_number(i + 1);
+        print(routine_gedaan & (1 << i) ? ". [x] " : ". [ ] ");
+        print(routine_items[i]);
+        put_char('\n');
+    }
+    print("  Bij een maaltijd:\n");
+    print("  4");
+    print(routine_gedaan & (1 << 3) ? ". [x] " : ". [ ] ");
+    print(routine_items[3]);
+    print("\n  Avond:\n");
+    for (int i = 4; i < ROUTINE_AANTAL; i++) {
+        print("  ");
+        print_number(i + 1);
+        print(routine_gedaan & (1 << i) ? ". [x] " : ". [ ] ");
+        print(routine_items[i]);
+        put_char('\n');
+    }
+    int klaar = routine_klaar_aantal();
+    print_number(klaar);
+    print(" van ");
+    print_number(ROUTINE_AANTAL);
+    print(klaar == ROUTINE_AANTAL ?
+          " klaar. Hele routine gedaan, knap!\n" :
+          " klaar. Afvinken: routine klaar <nummer>\n");
+    print("Nog eens hetzelfde nummer = weer open.\n");
+}
+
+static void routine(const char *arg)
+{
+    routine_nieuwe_dag();
+    if (!arg || !*arg) {
+        routine_lijst();
+        return;
+    }
+    if (str_equal_ci(arg, "wis")) {
+        routine_gedaan = 0;
+        print("Routine van vandaag weer helemaal open.\n");
+        return;
+    }
+    const char *p = arg;
+    const char *woord_klaar = "klaar";
+    int is_klaar = 1;
+    for (int i = 0; i < 5; i++) {
+        char c = arg[i];
+        if (c >= 'A' && c <= 'Z')
+            c = (char)(c - 'A' + 'a');
+        if (c != woord_klaar[i])
+            is_klaar = 0;
+    }
+    if (is_klaar && (arg[5] == ' ' || arg[5] == '\0'))
+        p = arg + 5;    /* 'routine klaar 1' */
+    while (*p == ' ')
+        p++;
+    int nummer;
+    if (!lees_getal(&p, &nummer) || *p ||
+        nummer < 1 || nummer > ROUTINE_AANTAL) {
+        print("Zo vink je af: routine klaar 1\n");
+        print("Typ 'routine' om de nummers te zien, ");
+        print("'routine wis' zet alles weer open.\n");
+        return;
+    }
+    if (routine_gedaan & (1 << (nummer - 1))) {
+        routine_gedaan &= ~(1 << (nummer - 1));
+        print("Weer open: ");
+        print(routine_items[nummer - 1]);
+        print(".\n");
+    } else {
+        routine_gedaan |= 1 << (nummer - 1);
+        print("Afgevinkt: ");
+        print(routine_items[nummer - 1]);
+        print(". Goed bezig, ");
+        print(gebruikersnaam);
+        print("! (");
+        print_number(routine_klaar_aantal());
+        print(" van ");
+        print_number(ROUTINE_AANTAL);
+        print(" klaar)\n");
+    }
+    print("Typ 'routine' voor de lijst, 'bewaar' zet "
+          "het op schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -2381,6 +2514,13 @@ static void dagoverzicht(void)
         print("nog geen meting (bloeddruk 131 79 76)");
     }
     put_char('\n');
+    print("  Routine: ");
+    print_number(routine_klaar_aantal());
+    print(" van ");
+    print_number(ROUTINE_AANTAL);
+    print(routine_klaar_aantal() == ROUTINE_AANTAL ?
+          " klaar (hele routine gedaan!)\n" :
+          " klaar (routine klaar <nummer>)\n");
     int open_taken = 0, eerste_taak = -1;
     for (int i = 0; i < aantal_taken; i++)
         if (!taken_klaar[i]) {
@@ -4079,6 +4219,17 @@ static void gfx_chat_vraag_stel(const char *vraag)
         } else {
             n = voeg_toe(a, n, ". Doel bereikt, knap!");
         }
+    } else if (gfx_bevat_ci(vraag, "routine")) {
+        int klaar = routine_klaar_aantal();
+        n = voeg_toe(a, n, "Routine vandaag: ");
+        n = voeg_getal_toe(a, n, klaar);
+        n = voeg_toe(a, n, " van 6 klaar");
+        if (klaar == ROUTINE_AANTAL) {
+            n = voeg_toe(a, n, ". Hele routine gedaan, knap!");
+        } else {
+            n = voeg_toe(a, n, ". Typ routine in tekst "
+                               "om af te vinken.");
+        }
     } else if (gfx_bevat_ci(vraag, "week")) {
         n = voeg_toe(a, n, "Typ week in tekst voor je "
                            "laatste 7 dagen: calorieen en "
@@ -4144,7 +4295,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
-                           "vandaag, week, water, slaap, taken, agenda, gewicht, calorieen of een grap.");
+                           "vandaag, week, water, slaap, routine, taken, agenda, gewicht, calorieen of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -5888,7 +6039,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "SLAAP/BLOEDDRUK: TYP IN TEKST, ZIE HELP",
+            "SLAAP/BLOEDDRUK/ROUTINE: TYP IN TEKST",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -13708,6 +13859,27 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("bloeddruk", waarde);
     }
+    /* Nieuwe reeks les 4: ook de routine mee op
+     * schijf, als afgevinkte bits|datum, bijvoorbeeld
+     * 13|14-12-2026. Alleen als er iets afgevinkt is. */
+    if (routine_gedaan && routine_datum[0]) {
+        char waarde[24];
+        int n = 0;
+        int v = routine_gedaan;
+        char omgekeerd[8];
+        int m = 0;
+        while (v > 0) {
+            omgekeerd[m++] = (char)('0' + v % 10);
+            v /= 10;
+        }
+        while (m > 0)
+            waarde[n++] = omgekeerd[--m];
+        waarde[n++] = '|';
+        for (int j = 0; routine_datum[j] && n < 22; j++)
+            waarde[n++] = routine_datum[j];
+        waarde[n] = '\0';
+        opslag_regel("routine", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -13806,6 +13978,9 @@ static int opslag_laden(void)
     aantal_calorieen = 0;           /* les 18 van 20 */
     aantal_waterdagen = 0;          /* nieuwe reeks les 1 */
     aantal_slaapdagen = 0;          /* nieuwe reeks les 2 */
+    aantal_bloeddruk = 0;           /* nieuwe reeks les 3 */
+    routine_gedaan = 0;             /* nieuwe reeks les 4 */
+    routine_datum[0] = '\0';
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -13970,6 +14145,19 @@ static int opslag_laden(void)
                               sizeof(bd_datums[0]));
                 aantal_bloeddruk++;
             }
+        } else if (opslag_begint(regel, "routine")) {
+            int v = 0;
+            const char *p = waarde;
+            while (*p >= '0' && *p <= '9') {
+                v = v * 10 + (*p - '0');
+                p++;
+            }
+            if (v >= 0 && v < (1 << ROUTINE_AANTAL) &&
+                *p == '|' && datum_sleutel(p + 1)) {
+                routine_gedaan = v;
+                kopieer_tekst(routine_datum, p + 1,
+                              sizeof(routine_datum));
+            }
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -14078,6 +14266,13 @@ static void bewaar(void)
         print(aantal_bloeddruk == 1 ?
               " bloeddrukmeting" : " bloeddrukmetingen");
     }
+    if (routine_gedaan) {
+        print(", je routine (");
+        print_number(routine_klaar_aantal());
+        print(" van ");
+        print_number(ROUTINE_AANTAL);
+        print(" klaar)");
+    }
     print(gfx_teken_heeft() ? " en je tekening" : "");
     print(".\n");
     print("Na herstart lees ik alles vanzelf terug.\n");
@@ -14111,6 +14306,7 @@ static void voer_commando_uit(const char *cmd)
         print("  grafiek - Gewicht-app, calorie 350 ontbijt\n");
         print("  calorieen - totaal, drink/water - doel 8, slaap\n");
         print("  slaap 23u30 7u00, bloeddruk 131 79 76 - meten\n");
+        print("  routine - checklist, routine klaar 1 - vink af\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -14184,6 +14380,8 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "bloeddruk") ||
                str_equal_ci(woord, "druk")) {
         bloeddruk(arg);
+    } else if (str_equal_ci(woord, "routine")) {
+        routine(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();

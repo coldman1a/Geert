@@ -243,7 +243,7 @@ Na de setup begroet Alissa je:
   Alissa antwoordt meteen in het venster. Ze kent
   tijd, datum, taken, agenda, boodschappen, je
   notitie, gewicht, calorieen, water, slaap,
-  bloeddruk en grapjes; wat ze
+  bloeddruk, routine en grapjes; wat ze
   nog niet kent, zegt
   ze eerlijk.
   Typ `grafiek` voor de Gewicht-app: een staaf
@@ -306,10 +306,19 @@ Na de setup begroet Alissa je:
   `bloeddruk wis` wist alles. In de Alissa-chat kent
   ze ook "bloeddruk", en het dag- en weekoverzicht
   tonen je bloeddruk mee.
+- `routine` — je dagelijkse routine als checklist
+  van vandaag: ochtend (medicatie, gezicht, voeten),
+  supplementen bij een maaltijd en avond (gezicht,
+  voeten). `routine klaar 1` vinkt een nummer af,
+  nog eens hetzelfde nummer zet het weer open en
+  `routine wis` zet alles van vandaag weer open.
+  Elke nieuwe dag begint de lijst vanzelf opnieuw.
+  In de Alissa-chat kent ze ook "routine", en het
+  dagoverzicht toont hoeveel er klaar is.
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
-  slaap, bloeddruk, taken, agenda, boodschappen en
-  je notitie.
+  slaap, bloeddruk, routine, taken, agenda,
+  boodschappen en je notitie.
 - `week` (of `weekoverzicht`) — de laatste 7 dagen
   naast elkaar: calorieen per dag met balkje, gewicht
   slaap en bloeddruk als er die dag iets genoteerd
@@ -642,7 +651,8 @@ Na de setup begroet Alissa je:
 - `bewaar` — instellingen, notitie, taken, agenda,
   boodschappen, mappen, bestanden, je gewichten,
   je calorieen, je waterdagen, je slaapdagen, je
-  bloeddrukmetingen en je tekening uit de
+  bloeddrukmetingen, je routine van vandaag en je
+  tekening uit de
   Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
@@ -759,6 +769,12 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   datum erbij), `bloeddruk` toont de laatste 7
   metingen met gemiddelde, dag- en weekoverzicht
   tonen het mee en `bewaar` zet het op schijf
+- [x] Routine afvinken (nieuwe reeks les 4 van 20):
+  `routine` toont de checklist van vandaag
+  (ochtend, supplementen, avond), `routine klaar 1`
+  vinkt af en nog eens zet weer open, elke nieuwe
+  dag begint opnieuw, dagoverzicht toont het mee
+  en `bewaar` zet het op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
