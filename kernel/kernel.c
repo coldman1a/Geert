@@ -7,6 +7,7 @@
  *             kalender, timer, tekening, dobbelsteen, munt,
  *             klok, stopwatch, steen-papier-schaar, compliment,
  *             bureaublad, agenda, koop, boodschappen, gekocht,
+ *             map, mappen, ga, waar, bestand, bestanden, lees,
  *             slot, wachtwoord, instellingen, over mij,
  *             wis, hallo, grap
  */
@@ -1866,6 +1867,289 @@ static void over_mij(void)
     print("\nWijzigen kan met: instellingen\n");
 }
 
+/* --- Les: bestanden en mappen in het geheugen ---
+ * Virtueel bestandssysteem tijdens de sessie: mappen en bestanden
+ * staan alleen in het geheugen en zijn weg na herstart.
+ * Er is een startmap; nieuwe mappen hangen daaronder (plat,
+ * geen mappen in mappen). */
+#define MAX_MAPPEN    8
+#define MAX_BESTANDEN 16
+
+static char map_namen[MAX_MAPPEN][24] = { "start" };
+static int aantal_mappen = 1;
+static int huidige_map = 0;             /* 0 = startmap */
+
+static struct {
+    int map;
+    int actief;
+    char naam[24];
+    char inhoud[64];
+} bestanden_lijst[MAX_BESTANDEN];
+
+/* Haal het eerste woord uit arg; geef de rest terug (na de spaties) */
+static const char *eerste_woord(const char *arg, char *woord, int max)
+{
+    int i = 0;
+    while (arg[i] && arg[i] != ' ' && i < max - 1) {
+        woord[i] = arg[i];
+        i++;
+    }
+    woord[i] = '\0';
+    const char *rest = arg + i;
+    while (*rest == ' ')
+        rest++;
+    return rest;
+}
+
+static int zoek_map(const char *naam)
+{
+    for (int i = 0; i < aantal_mappen; i++)
+        if (str_equal_ci(map_namen[i], naam))
+            return i;
+    return -1;
+}
+
+static int zoek_bestand(const char *naam)
+{
+    for (int i = 0; i < MAX_BESTANDEN; i++)
+        if (bestanden_lijst[i].actief &&
+            bestanden_lijst[i].map == huidige_map &&
+            str_equal_ci(bestanden_lijst[i].naam, naam))
+            return i;
+    return -1;
+}
+
+static void toon_pad(void)
+{
+    print("start");
+    if (huidige_map != 0) {
+        put_char('/');
+        print(map_namen[huidige_map]);
+    }
+}
+
+static void map_maken(const char *arg)
+{
+    char naam[24];
+    char buf[24];
+    if (!arg || !*arg) {
+        print("Hoe moet de map heten? ");
+        lees_regel(buf, sizeof(buf));
+        arg = buf;
+    }
+    eerste_woord(arg, naam, sizeof(naam));
+    if (!*naam) {
+        print("Geen naam ingevuld. Bijvoorbeeld: map documenten\n");
+        return;
+    }
+    if (zoek_map(naam) >= 0) {
+        print("Map '");
+        print(naam);
+        print("' bestaat al. Typ 'ga ");
+        print(naam);
+        print("' om erin te gaan.\n");
+        return;
+    }
+    if (aantal_mappen >= MAX_MAPPEN) {
+        print("Je hebt al ");
+        print_number(MAX_MAPPEN);
+        print(" mappen, dat is het maximum.\n");
+        return;
+    }
+    kopieer_tekst(map_namen[aantal_mappen], naam,
+                  sizeof(map_namen[aantal_mappen]));
+    aantal_mappen++;
+    print("Map gemaakt: start/");
+    print(naam);
+    print("\nErin gaan kan met: ga ");
+    print(naam);
+    put_char('\n');
+}
+
+static void mappen(void)
+{
+    print("Je mappen (* = waar je nu bent):\n");
+    for (int i = 0; i < aantal_mappen; i++) {
+        int aantal = 0;
+        for (int j = 0; j < MAX_BESTANDEN; j++)
+            if (bestanden_lijst[j].actief && bestanden_lijst[j].map == i)
+                aantal++;
+        print(i == huidige_map ? " * " : "   ");
+        print(map_namen[i]);
+        print(" (");
+        print_number(aantal);
+        print(aantal == 1 ? " bestand)\n" : " bestanden)\n");
+    }
+    print("Nieuwe map: map <naam>, erin gaan: ga <naam>\n");
+}
+
+static void waar(void)
+{
+    print("Je bent in map: ");
+    toon_pad();
+    put_char('\n');
+}
+
+static void ga(const char *arg)
+{
+    char naam[24];
+    if (!arg || !*arg) {
+        print("Waar wil je heen? Bijvoorbeeld: ga documenten\n");
+        print("Of typ 'ga terug' voor de startmap.\n");
+        return;
+    }
+    eerste_woord(arg, naam, sizeof(naam));
+    if (str_equal_ci(naam, "terug") || str_equal_ci(naam, "start")) {
+        if (huidige_map == 0) {
+            print("Je bent al in de startmap, ");
+            print(gebruikersnaam);
+            print(".\n");
+            return;
+        }
+        huidige_map = 0;
+        print("Terug in map: ");
+        toon_pad();
+        put_char('\n');
+        return;
+    }
+    int map = zoek_map(naam);
+    if (map < 0) {
+        print("Map '");
+        print(naam);
+        print("' bestaat nog niet.\nMaak hem met: map ");
+        print(naam);
+        print("\nOf typ 'mappen' om je mappen te zien.\n");
+        return;
+    }
+    huidige_map = map;
+    print("Je bent nu in map: ");
+    toon_pad();
+    put_char('\n');
+}
+
+static void bestand(const char *arg)
+{
+    char naam[24];
+    const char *tekst = arg ? eerste_woord(arg, naam, sizeof(naam)) : "";
+    if (!*naam || !*tekst) {
+        print("Zo bewaar je een bestand: bestand <naam> <tekst>\n");
+        print("Bijvoorbeeld: bestand brief Hallo Geert!\n");
+        return;
+    }
+    int plek = zoek_bestand(naam);
+    int nieuw = (plek < 0);
+    if (nieuw) {
+        for (int i = 0; i < MAX_BESTANDEN; i++)
+            if (!bestanden_lijst[i].actief) {
+                plek = i;
+                break;
+            }
+        if (plek < 0) {
+            print("Je hebt al ");
+            print_number(MAX_BESTANDEN);
+            print(" bestanden, dat is het maximum.\n");
+            print("Wis er eerst een met: wis bestand <naam>\n");
+            return;
+        }
+    }
+    bestanden_lijst[plek].map = huidige_map;
+    bestanden_lijst[plek].actief = 1;
+    kopieer_tekst(bestanden_lijst[plek].naam, naam,
+                  sizeof(bestanden_lijst[plek].naam));
+    kopieer_tekst(bestanden_lijst[plek].inhoud, tekst,
+                  sizeof(bestanden_lijst[plek].inhoud));
+    print(nieuw ? "Bestand bewaard: " : "Bestand bijgewerkt: ");
+    toon_pad();
+    put_char('/');
+    print(bestanden_lijst[plek].naam);
+    print("\nLezen kan met: lees ");
+    print(bestanden_lijst[plek].naam);
+    put_char('\n');
+}
+
+static void bestanden(void)
+{
+    int aantal = 0;
+    for (int i = 0; i < MAX_BESTANDEN; i++)
+        if (bestanden_lijst[i].actief &&
+            bestanden_lijst[i].map == huidige_map)
+            aantal++;
+    if (aantal == 0) {
+        print("Map ");
+        toon_pad();
+        print(" is leeg, ");
+        print(gebruikersnaam);
+        print(".\nBewaar een bestand met: bestand <naam> <tekst>\n");
+        return;
+    }
+    print("Bestanden in ");
+    toon_pad();
+    print(":\n");
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        if (!bestanden_lijst[i].actief ||
+            bestanden_lijst[i].map != huidige_map)
+            continue;
+        print("  ");
+        print(bestanden_lijst[i].naam);
+        print(" (");
+        print_number(str_len(bestanden_lijst[i].inhoud));
+        print(" tekens)\n");
+    }
+    print("Lezen kan met: lees <naam>\n");
+}
+
+static void lees(const char *arg)
+{
+    char naam[24];
+    if (!arg || !*arg) {
+        print("Welk bestand wil je lezen? Bijvoorbeeld: lees brief\n");
+        print("Typ 'bestanden' om te zien wat er in ");
+        toon_pad();
+        print(" staat.\n");
+        return;
+    }
+    eerste_woord(arg, naam, sizeof(naam));
+    int plek = zoek_bestand(naam);
+    if (plek < 0) {
+        print("Bestand '");
+        print(naam);
+        print("' staat niet in ");
+        toon_pad();
+        print(".\nTyp 'bestanden' om te zien wat er wel staat.\n");
+        return;
+    }
+    print(bestanden_lijst[plek].naam);
+    print(":\n");
+    print(bestanden_lijst[plek].inhoud);
+    put_char('\n');
+}
+
+static void wis_bestand(const char *arg)
+{
+    char naam[24];
+    if (!arg || !*arg) {
+        print("Welk bestand wil je wissen?\n");
+        print("Bijvoorbeeld: wis bestand brief\n");
+        return;
+    }
+    eerste_woord(arg, naam, sizeof(naam));
+    int plek = zoek_bestand(naam);
+    if (plek < 0) {
+        print("Bestand '");
+        print(naam);
+        print("' staat niet in ");
+        toon_pad();
+        print(", dus niets gewist.\n");
+        return;
+    }
+    bestanden_lijst[plek].actief = 0;
+    print("Bestand gewist: ");
+    toon_pad();
+    put_char('/');
+    print(naam);
+    put_char('\n');
+}
+
 static void voer_commando_uit(const char *cmd)
 {
     /* Splits commando en argument (alles na de eerste spatie) */
@@ -1889,6 +2173,9 @@ static void voer_commando_uit(const char *cmd)
         print("  koop <ding> - op boodschappenlijst, boodschappen = tonen\n");
         print("  gekocht <nr> - boodschap afvinken, bijv. gekocht 1\n");
         print("  slot <code> - vergrendelen, slot wis = slot weg\n");
+        print("  map <naam>, mappen, ga <map>, ga terug, waar\n");
+        print("  bestand <naam> <tekst>, bestanden, lees <naam>\n");
+        print("  wis bestand <naam> - bestand verwijderen\n");
         print("  tijd, datum, klok, kalender, stopwatch, timer 10\n");
         print("  notitie <tekst>, taak <tekst>, taken, klaar 1\n");
         print("  reken 5+3, kleur groen, naam, weer, muziek\n");
@@ -1961,10 +2248,31 @@ static void voer_commando_uit(const char *cmd)
     } else if (str_equal_ci(woord, "slot") ||
                str_equal_ci(woord, "wachtwoord")) {
         slot(arg);
+    } else if (str_equal_ci(woord, "map")) {
+        map_maken(arg);
+    } else if (str_equal_ci(woord, "mappen")) {
+        mappen();
+    } else if (str_equal_ci(woord, "ga")) {
+        ga(arg);
+    } else if (str_equal_ci(woord, "waar")) {
+        waar();
+    } else if (str_equal_ci(woord, "bestand")) {
+        bestand(arg);
+    } else if (str_equal_ci(woord, "bestanden")) {
+        bestanden();
+    } else if (str_equal_ci(woord, "lees")) {
+        lees(arg);
     } else if (str_equal_ci(woord, "herstart")) {
         herstart();
     } else if (str_equal_ci(woord, "wis")) {
-        clear_screen();
+        /* 'wis bestand <naam>' wist een bestand, 'wis' alleen
+         * maakt het scherm leeg */
+        char tweede[24];
+        const char *rest = eerste_woord(arg, tweede, sizeof(tweede));
+        if (str_equal_ci(tweede, "bestand"))
+            wis_bestand(rest);
+        else
+            clear_screen();
     } else if (str_equal_ci(woord, "hallo")) {
         print("Hallo ");
         print(gebruikersnaam);
@@ -2002,7 +2310,7 @@ void kernel_main(void)
     /* Eerste opstart: setup-assistent vraagt naam en instellingen */
     setup_assistent(1);
 
-    char regel[64];
+    char regel[96];
     for (;;) {
         print("> ");
         lees_regel(regel, sizeof(regel));

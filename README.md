@@ -120,6 +120,20 @@ Na de setup begroet de assistent je:
 - `koop melk` — iets op de boodschappenlijst zetten
 - `boodschappen` — je boodschappenlijst tonen
 - `gekocht 1` — boodschap afvinken
+- `map documenten` — nieuwe map maken; `mappen` toont je
+  mappen (met `*` bij de map waar je nu bent)
+- `ga documenten` — naar een map gaan; `ga terug` brengt je
+  terug naar de startmap; `waar` toont in welke map je bent
+- `bestand brief Hallo Geert!` — bestand bewaren in de
+  huidige map (bestaat het al, dan wordt het bijgewerkt)
+- `bestanden` — bestanden in de huidige map tonen
+- `lees brief` — inhoud van een bestand tonen
+- `wis bestand brief` — bestand verwijderen (`wis` alleen
+  maakt nog steeds het scherm leeg)
+
+  Mappen en bestanden staan alleen in het geheugen tijdens de
+  sessie (virtueel bestandssysteem) en zijn weg na herstart;
+  echt op schijf bewaren is een volgende stap.
 - `slot 1234` — scherm vergrendelen met een zelfgekozen
   code; daarna moet je de code intypen om te ontgrendelen.
   `slot` alleen vergrendelt opnieuw, `slot wis` haalt het
