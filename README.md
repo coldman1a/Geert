@@ -193,6 +193,13 @@ Na de setup begroet Alissa je:
   Dat zijn dezelfde mappen en bestanden als bij
   `map`, `bestand` en `bestanden`, dus `bewaar`
   neemt ze mee op schijf.
+  Klik op het logo of GEERT links in de menubalk
+  voor de Instellingen-app: klik op een rij om de
+  kleur te wisselen (zwart, blauw, groen, cyaan,
+  rood, paars, bruin) of muziek, grapjes en stem
+  (vrouw/man) om te klappen. Dat zijn dezelfde
+  instellingen als in de setup, dus `bewaar` neemt
+  ze mee op schijf en na herstart staan ze er nog.
   Esc (of een toets buiten Notities, Taken,
   Agenda en Boodschappen)
   gaat terug naar tekstmodus. Lukt
@@ -583,6 +590,8 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   gekocht af, typ + Enter zet een nieuwe boodschap
 - [x] Bestanden-app grafisch bedienen: klik op een map
   om te openen en op een bestand om te lezen
+- [x] Instellingen-app grafisch bedienen: klik GEERT
+  in de menubalk, klik een rij om te wijzigen
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer

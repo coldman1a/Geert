@@ -2444,6 +2444,8 @@ static const char *gfx_klik_naam(int x, int y)
     };
     if (y >= 368 && y < 436 && x >= 80 && x < 560)
         return apps[(x - 80) / 48];         /* dock */
+    if (y < 26 && x < 96)
+        return "INSTELLINGEN";  /* logo + GEERT in menubalk */
     if (y < 26)
         return "MENUBALK";
     if (x >= 24 && x < 304) {
@@ -2481,6 +2483,9 @@ static void gfx_onderbalk(const char *open_app)
     } else if (open_app && str_equal_ci(open_app, "BOODSCHAPPEN")) {
         gfx_tekst(320, 448, "KLIK ITEM = GEKOCHT - TYP + ENTER = NIEUW", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
+    } else if (open_app && str_equal_ci(open_app, "INSTELLINGEN")) {
+        gfx_tekst(320, 448, "KLIK OP EEN RIJ OM TE WIJZIGEN", 1, 0x0090a8c8);
+        gfx_tekst(320, 460, "BEWAAR OP SCHIJF - ESC TERUG NAAR TEKST", 1, 0x0090a8c8);
     } else if (open_app && str_equal_ci(open_app, "BESTANDEN")) {
         gfx_tekst(320, 448, "KLIK MAP = OPENEN - KLIK BESTAND = LEZEN", 1, 0x0090a8c8);
         gfx_tekst(320, 460, "SLEEP TITELBALK = VERPLAATS - ESC = TEKST", 1, 0x0090a8c8);
@@ -2776,6 +2781,43 @@ static void gfx_muis_lus(void)
                 /* Klik op een bestand: inhoud tonen, zoals 'lees' */
                 gfx_bestand_gekozen = gfx_bestand_index(
                     (muis_y - (venster_y + 100)) / 22);
+                gfx_bureaublad_teken();
+                gfx_app_venster(open_app);
+                gfx_onderbalk(open_app);
+            } else if (open_app &&
+                       str_equal_ci(open_app, "INSTELLINGEN") &&
+                       muis_x >= venster_x + 24 &&
+                       muis_x < venster_x + VENSTER_W - 24 &&
+                       muis_y >= venster_y + 80 &&
+                       muis_y < venster_y + 80 + 4 * 42 &&
+                       (muis_y - (venster_y + 80)) % 42 < 36) {
+                /* Klik op een instellingenrij: kleur wordt
+                 * de volgende, de rest klapt om. Zelfde
+                 * instellingen als in de setup, dus
+                 * 'bewaar' neemt ze mee op schijf. */
+                static const char *kleuren[] = {
+                    "zwart", "blauw", "groen", "cyaan",
+                    "rood", "paars", "bruin"
+                };
+                int rij = (muis_y - (venster_y + 80)) / 42;
+                if (rij == 0) {
+                    int nu = 0;
+                    for (int i = 0; i < 7; i++)
+                        if (str_equal_ci(kleur_naam, kleuren[i]))
+                            nu = i;
+                    int volgende = (nu + 1) % 7;
+                    attr_bg = (u8)(volgende << 4);
+                    attr_text = (u8)(attr_bg | 0x0f);
+                    attr_soft = (u8)(attr_bg | 0x07);
+                    kopieer_tekst(kleur_naam, kleuren[volgende],
+                                  sizeof(kleur_naam));
+                } else if (rij == 1) {
+                    wil_muziek = !wil_muziek;
+                } else if (rij == 2) {
+                    wil_grapjes = !wil_grapjes;
+                } else {
+                    vrouwenstem = !vrouwenstem;
+                }
                 gfx_bureaublad_teken();
                 gfx_app_venster(open_app);
                 gfx_onderbalk(open_app);
@@ -3254,6 +3296,39 @@ static void gfx_app_venster(const char *naam)
         gfx_tekst_links(tx, y + h - 24,
                         "NIEUW: TYP MAP NAAM / BESTAND NAAM TEKST",
                         1, GFX_ZACHT);
+    } else if (str_equal_ci(naam, "INSTELLINGEN")) {
+        /* Klik op GEERT in de menubalk opent dit. Klik
+         * op een rij om te wijzigen; 'bewaar' zet het
+         * op schijf, zoals de setup-instellingen. */
+        n = voeg_toe(regel, 0, "HALLO, ");
+        n = voeg_toe(regel, n, gebruikersnaam);
+        n = voeg_toe(regel, n, "!");
+        gfx_tekst_links(tx, ty, regel, 2, GFX_ACCENT);
+        {
+            static const char *labels[] = {
+                "KLEUR", "MUZIEK", "GRAPJES", "STEM"
+            };
+            const char *waarden[4];
+            waarden[0] = kleur_naam;
+            waarden[1] = wil_muziek ? "JA" : "NEE";
+            waarden[2] = wil_grapjes ? "JA" : "NEE";
+            waarden[3] = vrouwenstem ? "VROUW" : "MAN";
+            for (int i = 0; i < 4; i++) {
+                int ry = ty + 36 + i * 42;
+                gfx_vlak(tx, ry, w - 48, 36, 0x00ffffff);
+                gfx_vlak(tx, ry, w - 48, 1, GFX_RAND);
+                gfx_vlak(tx, ry + 35, w - 48, 1, GFX_RAND);
+                gfx_tekst_links(tx + 14, ry + 11, labels[i],
+                                2, GFX_TEKST);
+                gfx_vlak(tx + w - 168, ry + 6, 104, 24,
+                         0x0040c060);
+                gfx_tekst(tx + w - 116, ry + 11, waarden[i],
+                          2, 0x00ffffff);
+            }
+        }
+        gfx_tekst_links(tx, y + h - 32,
+                        "KLIK RIJ: WIJZIGEN - TYP BEWAAR OP SCHIJF",
+                        1, GFX_ZACHT);
     } else if (str_equal_ci(naam, "COLDMANIA")) {
         gfx_logo_teken(x + 90, y + 150, 70, 4, 0x00111111, GFX_KAART);
         gfx_tekst_links(x + 190, ty + 20, "COLDMANIA.BE", 3, GFX_ACCENT);
@@ -3297,8 +3372,8 @@ static void gfx_app_venster(const char *naam)
             "AGENDA: TYP AFSPRAAK + ENTER",
             "BOODSCH: KLIK = GEKOCHT, TYP + ENTER",
             "BESTAND: KLIK MAP OF BESTAND OM TE LEZEN",
+            "GEERT IN MENUBALK: INSTELLINGEN",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
-            "",
             "TYP HELP VOOR ALLE COMMANDO'S,",
             "ZOALS NOTITIE, TAAK, AGENDA,",
             "BROWSER, VEILIG EN BEWAAR."
@@ -3359,6 +3434,9 @@ static void grafisch(void)
         print("Notities/Taken/Agenda/Boodschappen,\n");
         print("klik een taak of boodschap af, open in\n");
         print("Bestanden een map en lees een bestand,\n");
+        print("klik GEERT in de menubalk voor\n");
+        print("Instellingen (kleur, muziek, grapjes,\n");
+        print("stem).\n");
         print("rode knop sluit, Esc terug naar tekst.\n");
         return;
     }
@@ -11094,7 +11172,7 @@ static void voer_commando_uit(const char *cmd)
         return;
     } else if (str_equal_ci(woord, "help")) {
         print("Commando's die ik ken:\n");
-        print("  grafisch/muis - klik, sleep, typ in apps\n");
+        print("  grafisch/muis - klik apps, GEERT=instellingen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
         print("  browser <adres> - http, veilig <adres> - TLS+cert.\n");
