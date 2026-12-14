@@ -22,7 +22,7 @@
  *             slot, wachtwoord, instellingen, over mij,
  *             alissa, chat, gewicht, gewichten, grafiek,
  *             calorie, calorieen, kcal, vandaag, dagoverzicht,
- *             week, weekoverzicht, water, drink, wis, hallo, grap
+ *             week, weekoverzicht, water, drink, slaap, wis, hallo, grap
  */
 
 typedef unsigned char  u8;
@@ -1223,6 +1223,278 @@ static void water(const char *arg)
     print("het op schijf.\n");
 }
 
+
+/* --- Slaap bijhouden (nieuwe reeks, les 2 van 20) ---
+ * 'slaap 23u30 7u00' rekent zelf uit hoe lang Geert
+ * sliep; 'slaap 7,5' of 'slaap 450 min' kan ook.
+ * Een oude nacht kan met datum erbij, bijvoorbeeld
+ * 'slaap 7,5 13-12-2026'. De datum is de ochtend
+ * waarop hij wakker werd. Doel: 8 uur per nacht.
+ * 'bewaar' zet de nachten mee op schijf. */
+#define MAX_SLAAPDAGEN 60
+#define SLAAP_DOEL 480          /* 8 uur in minuten */
+static int slaap_minuten[MAX_SLAAPDAGEN];
+static char slaap_datums[MAX_SLAAPDAGEN][12];
+static int aantal_slaapdagen = 0;
+
+static int slaap_vandaag(void)
+{
+    char vandaag[12];
+    vandaag_datum(vandaag);
+    for (int i = 0; i < aantal_slaapdagen; i++)
+        if (str_equal_ci(slaap_datums[i], vandaag))
+            return slaap_minuten[i];
+    return -1;
+}
+
+static int slaap_gemiddelde(void)
+{
+    if (!aantal_slaapdagen)
+        return -1;
+    int begin = aantal_slaapdagen > 7 ? aantal_slaapdagen - 7 : 0;
+    int totaal = 0;
+    for (int i = begin; i < aantal_slaapdagen; i++)
+        totaal += slaap_minuten[i];
+    return totaal / (aantal_slaapdagen - begin);
+}
+
+static void print_slaapduur(int minuten)
+{
+    if (minuten >= 60) {
+        print_number(minuten / 60);
+        print(" uur");
+        if (minuten % 60) {
+            put_char(' ');
+            print_number(minuten % 60);
+            print(" min");
+        }
+    } else {
+        print_number(minuten);
+        print(" min");
+    }
+}
+
+static void slaap_lijst(void)
+{
+    if (!aantal_slaapdagen) {
+        print("Nog geen slaap genoteerd, ");
+        print(gebruikersnaam);
+        print(".\nNoteer met: slaap 23u30 7u00\n");
+        print("Of korter: slaap 7,5 (uren). Doel: 8 uur.\n");
+        return;
+    }
+    int begin = aantal_slaapdagen > 7 ? aantal_slaapdagen - 7 : 0;
+    print("Je slaap (doel 8 uur per nacht):\n");
+    for (int i = begin; i < aantal_slaapdagen; i++) {
+        print("  ");
+        print(slaap_datums[i]);
+        print("  ");
+        print_slaapduur(slaap_minuten[i]);
+        print("  ");
+        int balk = slaap_minuten[i] / 30;
+        if (balk > 20) balk = 20;
+        for (int j = 0; j < balk; j++)
+            put_char('#');
+        put_char('\n');
+    }
+    print("Gemiddeld ");
+    print_slaapduur(slaap_gemiddelde());
+    print(" per nacht (laatste ");
+    print_number(aantal_slaapdagen - begin);
+    print(aantal_slaapdagen - begin == 1 ? " nacht).\n"
+                                         : " nachten).\n");
+    int laatste = slaap_minuten[aantal_slaapdagen - 1];
+    if (laatste < SLAAP_DOEL) {
+        print("Laatste nacht ");
+        print_slaapduur(SLAAP_DOEL - laatste);
+        print(" onder je doel. Vroeg in bed vanavond, ");
+        print(gebruikersnaam);
+        print("?\n");
+    } else {
+        print("Laatste nacht doel bereikt. Goed geslapen, ");
+        print(gebruikersnaam);
+        print("!\n");
+    }
+    print("Noteer met: slaap 23u30 7u00\n");
+}
+
+static int slaap_noteer(int minuten, const char *datum)
+{
+    int sleutel = datum_sleutel(datum);
+    for (int i = 0; i < aantal_slaapdagen; i++) {
+        if (datum_sleutel(slaap_datums[i]) == sleutel) {
+            slaap_minuten[i] = minuten;
+            return 2;
+        }
+    }
+    if (aantal_slaapdagen >= MAX_SLAAPDAGEN) {
+        for (int i = 1; i < aantal_slaapdagen; i++) {
+            slaap_minuten[i - 1] = slaap_minuten[i];
+            kopieer_tekst(slaap_datums[i - 1], slaap_datums[i],
+                          sizeof(slaap_datums[0]));
+        }
+        aantal_slaapdagen--;
+    }
+    int plek = aantal_slaapdagen;
+    while (plek > 0 &&
+           datum_sleutel(slaap_datums[plek - 1]) > sleutel) {
+        slaap_minuten[plek] = slaap_minuten[plek - 1];
+        kopieer_tekst(slaap_datums[plek], slaap_datums[plek - 1],
+                      sizeof(slaap_datums[0]));
+        plek--;
+    }
+    slaap_minuten[plek] = minuten;
+    kopieer_tekst(slaap_datums[plek], datum,
+                  sizeof(slaap_datums[0]));
+    aantal_slaapdagen++;
+    return 1;
+}
+
+/* Lees een kloktijd zoals 23u30 of 7:00. */
+static int slaap_kloktijd(const char **pp, int *minuten_uit)
+{
+    const char *p = *pp;
+    while (*p == ' ')
+        p++;
+    int uur = 0, cijfers = 0;
+    while (*p >= '0' && *p <= '9' && cijfers < 2) {
+        uur = uur * 10 + (*p - '0');
+        p++;
+        cijfers++;
+    }
+    if (!cijfers || (*p != 'u' && *p != ':'))
+        return 0;
+    p++;
+    int minuut = 0;
+    cijfers = 0;
+    while (*p >= '0' && *p <= '9' && cijfers < 2) {
+        minuut = minuut * 10 + (*p - '0');
+        p++;
+        cijfers++;
+    }
+    if (!cijfers || uur > 23 || minuut > 59)
+        return 0;
+    *minuten_uit = uur * 60 + minuut;
+    *pp = p;
+    return 1;
+}
+
+static int slaap_parse(const char *arg, int *minuten_uit,
+                       char *datum_uit)
+{
+    const char *p = arg;
+    while (*p == ' ')
+        p++;
+    const char *proef = p;
+    int begin_tijd, eind_tijd;
+    if (slaap_kloktijd(&proef, &begin_tijd)) {
+        p = proef;
+        if (!slaap_kloktijd(&p, &eind_tijd))
+            return 0;
+        int duur = eind_tijd - begin_tijd;
+        if (duur <= 0)
+            duur += 24 * 60;    /* over middernacht heen */
+        if (duur > 16 * 60)
+            return 0;
+        *minuten_uit = duur;
+    } else {
+        int heel = 0, cijfers = 0;
+        while (*p >= '0' && *p <= '9') {
+            heel = heel * 10 + (*p - '0');
+            p++;
+            cijfers++;
+        }
+        if (!cijfers)
+            return 0;
+        int honderdsten = 0, breuk = 0;
+        if ((*p == ',' || *p == '.') &&
+            p[1] >= '0' && p[1] <= '9') {
+            p++;
+            int plek = 10;
+            while (*p >= '0' && *p <= '9' && plek <= 100) {
+                honderdsten += (*p - '0') * (100 / plek);
+                plek *= 10;
+                p++;
+            }
+            if (*p >= '0' && *p <= '9')
+                return 0;
+            breuk = 1;
+        }
+        while (*p == ' ')
+            p++;
+        if (p[0] == 'm' && p[1] == 'i' && p[2] == 'n') {
+            if (breuk)
+                return 0;
+            *minuten_uit = heel;
+            p += 3;
+        } else {
+            if (p[0] == 'u' && p[1] == 'u' && p[2] == 'r')
+                p += 3;
+            else if (*p == 'u')
+                p++;
+            *minuten_uit = heel * 60 + honderdsten * 60 / 100;
+        }
+        if (*minuten_uit < 1 || *minuten_uit > 16 * 60)
+            return 0;
+    }
+    while (*p == ' ')
+        p++;
+    if (!*p) {
+        vandaag_datum(datum_uit);
+        return datum_sleutel(datum_uit) != 0;
+    }
+    int i = 0;
+    while (p[i] && p[i] != ' ' && i < 11) {
+        datum_uit[i] = p[i] == '/' ? '-' : p[i];
+        i++;
+    }
+    datum_uit[i] = '\0';
+    while (p[i] == ' ')
+        i++;
+    return !p[i] && datum_sleutel(datum_uit) != 0;
+}
+
+static void slaap(const char *arg)
+{
+    if (!arg || !*arg) {
+        slaap_lijst();
+        return;
+    }
+    if (str_equal_ci(arg, "wis")) {
+        aantal_slaapdagen = 0;
+        print("Alle slaapdagen gewist.\n");
+        return;
+    }
+    int minuten;
+    char datum[12];
+    if (!slaap_parse(arg, &minuten, datum)) {
+        print("Zo noteer je slaap: slaap 23u30 7u00\n");
+        print("Of: slaap 7,5 (uren) of slaap 450 min.\n");
+        print("Oude nacht kan ook: slaap 7,5 13-12-2026\n");
+        return;
+    }
+    if (slaap_noteer(minuten, datum) == 2)
+        print("Bijgewerkt voor ");
+    else {
+        print("Genoteerd, ");
+        print(gebruikersnaam);
+        print(": ");
+    }
+    print_slaapduur(minuten);
+    print(" slaap op ");
+    print(datum);
+    print(".\n");
+    if (minuten < SLAAP_DOEL) {
+        print("Dat is ");
+        print_slaapduur(SLAAP_DOEL - minuten);
+        print(" onder je doel van 8 uur.\n");
+    } else {
+        print("Doel van 8 uur bereikt. Knap!\n");
+    }
+    print("Typ 'slaap' voor de lijst, 'bewaar' zet het\n");
+    print("op schijf.\n");
+}
+
 /* --- Weer (nog geen internet) --- */
 
 static void weer(void)
@@ -1878,6 +2150,16 @@ static void dagoverzicht(void)
         print(", doel bereikt!");
     }
     put_char('\n');
+    int slaap_min = slaap_vandaag();
+    print("  Slaap: ");
+    if (slaap_min >= 0) {
+        print_slaapduur(slaap_min);
+        print(slaap_min < SLAAP_DOEL ? " (doel 8 uur)"
+                                     : " (doel bereikt!)");
+    } else {
+        print("nog niet genoteerd (slaap 23u30 7u00)");
+    }
+    put_char('\n');
     int open_taken = 0, eerste_taak = -1;
     for (int i = 0; i < aantal_taken; i++)
         if (!taken_klaar[i]) {
@@ -1965,6 +2247,7 @@ static void weekoverzicht(void)
     print(" (laatste 7 dagen):\n");
     int totaal_kcal = 0, dagen_genoteerd = 0, onder_budget = 0;
     int eerste_gewicht = -1, laatste_gewicht = -1;
+    int totaal_slaap = 0, slaap_dagen = 0;
     for (int i = 0; i < 7; i++) {
         char datum[12];
         datum[0] = (char)('0' + dag[i] / 10);
@@ -2015,6 +2298,15 @@ static void weekoverzicht(void)
                 eerste_gewicht = gewicht_vandaag;
             laatste_gewicht = gewicht_vandaag;
         }
+        for (int k = 0; k < aantal_slaapdagen; k++)
+            if (str_equal_ci(slaap_datums[k], datum)) {
+                print("  slaap ");
+                print_number(slaap_minuten[k] / 60);
+                put_char('u');
+                print_number2(slaap_minuten[k] % 60);
+                totaal_slaap += slaap_minuten[k];
+                slaap_dagen++;
+            }
         put_char('\n');
     }
     if (dagen_genoteerd > 0) {
@@ -2050,6 +2342,11 @@ static void weekoverzicht(void)
         } else {
             print("0,0 kg: doel bereikt!\n");
         }
+    }
+    if (slaap_dagen > 0) {
+        print("Gemiddeld ");
+        print_slaapduur(totaal_slaap / slaap_dagen);
+        print(" slaap per genoteerde nacht (doel 8 uur).\n");
     }
     print("Typ 'vandaag' voor het dagoverzicht.\n");
 }
@@ -3462,6 +3759,33 @@ static void gfx_chat_vraag_stel(const char *vraag)
                 n = voeg_toe(a, n, "Doel bereikt, knap!");
             }
         }
+    } else if (gfx_bevat_ci(vraag, "slaap") ||
+               gfx_bevat_ci(vraag, "geslapen") ||
+               gfx_bevat_ci(vraag, "moe")) {
+        if (!aantal_slaapdagen) {
+            n = voeg_toe(a, n, "Nog geen slaap genoteerd. "
+                               "Typ in tekst: slaap 23u30 7u00.");
+        } else {
+            int laatste = slaap_minuten[aantal_slaapdagen - 1];
+            int gemiddeld = slaap_gemiddelde();
+            n = voeg_toe(a, n, "Laatste nacht ");
+            n = voeg_getal_toe(a, n, laatste / 60);
+            n = voeg_toe(a, n, " uur");
+            if (laatste % 60) {
+                n = voeg_toe(a, n, " ");
+                n = voeg_getal_toe(a, n, laatste % 60);
+                n = voeg_toe(a, n, " min");
+            }
+            n = voeg_toe(a, n, " geslapen. Gemiddeld ");
+            n = voeg_getal_toe(a, n, gemiddeld / 60);
+            n = voeg_toe(a, n, " uur");
+            if (gemiddeld % 60) {
+                n = voeg_toe(a, n, " ");
+                n = voeg_getal_toe(a, n, gemiddeld % 60);
+                n = voeg_toe(a, n, " min");
+            }
+            n = voeg_toe(a, n, " per nacht, doel 8 uur.");
+        }
     } else if (gfx_bevat_ci(vraag, "water") ||
                gfx_bevat_ci(vraag, "drink") ||
                gfx_bevat_ci(vraag, "dorst")) {
@@ -3544,7 +3868,7 @@ static void gfx_chat_vraag_stel(const char *vraag)
     } else if (gfx_bevat_ci(vraag, "help") ||
                gfx_bevat_ci(vraag, "wat kan")) {
         n = voeg_toe(a, n, "Vraag mij naar tijd, datum, "
-                           "vandaag, week, water, taken, agenda, gewicht, calorieen of een grap.");
+                           "vandaag, week, water, slaap, taken, agenda, gewicht, calorieen of een grap.");
     } else if (gfx_bevat_ci(vraag, "hallo") ||
                gfx_bevat_ci(vraag, "dag") ||
                gfx_bevat_ci(vraag, "hey")) {
@@ -5288,7 +5612,7 @@ static void gfx_app_venster(const char *naam)
             "KLOK: ANALOGE KLOK + STOPWATCH START/STOP",
             "TEKEN: KLEUR KIEZEN, SLEEP, BEWAAR = SCHIJF",
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
-            "GEWICHT: GRAFIEK - WATER: TYP DRINK IN TEKST",
+            "GEWICHT: GRAFIEK - SLAAP: TYP SLAAP IN TEKST",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -13059,6 +13383,26 @@ static int opslag_bewaar(void)
         waarde[n] = '\0';
         opslag_regel("water", waarde);
     }
+    /* Nieuwe reeks les 2: ook de slaap mee op schijf,
+     * als minuten|datum, bijvoorbeeld 450|14-12-2026. */
+    for (int i = 0; i < aantal_slaapdagen; i++) {
+        char waarde[24];
+        int n = 0;
+        int v = slaap_minuten[i];
+        char omgekeerd[8];
+        int m = 0;
+        while (v > 0) {
+            omgekeerd[m++] = (char)('0' + v % 10);
+            v /= 10;
+        }
+        while (m > 0)
+            waarde[n++] = omgekeerd[--m];
+        waarde[n++] = '|';
+        for (int j = 0; slaap_datums[i][j] && n < 22; j++)
+            waarde[n++] = slaap_datums[i][j];
+        waarde[n] = '\0';
+        opslag_regel("slaap", waarde);
+    }
     /* Les 13 van 20: ook de tekening mee op schijf, rij
      * per rij als cijfers 0-7 (kleurindex per cel), plus
      * de gekozen kleur. Leeg tekenvel = niets bewaren. */
@@ -13156,6 +13500,7 @@ static int opslag_laden(void)
     aantal_gewichten = 0;           /* les 16 van 20 */
     aantal_calorieen = 0;           /* les 18 van 20 */
     aantal_waterdagen = 0;          /* nieuwe reeks les 1 */
+    aantal_slaapdagen = 0;          /* nieuwe reeks les 2 */
     for (int i = 0; i < MAX_BESTANDEN; i++)
         bestanden_lijst[i].actief = 0;
     for (int i = 0; i < TEKEN_BREED * TEKEN_HOOG; i++)
@@ -13273,6 +13618,22 @@ static int opslag_laden(void)
                               sizeof(water_datums[0]));
                 aantal_waterdagen++;
             }
+        } else if (opslag_begint(regel, "slaap") &&
+                   aantal_slaapdagen < MAX_SLAAPDAGEN) {
+            int v = 0;
+            const char *p = waarde;
+            while (*p >= '0' && *p <= '9') {
+                v = v * 10 + (*p - '0');
+                p++;
+            }
+            if (v >= 1 && v <= 16 * 60 && *p == '|' &&
+                datum_sleutel(p + 1)) {
+                slaap_minuten[aantal_slaapdagen] = v;
+                kopieer_tekst(slaap_datums[aantal_slaapdagen],
+                              p + 1,
+                              sizeof(slaap_datums[0]));
+                aantal_slaapdagen++;
+            }
         } else if (opslag_begint(regel, "tekenkleur") &&
                    waarde[0] >= '0' && waarde[0] <= '7') {
             gfx_teken_kleur = waarde[0] - '0';
@@ -13369,6 +13730,12 @@ static void bewaar(void)
         print(aantal_waterdagen == 1 ? " waterdag"
                                      : " waterdagen");
     }
+    if (aantal_slaapdagen > 0) {
+        print(", ");
+        print_number(aantal_slaapdagen);
+        print(aantal_slaapdagen == 1 ? " slaapdag"
+                                     : " slaapdagen");
+    }
     print(gfx_teken_heeft() ? " en je tekening" : "");
     print(".\n");
     print("Na herstart lees ik alles vanzelf terug.\n");
@@ -13400,7 +13767,8 @@ static void voer_commando_uit(const char *cmd)
         print("  gewicht 91,1 - noteer, gewichten - lijst+doel\n");
         print("  gewicht 94,3 03-09-2026 - oude meting erbij\n");
         print("  grafiek - Gewicht-app, calorie 350 ontbijt\n");
-        print("  calorieen - totaal, drink - glas, water - doel 8\n");
+        print("  calorieen - totaal, drink/water - doel 8, slaap\n");
+        print("  slaap 23u30 7u00 - slaap noteren, doel 8 uur\n");
         print("  vandaag - dagoverzicht, week - laatste 7 dagen\n");
         print("  coldmania - Coldmania-app (voorbeeld), site - adres\n");
         print("  internet - netwerkkaart + DHCP, dns <naam> - IP\n");
@@ -13469,6 +13837,8 @@ static void voer_commando_uit(const char *cmd)
         water(arg);
     } else if (str_equal_ci(woord, "drink")) {
         water(*arg ? arg : "glas");
+    } else if (str_equal_ci(woord, "slaap")) {
+        slaap(arg);
     } else if (str_equal_ci(woord, "vandaag") ||
                str_equal_ci(woord, "dagoverzicht")) {
         dagoverzicht();

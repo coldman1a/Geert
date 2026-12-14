@@ -242,7 +242,7 @@ Na de setup begroet Alissa je:
   op een woord (TIJD, DATUM, TAKEN, GRAP) en
   Alissa antwoordt meteen in het venster. Ze kent
   tijd, datum, taken, agenda, boodschappen, je
-  notitie, gewicht, calorieen, water en grapjes; wat ze
+  notitie, gewicht, calorieen, water, slaap en grapjes; wat ze
   nog niet kent, zegt
   ze eerlijk.
   Typ `grafiek` voor de Gewicht-app: een staaf
@@ -278,13 +278,27 @@ Na de setup begroet Alissa je:
   hoeveel er nog te gaan is tot het doel van
   8 glazen (2 liter). `water wis` wist alles.
   In de Alissa-chat kent ze ook "water".
+- `slaap 23u30 7u00` — je slaap noteren; Alissa rekent
+  zelf uit hoe lang je sliep, ook over middernacht
+  heen. Korter kan ook: `slaap 7,5` (uren) of
+  `slaap 450 min`. Een oude nacht kan met datum
+  erbij, bijvoorbeeld `slaap 7,5 13-12-2026`; de
+  datum is de ochtend waarop je wakker werd en de
+  lijst blijft op datum gesorteerd, tot 60 nachten.
+  Dezelfde dag opnieuw noteren werkt de nacht bij.
+- `slaap` — je laatste 7 nachten met balkje per
+  nacht, het gemiddelde per nacht en hoe de laatste
+  nacht tegenover het doel van 8 uur staat.
+  `slaap wis` wist alles. In de Alissa-chat kent ze
+  ook "slaap", en het dag- en weekoverzicht tonen
+  je slaap mee.
 - `vandaag` (of `dagoverzicht`) — alles van vandaag in
   een oogopslag: datum, gewicht, calorieen, water,
-  taken, agenda, boodschappen en je notitie.
+  slaap, taken, agenda, boodschappen en je notitie.
 - `week` (of `weekoverzicht`) — de laatste 7 dagen
   naast elkaar: calorieen per dag met balkje, gewicht
-  als er die dag een meting was, gemiddelde per
-  genoteerde dag en gewichtsverschil over de week.
+  en slaap als er die dag iets genoteerd was,
+  gemiddelden en gewichtsverschil over de week.
   In de Alissa-chat kent ze ook "week".
 - `coldmania` — Coldmania-app: Geerts site als app in het
   OS, met een voorbeeld-tijdlijn (nep-berichten van onder
@@ -612,7 +626,8 @@ Na de setup begroet Alissa je:
   schijf bewaard en is na herstart weg.
 - `bewaar` — instellingen, notitie, taken, agenda,
   boodschappen, mappen, bestanden, je gewichten,
-  je calorieen, je waterdagen en je tekening uit de
+  je calorieen, je waterdagen, je slaapdagen en je
+  tekening uit de
   Teken-app op schijf zetten
   (ATA PIO, vaste plek in de schijfimage). Bij het
   opstarten leest Alissa alles vanzelf terug en slaat ze
@@ -716,6 +731,13 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   glazen, `water` toont vandaag met balkje en nog
   te gaan tot doel 8 glazen (2 liter), dagoverzicht
   toont het mee en `bewaar` zet het op schijf
+- [x] Slaap bijhouden (nieuwe reeks les 2 van 20):
+  `slaap 23u30 7u00` rekent de duur zelf uit (ook
+  over middernacht), `slaap 7,5` of `slaap 450 min`
+  kan ook, oude nachten met datum erbij, `slaap`
+  toont de laatste 7 nachten met gemiddelde en
+  doel 8 uur, dag- en weekoverzicht tonen het mee
+  en `bewaar` zet het op schijf
 - [ ] Interrupts (IDT) in plaats van polling
 - [ ] Timer (PIT) en klok op het scherm
 - [ ] Geheugenbeheer
