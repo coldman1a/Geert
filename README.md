@@ -1889,3 +1889,77 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   zelf uitvoert en eigen programma's blijven
   reeksen commando's die Alissa uitvoert, nog
   geen Windows- of Mac-machinecode
+
+## 500-lessenreeks
+
+Geert vroeg alle 500 lessen in één keer te proberen.
+Ze worden in batches van 50 gebouwd, getest in QEMU
+en gepusht, zodat voortgang bewaard blijft.
+`lessen500` toont hoeveel er af zijn en
+`les500 7` doet les 7. Eerlijk: bytecode blijft code
+die Coldcore zelf uitvoert en eigen programma's
+blijven reeksen commando's die Alissa uitvoert, nog
+geen Windows- of Mac-machinecode. Het echte
+Coldmania-logo blijft dik zwart unicursal hexagram
+met gevuld klavertjevier.
+
+### Batch 1: lessen 1-50, uiterlijk-presets
+
+Coldcore mag nu 576 KiB groot zijn en de opslag
+staat op LBA 4096 (64 sectoren), met de oude plek
+als terugval bij het laden. Een preset zet in één
+keer thema, accent, achtergrond, widget en de 70
+uiterlijk-keuzes. `preset lijst` toont ze,
+`preset volgende` bladert, `preset willekeurig`
+kiest er een en `bewaar` zet alles op schijf.
+
+- [x] Les 1: preset oceaanrust (`preset oceaanrust`)
+- [x] Les 2: preset oceaanvuur (`preset oceaanvuur`)
+- [x] Les 3: preset oceaanlicht (`preset oceaanlicht`)
+- [x] Les 4: preset oceaandroom (`preset oceaandroom`)
+- [x] Les 5: preset oceaankracht (`preset oceaankracht`)
+- [x] Les 6: preset metalrust (`preset metalrust`)
+- [x] Les 7: preset metalvuur (`preset metalvuur`)
+- [x] Les 8: preset metallicht (`preset metallicht`)
+- [x] Les 9: preset metaldroom (`preset metaldroom`)
+- [x] Les 10: preset metalkracht (`preset metalkracht`)
+- [x] Les 11: preset bosrust (`preset bosrust`)
+- [x] Les 12: preset bosvuur (`preset bosvuur`)
+- [x] Les 13: preset boslicht (`preset boslicht`)
+- [x] Les 14: preset bosdroom (`preset bosdroom`)
+- [x] Les 15: preset boskracht (`preset boskracht`)
+- [x] Les 16: preset nachtrust (`preset nachtrust`)
+- [x] Les 17: preset nachtvuur (`preset nachtvuur`)
+- [x] Les 18: preset nachtlicht (`preset nachtlicht`)
+- [x] Les 19: preset nachtdroom (`preset nachtdroom`)
+- [x] Les 20: preset nachtkracht (`preset nachtkracht`)
+- [x] Les 21: preset zonrust (`preset zonrust`)
+- [x] Les 22: preset zonvuur (`preset zonvuur`)
+- [x] Les 23: preset zonlicht (`preset zonlicht`)
+- [x] Les 24: preset zondroom (`preset zondroom`)
+- [x] Les 25: preset zonkracht (`preset zonkracht`)
+- [x] Les 26: preset regenboogrust (`preset regenboogrust`)
+- [x] Les 27: preset regenboogvuur (`preset regenboogvuur`)
+- [x] Les 28: preset regenbooglicht (`preset regenbooglicht`)
+- [x] Les 29: preset regenboogdroom (`preset regenboogdroom`)
+- [x] Les 30: preset regenboogkracht (`preset regenboogkracht`)
+- [x] Les 31: preset winterrust (`preset winterrust`)
+- [x] Les 32: preset wintervuur (`preset wintervuur`)
+- [x] Les 33: preset winterlicht (`preset winterlicht`)
+- [x] Les 34: preset winterdroom (`preset winterdroom`)
+- [x] Les 35: preset winterkracht (`preset winterkracht`)
+- [x] Les 36: preset lenterust (`preset lenterust`)
+- [x] Les 37: preset lentevuur (`preset lentevuur`)
+- [x] Les 38: preset lentelicht (`preset lentelicht`)
+- [x] Les 39: preset lentedroom (`preset lentedroom`)
+- [x] Les 40: preset lentekracht (`preset lentekracht`)
+- [x] Les 41: preset zomerrust (`preset zomerrust`)
+- [x] Les 42: preset zomervuur (`preset zomervuur`)
+- [x] Les 43: preset zomerlicht (`preset zomerlicht`)
+- [x] Les 44: preset zomerdroom (`preset zomerdroom`)
+- [x] Les 45: preset zomerkracht (`preset zomerkracht`)
+- [x] Les 46: preset herfstrust (`preset herfstrust`)
+- [x] Les 47: preset herfstvuur (`preset herfstvuur`)
+- [x] Les 48: preset herfstlicht (`preset herfstlicht`)
+- [x] Les 49: preset herfstdroom (`preset herfstdroom`)
+- [x] Les 50: preset herfstkracht (`preset herfstkracht`)

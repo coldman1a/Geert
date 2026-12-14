@@ -78,7 +78,8 @@
  *             stoplichtafstand, titelgrootte, vastschaduw, vastletter, meldingenrand, widgetrand,
  *             widgetlabel, patroondikte, cursorkleur, hovergrootte, dockletter, vastlabelkleur, onderbalkstijl,
  *             kortstecode, alfabetischcode, draaiallecode, wisallecode, telalleprogrammas,
- *             gemiddeldeprogramma, meesteinstructies, minsteinstructies, vindnaamprogramma, totaalrapport
+ *             gemiddeldeprogramma, meesteinstructies, minsteinstructies, vindnaamprogramma, totaalrapport,
+ *             preset, lessen500, les500 (500-lessenreeks)
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -635,7 +636,8 @@ static const char *const commando_namen[] = {
     "stoplichtafstand", "titelgrootte", "vastschaduw", "vastletter", "meldingenrand", "widgetrand",
     "widgetlabel", "patroondikte", "cursorkleur", "hovergrootte", "dockletter", "vastlabelkleur", "onderbalkstijl",
     "kortstecode", "alfabetischcode", "draaiallecode", "wisallecode", "telalleprogrammas",
-    "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport", 0
+    "gemiddeldeprogramma", "meesteinstructies", "minsteinstructies", "vindnaamprogramma", "totaalrapport",
+    "preset", "presets", "lessen500", "les500", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -7847,6 +7849,12 @@ static void gfx_chat_vraag_stel(const char *vraag)
         n = voeg_toe(a, n, "startvolgorde ochtend feest "
                            "draait na opstarten. "
                            "debugcode tel toont elke stap.");
+    } else if (gfx_bevat_ci(vraag, "preset") ||
+               gfx_bevat_ci(vraag, "lessen500")) {
+        n = voeg_toe(a, n, "Er zijn 50 presets: typ "
+                           "preset lijst of preset "
+                           "metalvuur. lessen500 toont "
+                           "de 500-lessenreeks.");
     } else if (gfx_bevat_ci(vraag, "thema") ||
                gfx_bevat_ci(vraag, "accent") ||
                gfx_bevat_ci(vraag, "donker") ||
@@ -12919,7 +12927,7 @@ static void gfx_app_venster(const char *naam)
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
             "CODE: DRIEDUBBEL, PROCENT, SOMTOT",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "MENUNAAM/KLOKKLEUR/ONDERBALK: UITERLIJK",
+            "PRESET METALVUUR: 50 UITERLIJK-PRESETS",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -24210,6 +24218,170 @@ static void uiterlijk_commando(int idx, const char *arg)
     print(".\nZie het in 'grafisch'. ");
     bewaar_tip();
 }
+
+/* --- 500-lessenreeks, batch 1 (lessen 1-50):
+ * 50 uiterlijk-presets. Een preset zet in een keer
+ * thema, accent, achtergrond, widget en de 70
+ * uiterlijk-keuzes in een passende combinatie,
+ * zoals een iMac-thema. 'preset metalvuur' zet hem,
+ * 'preset lijst' toont ze allemaal, 'preset
+ * volgende' bladert en 'bewaar' zet alles op schijf
+ * (de losse keuzes en de presetnaam). Het echte
+ * Coldmania-logo blijft altijd dik zwart met
+ * gevuld klavertjevier. */
+#define AANTAL_PRESETS 50
+static const char *const preset_namen[AANTAL_PRESETS] = {
+    "oceaanrust","oceaanvuur","oceaanlicht","oceaandroom","oceaankracht",
+    "metalrust","metalvuur","metallicht","metaldroom","metalkracht",
+    "bosrust","bosvuur","boslicht","bosdroom","boskracht",
+    "nachtrust","nachtvuur","nachtlicht","nachtdroom","nachtkracht",
+    "zonrust","zonvuur","zonlicht","zondroom","zonkracht",
+    "regenboogrust","regenboogvuur","regenbooglicht","regenboogdroom","regenboogkracht",
+    "winterrust","wintervuur","winterlicht","winterdroom","winterkracht",
+    "lenterust","lentevuur","lentelicht","lentedroom","lentekracht",
+    "zomerrust","zomervuur","zomerlicht","zomerdroom","zomerkracht",
+    "herfstrust","herfstvuur","herfstlicht","herfstdroom","herfstkracht"
+};
+static int preset_huidig = -1;
+static void preset_zet(int idx)
+{
+    static const int standaard[UITERLIJK_AANTAL] = {
+        0,1,1,1,0,0,0,0,0,1,
+        1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,
+        1,0,0,1,1,1,1,1,1,0,0,0,1,1,0,0,0,0,0,1,
+        1,1,0,0,0,0,0,0,0,1,0,1,0,0,1,1,0,0,1,0,0,0,1,0,0
+    };
+    int groep = idx / 5;        /* oceaan..herfst */
+    int soort = idx % 5;        /* rust..kracht */
+    for (int i = 0; i < UITERLIJK_AANTAL; i++)
+        uiterlijk[i] = standaard[i];
+    thema_zet(groep == 1 || groep == 3 ? (groep == 1 ? 2 : 1)
+              : soort == 1 ? 1 : 0);
+    accent_zet((groep + soort) % 6);
+    achtergrond_thema = groep < 6 ? groep : (groep + soort) % 6;
+    widget_mode = 1 + (idx % 4);
+    uiterlijk[0] = soort % 3;               /* hoeken */
+    uiterlijk[1] = 1 + (soort % 2);         /* schaduw */
+    uiterlijk[4] = soort % 4;               /* menubalk */
+    uiterlijk[8] = soort % 3;               /* cursor */
+    uiterlijk[13] = (groep + soort) % 3;    /* icoonvorm */
+    uiterlijk[14] = soort == 0 ? 0 : 1 + (soort % 3); /* patroon */
+    uiterlijk[15] = (groep + soort) % 4;    /* begroetingkleur */
+    uiterlijk[18] = soort % 3;              /* dockgrootte */
+    uiterlijk[19] = groep == 1 ? 2 : soort == 3 ? 1 : 0;
+    uiterlijk[20] = soort % 3;              /* meldingenstijl */
+    uiterlijk[21] = (groep + soort) % 3;    /* widgetstijl */
+    uiterlijk[26] = soort % 4;              /* titelbalkstijl */
+    uiterlijk[39] = (groep + soort) % 4;    /* meldingenkleur */
+    uiterlijk[40] = (soort + 1) % 4;        /* widgetkleur */
+    uiterlijk[41] = (groep + soort) % 4;    /* patroonkleur */
+    uiterlijk[48] = soort % 3;              /* begroetinggrootte */
+    uiterlijk[49] = (groep + soort) % 4;    /* alissapilkleur */
+    uiterlijk[50] = accent_idx % 4;         /* kalenderkleur */
+    uiterlijk[51] = (accent_idx + 1) % 4;   /* klokkaartkleur */
+    uiterlijk[54] = soort % 4;              /* dockachtergrond */
+    uiterlijk[65] = (groep + soort) % 4;    /* cursorkleur */
+    uiterlijk[69] = soort % 4;              /* onderbalkstijl */
+    preset_huidig = idx;
+}
+static void preset_commando(const char *arg)
+{
+    char woord[24];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    if (!*woord || str_equal_ci(woord, "lijst")) {
+        print("50 uiterlijk-presets (lessen 1-50):\n");
+        for (int i = 0; i < AANTAL_PRESETS; i++) {
+            print_number(i + 1);
+            print(" ");
+            print(preset_namen[i]);
+            print(i % 2 ? "\n" : "   ");
+        }
+        print("\nKiezen: preset metalvuur\n");
+        print("Of: preset volgende / preset willekeurig\n");
+        if (preset_huidig >= 0) {
+            print("Nu actief: ");
+            print(preset_namen[preset_huidig]);
+            print("\n");
+        }
+        return;
+    }
+    int idx = -1;
+    if (str_equal_ci(woord, "volgende"))
+        idx = (preset_huidig + 1) % AANTAL_PRESETS;
+    else if (str_equal_ci(woord, "willekeurig"))
+        idx = toeval(AANTAL_PRESETS);
+    else
+        for (int i = 0; i < AANTAL_PRESETS; i++)
+            if (str_equal_ci(woord, preset_namen[i]))
+                idx = i;
+    if (idx < 0) {
+        print("Die preset ken ik niet, ");
+        print(gebruikersnaam);
+        print(".\nTyp 'preset lijst' voor alle 50.\n");
+        return;
+    }
+    preset_zet(idx);
+    print("Preset ");
+    print_number(idx + 1);
+    print(" van 50 staat aan: ");
+    print(preset_namen[idx]);
+    print("\nThema ");
+    print(thema_namen[thema_mode]);
+    print(", accent ");
+    print(accent_namen[accent_idx]);
+    print(", achtergrond ");
+    print(achtergrond_namen[achtergrond_thema]);
+    print(", widget ");
+    print(widget_namen[widget_mode]);
+    print(".\nZie het in 'grafisch'. ");
+    bewaar_tip();
+}
+/* Overzicht van de 500-lessenreeks: hoeveel er
+ * echt af zijn groeit per batch van 50. */
+static int lessen500_klaar(void) { return 50; }
+static void lessen500_commando(const char *arg)
+{
+    char woord[24];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    if (*woord) {
+        int nr = 0, ok = 1;
+        for (int i = 0; woord[i]; i++) {
+            if (woord[i] < '0' || woord[i] > '9') ok = 0;
+            else nr = nr * 10 + (woord[i] - '0');
+        }
+        if (!ok || nr < 1 || nr > 500) {
+            print("Kies een les van 1 tot 500, ");
+            print(gebruikersnaam);
+            print(".\nBijvoorbeeld: les500 7\n");
+            return;
+        }
+        if (nr > lessen500_klaar()) {
+            print("Les ");
+            print_number(nr);
+            print(" is nog niet gebouwd. Er zijn er ");
+            print_number(lessen500_klaar());
+            print(" van 500 af.\n");
+            return;
+        }
+        if (nr <= 50) {
+            print("Les ");
+            print_number(nr);
+            print(" van 500: preset ");
+            print(preset_namen[nr - 1]);
+            print("\nIk zet hem meteen voor je aan.\n");
+            preset_zet(nr - 1);
+            print("Zie het in 'grafisch'. ");
+            bewaar_tip();
+            return;
+        }
+    }
+    print("500-lessenreeks: ");
+    print_number(lessen500_klaar());
+    print(" van 500 af.\n");
+    print("Batch 1 (1-50): uiterlijk-presets, ");
+    print("typ 'preset lijst'.\n");
+    print("Een les bekijken/doen: les500 7\n");
+}
 static void draaicode_commando(const char *arg)
 {
     draaicode_met(arg, 0);
@@ -25333,7 +25505,7 @@ static void vind(const char *arg)
  * Coldcore schrijft instellingen, notitie, taken, agenda,
  * boodschappen, mappen, bestanden en (les 13 van 20) de
  * tekening uit de Teken-app naar een vaste plek in
- * de schijfimage (LBA 1024, 16 sectoren = 8 KiB, ruim voorbij
+ * de schijfimage (LBA 4096, 64 sectoren = 32 KiB, ruim voorbij
  * bootloader en kernel). Bij het opstarten leest hij ze terug,
  * zodat alles blijft staan na herstart.
  * Eerlijk: dit werkt met de QEMU-schijfimage (IDE/ATA).
@@ -25343,8 +25515,9 @@ static void vind(const char *arg)
  * Veiligheid: er wordt alleen geschreven als sector 0 echt de
  * Geert-bootloader is (handtekening + tekst "Coldcore"), zodat
  * we nooit zomaar op een andere schijf schrijven. */
-#define OPSLAG_LBA      1024
-#define OPSLAG_SECTOREN 16
+#define OPSLAG_LBA      4096
+#define OPSLAG_OUD_LBA  1024
+#define OPSLAG_SECTOREN 64
 static u8 opslag_buf[OPSLAG_SECTOREN * 512];
 
 static int ata_wacht(int drq_nodig)
@@ -25460,6 +25633,8 @@ static int opslag_bewaar(void)
         opslag_regel("opstart", opstart_naam);
     /* Lessen 1-20: thema, accent, widget, favorieten,
      * groepen en snelstart mee op schijf */
+    if (preset_huidig >= 0)
+        opslag_regel("preset", preset_namen[preset_huidig]);
     opslag_regel("thema", thema_namen[thema_mode]);
     opslag_regel("accent", accent_namen[accent_idx]);
     opslag_regel("widget", widget_namen[widget_mode]);
@@ -25886,9 +26061,23 @@ static int opslag_laden(void)
         if (!ata_sector(0, OPSLAG_LBA + i, opslag_buf + i * 512))
             return 0;
     const char *kop = "GEERT-OPSLAG-1\n";
+    int kop_ok = 1;
     for (int i = 0; kop[i]; i++)
         if (opslag_buf[i] != (u8)kop[i])
-            return 0;
+            kop_ok = 0;
+    if (!kop_ok) {
+        /* Oude opslagplek (voor de 500-reeks) als
+         * terugval, zodat niets verloren gaat. */
+        for (unsigned i = 0; i < sizeof(opslag_buf); i++)
+            opslag_buf[i] = 0;
+        for (int i = 0; i < 16; i++)
+            if (!ata_sector(0, OPSLAG_OUD_LBA + i,
+                            opslag_buf + i * 512))
+                return 0;
+        for (int i = 0; kop[i]; i++)
+            if (opslag_buf[i] != (u8)kop[i])
+                return 0;
+    }
     /* Controlegetal nakijken voor we iets overnemen */
     int som_plek = -1;
     for (int i = 0; i < (int)sizeof(opslag_buf) - 5; i++) {
@@ -25945,6 +26134,7 @@ static int opslag_laden(void)
         for (int i = 0; i < UITERLIJK_AANTAL; i++)
             uiterlijk[i] = standaard[i];
     }
+    preset_huidig = -1;
     aantal_versie = 0;
     aantal_beschrijf = 0;
     kopieer_tekst(begroeting_tekst, "HALLO",
@@ -26469,6 +26659,11 @@ static int opslag_laden(void)
                             uiterlijk_opties[i][j]))
                         uiterlijk[i] = j;
             }
+        } else if (opslag_begint(regel, "preset")) {
+            preset_huidig = -1;
+            for (int i = 0; i < AANTAL_PRESETS; i++)
+                if (str_equal_ci(waarde, preset_namen[i]))
+                    preset_huidig = i;
         } else if (opslag_begint(regel, "thema")) {
             for (int i = 0; i < 3; i++)
                 if (str_equal_ci(waarde, thema_namen[i]))
@@ -26808,6 +27003,8 @@ static void voer_commando_uit(const char *cmd)
         print("  meesteinstructies, minsteinstructies\n");
         print("  vindnaamprogramma och - zoeken op naam\n");
         print("  totaalrapport - alles samen geteld\n");
+        print("  preset metalvuur - 50 uiterlijk-presets\n");
+        print("  preset lijst, lessen500 - 500-reeks\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -27212,6 +27409,12 @@ static void voer_commando_uit(const char *cmd)
         vindnaamprogramma_commando(arg);
     } else if (str_equal_ci(woord, "totaalrapport")) {
         totaalrapport_commando();
+    } else if (str_equal_ci(woord, "preset") ||
+               str_equal_ci(woord, "presets")) {
+        preset_commando(arg);
+    } else if (str_equal_ci(woord, "lessen500") ||
+               str_equal_ci(woord, "les500")) {
+        lessen500_commando(arg);
     } else if (str_equal_ci(woord, "hoeken") ||
                str_equal_ci(woord, "schaduw") ||
                str_equal_ci(woord, "docklabels") ||
