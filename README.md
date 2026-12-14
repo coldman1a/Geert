@@ -1647,3 +1647,127 @@ bovenste rij (AZERTY) of met het numeriek toetsenbord.
   Mac-machinecode. Kernelruimte is verhoogd
   naar 504 KiB zodat Coldcore kan blijven
   groeien
+- [x] Kaarttitel (les 1 van 40): `kaarttitel
+  uit` verbergt de titels op kaarten en
+  vensters, `kaarttitel aan` zet ze terug
+- [x] Titelbalkstijl (les 2 van 40):
+  `titelbalkstijl normaal/accent/donker/licht`
+  voor de titelbalk van kaarten en vensters
+- [x] Stoplichtgrootte (les 3 van 40):
+  `stoplichtgrootte normaal/klein/groot` voor
+  de rood/geel/groen-knoppen
+- [x] Dockrand (les 4 van 40): `dockrand
+  uit/dun/dik/accent` rond het dock
+- [x] Dockglans (les 5 van 40): `dockglans
+  uit` haalt de glans van dock- en
+  snelkoppeling-iconen
+- [x] Menulogo (les 6 van 40): `menulogo uit`
+  verbergt het Coldmania-logo links in de
+  menubalk; het echte logo blijft op de
+  Coldmania-kaart en in het dock staan
+- [x] Klokpil (les 7 van 40): `klokpil uit`
+  haalt de witte pil achter datum en klok weg
+- [x] Begroetingschaduw (les 8 van 40):
+  `begroetingschaduw uit` haalt de schaduw
+  onder de grote begroeting weg
+- [x] Alissapil (les 9 van 40): `alissapil
+  uit` verbergt de pil "klik hier om met
+  Alissa te praten" onder de begroeting
+- [x] Kaarttitelkleur (les 10 van 40):
+  `kaarttitelkleur tekst/accent/wit/zwart`
+- [x] Docklabelkleur (les 11 van 40):
+  `docklabelkleur tekst/accent/wit`
+- [x] Snelkoppelinggrootte (les 12 van 40):
+  `snelkoppelinggrootte normaal/klein/groot`
+  voor de vastgezette iconen linksboven
+- [x] Prikkertje (les 13 van 40): `prikkertje
+  uit` verbergt het witte prikkertje op
+  snelkoppelingen
+- [x] Favorietster (les 14 van 40):
+  `favorietster uit` verbergt de gele ster op
+  favoriete snelkoppelingen
+- [x] Meldingenkleur (les 15 van 40):
+  `meldingenkleur rood/accent/oranje/groen`
+- [x] Widgetkleur (les 16 van 40):
+  `widgetkleur accent/rood/groen/paars` voor
+  het bolletje in de widget rechtsboven
+- [x] Patroonkleur (les 17 van 40):
+  `patroonkleur zacht/wit/accent/geel` voor
+  stippen, strepen of raster op de achtergrond
+- [x] Patroongrootte (les 18 van 40):
+  `patroongrootte normaal/klein/groot`
+- [x] Cursorgrootte (les 19 van 40):
+  `cursorgrootte groot` maakt de muiscursor
+  dikker in het grafische bureaublad
+- [x] Dockhoverlabel (les 20 van 40):
+  `dockhoverlabel uit` verbergt de naam boven
+  het vergrote dock-icoon onder je muis.
+  `bewaar` zet alle 20 uiterlijk-keuzes op
+  schijf (nu 45 uiterlijk-keuzes samen)
+- [x] Verdubbel (les 21 van 40): bytecode
+  `verdubbel` doet A x 2
+- [x] Halveer (les 22 van 40): bytecode
+  `halveer` doet A gedeeld door 2
+- [x] Kwadraat (les 23 van 40): bytecode
+  `kwadraat` doet A x A (begrensd)
+- [x] Wortel (les 24 van 40): bytecode
+  `wortel` zet de hele wortel van A in A;
+  negatief is netjes fout
+- [x] Gemiddelde (les 25 van 40): bytecode
+  `gemiddelde 8` zet het gemiddelde van A
+  en 8 in A
+- [x] Verschil (les 26 van 40): bytecode
+  `verschil 2` zet het verschil tussen A en
+  2 in A, altijd positief
+- [x] Rekenen met B (les 27 van 40): bytecode
+  `telb`, `minb`, `maalb` en `deelb` rekenen
+  met register B; delen door nul is fout
+- [x] Registers kopieren (les 28 van 40):
+  bytecode `naarb`, `naarc`, `naard` kopieren
+  A naar B, C of D; `vanb`, `vanc`, `vand`
+  kopieren terug naar A
+- [x] Springen op teken (les 29 van 40):
+  bytecode `alsnul label`, `alspositief
+  label` en `alsnegatief label` springen als
+  A nul, positief of negatief is
+- [x] Klok in bytecode (les 30 van 40):
+  bytecode `klokuur`, `klokminuut` en
+  `klokseconde` zetten de klok in A
+- [x] Telprogramma (les 31 van 40):
+  `telprogramma ochtend` toont regels, tekens
+  en versie van een eigen programma
+- [x] Langste programma (les 32 van 40):
+  `langsteprogramma` toont je langste eigen
+  programma met tekens en regels
+- [x] Kortste programma (les 33 van 40):
+  `kortsteprogramma` toont je kortste eigen
+  programma
+- [x] Alfabetisch (les 34 van 40):
+  `alfabetischprogramma` toont je eigen
+  programma's gesorteerd op naam
+- [x] Vindcode (les 35 van 40): `vindcode
+  verdubbel` zoekt in je machineprogramma's
+- [x] Telcode (les 36 van 40): `telcode`
+  telt je machineprogramma's en instructies
+- [x] Langstecode (les 37 van 40):
+  `langstecode` toont je langste
+  machineprogramma
+- [x] Alles draaien (les 38 van 40):
+  `draaialleprogrammas` draait al je eigen
+  programma's achter elkaar
+- [x] Alles wissen (les 39 van 40):
+  `wisalleprogrammas` vraagt eerst
+  bevestiging; alleen `wisalleprogrammas ja`
+  wist echt al je eigen programma's
+- [x] Programmarapport (les 40 van 40, reeks
+  voltooid): `programmarapport` toont eigen
+  programma's, machineprogramma's,
+  favorieten, groepen, snelkoppelingen,
+  uiterlijk-keuzes, thema en accent in een
+  overzicht. `help`, Tab-aanvulling,
+  grafische Help en Alissa-chat kennen de
+  nieuwe commando's. Eerlijk: bytecode blijft
+  code die Coldcore zelf uitvoert en eigen
+  programma's blijven reeksen commando's die
+  Alissa uitvoert, nog geen Windows- of
+  Mac-machinecode

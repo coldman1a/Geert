@@ -60,7 +60,19 @@
  *             vastlabels, menulabels, werkplekstart,
  *             versieprogramma, beschrijfprogramma,
  *             vergelijkprogramma, samenvoegprogramma,
- *             willekeurigprogramma
+ *             willekeurigprogramma, kaarttitel,
+ *             titelbalkstijl, stoplichtgrootte, dockrand,
+ *             dockglans, menulogo, klokpil,
+ *             begroetingschaduw, alissapil,
+ *             kaarttitelkleur, docklabelkleur,
+ *             snelkoppelinggrootte, prikkertje,
+ *             favorietster, meldingenkleur, widgetkleur,
+ *             patroonkleur, patroongrootte, cursorgrootte,
+ *             dockhoverlabel, telprogramma,
+ *             langsteprogramma, kortsteprogramma,
+ *             alfabetischprogramma, vindcode, telcode,
+ *             langstecode, draaialleprogrammas,
+ *             wisalleprogrammas, programmarapport
  * Aan de prompt: pijltje omhoog/omlaag bladert door
  * de geschiedenis en Tab vult een commando aan.
  */
@@ -599,7 +611,19 @@ static const char *const commando_namen[] = {
     "meldingenstijl", "widgetstijl", "vastlabels",
     "menulabels", "werkplekstart", "versieprogramma",
     "beschrijfprogramma", "vergelijkprogramma",
-    "samenvoegprogramma", "willekeurigprogramma", 0
+    "samenvoegprogramma", "willekeurigprogramma",
+    "kaarttitel", "titelbalkstijl",
+    "stoplichtgrootte", "dockrand", "dockglans",
+    "menulogo", "klokpil", "begroetingschaduw",
+    "alissapil", "kaarttitelkleur", "docklabelkleur",
+    "snelkoppelinggrootte", "prikkertje",
+    "favorietster", "meldingenkleur", "widgetkleur",
+    "patroonkleur", "patroongrootte", "cursorgrootte",
+    "dockhoverlabel", "telprogramma",
+    "langsteprogramma", "kortsteprogramma",
+    "alfabetischprogramma", "vindcode", "telcode",
+    "langstecode", "draaialleprogrammas",
+    "wisalleprogrammas", "programmarapport", 0
 };
 
 /* --- Eigen snelcommando's (nieuwe reeks, les 13) ---
@@ -6194,11 +6218,20 @@ static u32 gfx_lichter(u32 kleur, int erbij)
  * begroetingkleur, klokformaat, datumstijl,
  * dockgrootte, kaartenstijl, meldingenstijl,
  * widgetstijl, vastlabels, menulabels en
- * werkplekstart. 'bewaar' zet alles op schijf. */
-#define UITERLIJK_AANTAL 25
+ * werkplekstart. Lessen 1-20 van 40 erbij:
+ * kaarttitel, titelbalkstijl, stoplichtgrootte,
+ * dockrand, dockglans, menulogo, klokpil,
+ * begroetingschaduw, alissapil, kaarttitelkleur,
+ * docklabelkleur, snelkoppelinggrootte,
+ * prikkertje, favorietster, meldingenkleur,
+ * widgetkleur, patroonkleur, patroongrootte,
+ * cursorgrootte en dockhoverlabel.
+ * 'bewaar' zet alles op schijf. */
+#define UITERLIJK_AANTAL 45
 static int uiterlijk[UITERLIJK_AANTAL] = {
     0,1,1,1,0,0,0,0,0,1,
-    1,0,0,0,0,0,0,0,0,0,0,0,1,1,0
+    1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,
+    1,0,0,1,1,1,1,1,1,0,0,0,1,1,0,0,0,0,0,1
 };
 static char begroeting_tekst[32] = "HALLO";
 static char startvolgorde[3][24];
@@ -6211,7 +6244,15 @@ static const char *const uiterlijk_namen[UITERLIJK_AANTAL] = {
     "icoonvorm","patroon","begroetingkleur",
     "klokformaat","datumstijl","dockgrootte",
     "kaartenstijl","meldingenstijl","widgetstijl",
-    "vastlabels","menulabels","werkplekstart"
+    "vastlabels","menulabels","werkplekstart",
+    "kaarttitel","titelbalkstijl","stoplichtgrootte",
+    "dockrand","dockglans","menulogo","klokpil",
+    "begroetingschaduw","alissapil",
+    "kaarttitelkleur","docklabelkleur",
+    "snelkoppelinggrootte","prikkertje",
+    "favorietster","meldingenkleur","widgetkleur",
+    "patroonkleur","patroongrootte","cursorgrootte",
+    "dockhoverlabel"
 };
 static const char *const uiterlijk_opties[UITERLIJK_AANTAL][4] = {
     {"rond","scherp","extra",0},
@@ -6238,7 +6279,27 @@ static const char *const uiterlijk_opties[UITERLIJK_AANTAL][4] = {
     {"pil","kaart","compact",0},
     {"uit","aan",0,0},
     {"uit","aan",0,0},
-    {"overzicht","programmas","uiterlijk","logboek"}
+    {"overzicht","programmas","uiterlijk","logboek"},
+    {"uit","aan",0,0},                  /* kaarttitel */
+    {"normaal","accent","donker","licht"},
+    {"normaal","klein","groot",0},
+    {"uit","dun","dik","accent"},       /* dockrand */
+    {"uit","aan",0,0},                  /* dockglans */
+    {"uit","aan",0,0},                  /* menulogo */
+    {"uit","aan",0,0},                  /* klokpil */
+    {"uit","aan",0,0},                  /* begroetingschaduw */
+    {"uit","aan",0,0},                  /* alissapil */
+    {"tekst","accent","wit","zwart"},
+    {"tekst","accent","wit",0},
+    {"normaal","klein","groot",0},
+    {"uit","aan",0,0},                  /* prikkertje */
+    {"uit","aan",0,0},                  /* favorietster */
+    {"rood","accent","oranje","groen"},
+    {"accent","rood","groen","paars"},
+    {"zacht","wit","accent","geel"},
+    {"normaal","klein","groot",0},
+    {"normaal","groot",0,0},            /* cursorgrootte */
+    {"uit","aan",0,0}                   /* dockhoverlabel */
 };
 static int uiterlijk_aantal_opties(int i)
 {
@@ -6810,7 +6871,17 @@ static void gfx_kaart(int x, int y, int breedte, int hoogte,
                                       : 34 - rij / 2;
         u32 balk = (u32)((licht << 16) | (licht << 8) |
                          (licht + 6));
-        if (uiterlijk[19] == 1)
+        if (uiterlijk[26] == 1)
+            balk = gfx_lichter(GFX_ACCENT, 110 - rij * 3);
+        else if (uiterlijk[26] == 2) {
+            int grijs = 52 - rij;
+            balk = (u32)((grijs << 16) | (grijs << 8) |
+                         (grijs + 10));
+        } else if (uiterlijk[26] == 3) {
+            int grijs = 248 - rij * 2;
+            balk = (u32)((grijs << 16) | (grijs << 8) |
+                         grijs);
+        } else if (uiterlijk[19] == 1)
             balk = gfx_lichter(GFX_ACCENT, 130 - rij * 3);
         else if (uiterlijk[19] == 2) {
             int grijs = (thema_mode ? 52 : 120) - rij;
@@ -6831,10 +6902,13 @@ static void gfx_kaart(int x, int y, int breedte, int hoogte,
         0x00e04040, 0x00e0c040, 0x0040c060
     };
     int knop_x = uiterlijk[12] ? x + breedte - 50 : x + 14;
+    int knop_r = uiterlijk[27] == 1 ? 3
+               : uiterlijk[27] == 2 ? 7 : 5;
     for (int i = 0; i < 3; i++) {
-        gfx_schijf(knop_x + i * 18, y + 12, 6,
+        gfx_schijf(knop_x + i * 18, y + 12, knop_r + 1,
                    gfx_lichter(knoppen[i], -50));
-        gfx_schijf(knop_x + i * 18, y + 11, 5, knoppen[i]);
+        gfx_schijf(knop_x + i * 18, y + 11, knop_r,
+                   knoppen[i]);
         gfx_schijf(knop_x - 2 + i * 18, y + 9, 2,
                    gfx_lichter(knoppen[i], 90));
     }
@@ -6848,9 +6922,16 @@ static void gfx_kaart(int x, int y, int breedte, int hoogte,
         titel_x = x + breedte -
                   (uiterlijk[12] ? 70 : 16) -
                   gfx_tekst_breedte(titel, 2) / 2;
-    gfx_tekst(titel_x + 1, y + 5, titel, 2,
-              thema_mode == 0 ? 0x00ffffff : 0x00000000);
-    gfx_tekst(titel_x, y + 4, titel, 2, GFX_TEKST);
+    if (uiterlijk[25]) {                /* kaarttitel */
+        gfx_tekst(titel_x + 1, y + 5, titel, 2,
+                  thema_mode == 0 ? 0x00ffffff
+                                  : 0x00000000);
+        gfx_tekst(titel_x, y + 4, titel, 2,
+                  uiterlijk[34] == 1 ? GFX_ACCENT
+                  : uiterlijk[34] == 2 ? 0x00ffffff
+                  : uiterlijk[34] == 3 ? 0x00111111
+                                       : GFX_TEKST);
+    }
 }
 
 
@@ -6929,10 +7010,19 @@ static void muis_cursor_teken(void)
                 ? ((rij == 8 || kol == 5) ? 'X' : ' ')
                 : uiterlijk[8] == 1 ? hand[rij][kol]
                 : muis_pijl[rij][kol];
-            if (c == 'X')
-                gfx_pixel(muis_x + kol, muis_y + rij, 0x00000000);
-            else if (c == '.')
-                gfx_pixel(muis_x + kol, muis_y + rij, 0x00ffffff);
+            if (c == 'X') {
+                gfx_pixel(muis_x + kol, muis_y + rij,
+                          0x00000000);
+                if (uiterlijk[43])
+                    gfx_pixel(muis_x + kol + 1,
+                              muis_y + rij, 0x00000000);
+            } else if (c == '.') {
+                gfx_pixel(muis_x + kol, muis_y + rij,
+                          0x00ffffff);
+                if (uiterlijk[43])
+                    gfx_pixel(muis_x + kol + 1,
+                              muis_y + rij, 0x00ffffff);
+            }
         }
     muis_getekend = 1;
 }
@@ -7676,12 +7766,16 @@ static void gfx_chat_vraag_stel(const char *vraag)
                gfx_bevat_ci(vraag, "dock") ||
                gfx_bevat_ci(vraag, "vensterrand") ||
                gfx_bevat_ci(vraag, "patroon") ||
+               gfx_bevat_ci(vraag, "kaarttitel") ||
+               gfx_bevat_ci(vraag, "dockrand") ||
+               gfx_bevat_ci(vraag, "menulogo") ||
                gfx_bevat_ci(vraag, "icoonvorm")) {
         n = voeg_toe(a, n, "Uiterlijk: hoeken scherp, "
                            "vensterrand dik, patroon "
-                           "stippen, dockgrootte groot, "
-                           "cursor hand, begroeting Hoi. "
-                           "Ook in Werkplek, tab UITERLIJK.");
+                           "stippen, kaarttitel uit, "
+                           "dockrand accent, menulogo "
+                           "uit, klokpil uit. Ook in "
+                           "Werkplek, tab UITERLIJK.");
     } else if (gfx_bevat_ci(vraag, "startvolgorde") ||
                gfx_bevat_ci(vraag, "debugcode")) {
         n = voeg_toe(a, n, "startvolgorde ochtend feest "
@@ -7715,8 +7809,8 @@ static void gfx_chat_vraag_stel(const char *vraag)
         n = voeg_toe(a, n, "maakcode tel maakt een "
                            "machineprogramma dat "
                            "Coldcore zelf draait, met "
-                           "verhoog, wissel, rest, macht, "
-                           "toon en vraagtekst erbij. "
+                           "verdubbel, kwadraat, wortel, "
+                           "telb, naarb en alsnul erbij. "
                            "Draaien: draaicode tel.");
     } else if (gfx_bevat_ci(vraag, "logboek")) {
         n = voeg_toe(a, n, "In het logboek staan ");
@@ -10344,16 +10438,24 @@ static void gfx_bureaublad_teken(void)
     /* Patroon over de achtergrond (les 5 van 30):
      * stippen, strepen of raster, zacht lichter. */
     if (uiterlijk[14]) {
+        int stap = uiterlijk[42] == 1 ? 18
+                 : uiterlijk[42] == 2 ? 44 : 30;
         for (int y = 27; y < 440; y++)
             for (int x = 0; x < GFX_BREED; x++) {
                 int raak = uiterlijk[14] == 1
-                    ? (x % 28 < 2 && y % 28 < 2)
+                    ? (x % stap < 2 && y % stap < 2)
                     : uiterlijk[14] == 2
-                    ? ((x + y) % 36 < 2)
-                    : (x % 36 == 0 || y % 36 == 0);
+                    ? ((x + y) % (stap + 6) < 2)
+                    : (x % (stap + 6) == 0 ||
+                       y % (stap + 6) == 0);
                 if (raak)
-                    gfx_fb[y * GFX_BREED + x] = gfx_lichter(
-                        gfx_fb[y * GFX_BREED + x], 22);
+                    gfx_fb[y * GFX_BREED + x] =
+                        uiterlijk[41] == 1 ? 0x00ffffff
+                        : uiterlijk[41] == 2 ? GFX_ACCENT
+                        : uiterlijk[41] == 3 ? 0x00ffe060
+                        : gfx_lichter(
+                              gfx_fb[y * GFX_BREED + x],
+                              22);
             }
     }
 
@@ -10389,8 +10491,11 @@ static void gfx_bureaublad_teken(void)
              thema_mode ? GFX_ACCENT : 0x009a9aa8);
     /* Licht tegeltje achter het logo, zodat het echte
      * zwarte logo ook in donker/metal zichtbaar blijft */
-    gfx_rond_vlak(6, 3, 22, 20, 6, 0x00eef0f4);
-    gfx_logo_teken(17, 13, 10, 1, 0x00111111, 0x00eef0f4);
+    if (uiterlijk[30]) {                /* menulogo */
+        gfx_rond_vlak(6, 3, 22, 20, 6, 0x00eef0f4);
+        gfx_logo_teken(17, 13, 10, 1, 0x00111111,
+                       0x00eef0f4);
+    }
     gfx_tekst_links(34, 6, "GEERT", 2, GFX_TEKST);
     /* Menulabels (les 14 van 30): namen in de
      * menubalk aan of uit; klikzones blijven. */
@@ -10458,12 +10563,17 @@ static void gfx_bureaublad_teken(void)
         if (uiterlijk[16] == 1)
             n = voeg_toe(regel, n, t.hour < 12 ? " AM" : " PM");
         int pill_w = gfx_tekst_breedte(regel, 1) + 18;
-        gfx_rond_vlak(GFX_BREED - pill_w - 8, 4, pill_w, 18, 9,
-                      0x00ffffff);
-        gfx_rond_vlak(GFX_BREED - pill_w - 7, 5, pill_w - 2, 16, 8,
-                      0x00e8ecf4);
-        gfx_tekst_links(GFX_BREED - gfx_tekst_breedte(regel, 1) - 17,
-                        10, regel, 1, 0x00182838);
+        if (uiterlijk[31]) {            /* klokpil */
+            gfx_rond_vlak(GFX_BREED - pill_w - 8, 4,
+                          pill_w, 18, 9, 0x00ffffff);
+            gfx_rond_vlak(GFX_BREED - pill_w - 7, 5,
+                          pill_w - 2, 16, 8, 0x00e8ecf4);
+        }
+        gfx_tekst_links(GFX_BREED -
+                        gfx_tekst_breedte(regel, 1) - 17,
+                        10, regel, 1,
+                        uiterlijk[31] ? 0x00182838
+                                      : GFX_TEKST);
     }
 
     if (gfx_studio) {
@@ -11495,16 +11605,20 @@ static void gfx_bureaublad_teken(void)
     n = voeg_toe(regel, 0, begroeting_tekst);
     n = voeg_toe(regel, n, " ");
     n = voeg_toe(regel, n, gebruikersnaam);
-    gfx_tekst(322, 36, regel, 4, 0x000a1428);
+    if (uiterlijk[32])
+        gfx_tekst(322, 36, regel, 4, 0x000a1428);
     /* Begroetingkleur (les 6 van 30) */
     gfx_tekst(320, 34, regel, 4,
               uiterlijk[15] == 1 ? GFX_ACCENT
               : uiterlijk[15] == 2 ? 0x00ffe060
               : uiterlijk[15] == 3 ? 0x00ff90c0
               : 0x00ffffff);
-    gfx_rond_vlak(196, 63, 248, 15, 7, 0x00182844);
-    gfx_tekst(320, 67, "KLIK HIER OM MET ALISSA TE PRATEN", 1,
-              0x00c8dcf8);
+    if (uiterlijk[33]) {                /* alissapil */
+        gfx_rond_vlak(196, 63, 248, 15, 7, 0x00182844);
+        gfx_tekst(320, 67,
+                  "KLIK HIER OM MET ALISSA TE PRATEN", 1,
+                  0x00c8dcf8);
+    }
 
     /* Snelkoppelingen linksboven (les 1 van 10):
      * vastgezette eigen programma's als kleurrijke
@@ -11516,24 +11630,34 @@ static void gfx_bureaublad_teken(void)
             if (!vast)
                 break;
             int ix = 12 + i * 41;
+            int maat_v = uiterlijk[36] == 1 ? 30
+                       : uiterlijk[36] == 2 ? 42 : 36;
+            int vx = ix + (36 - maat_v) / 2;
+            int vy = 29 + (36 - maat_v) / 2;
             u32 kleur = icoon_kleur_voor(vast, i);
             /* Icoonvorm (les 4 van 30) */
             int vorm = uiterlijk[13] == 2 ? 0
-                     : uiterlijk[13] == 1 ? 17 : 10;
-            gfx_rond_vlak(ix + 2, 32, 36, 36, vorm, 0x00081018);
-            gfx_rond_vlak(ix, 30, 36, 36, vorm,
+                     : uiterlijk[13] == 1 ? maat_v / 2 : 10;
+            gfx_rond_vlak(vx + 2, vy + 3, maat_v, maat_v,
+                          vorm, 0x00081018);
+            gfx_rond_vlak(vx, vy + 1, maat_v, maat_v, vorm,
                           gfx_lichter(kleur, -60));
-            gfx_rond_vlak(ix, 29, 36, 36, vorm, kleur);
-            gfx_rond_vlak(ix + 3, 32, 30, 14, 7,
-                          gfx_lichter(kleur, 55));
+            gfx_rond_vlak(vx, vy, maat_v, maat_v, vorm,
+                          kleur);
+            if (uiterlijk[29])          /* dockglans */
+                gfx_rond_vlak(vx + 3, vy + 3, maat_v - 6,
+                              14, 7,
+                              gfx_lichter(kleur, 55));
             char letter[2] = { vast[0], '\0' };
             gfx_tekst(ix + 19, 40, letter, 2,
                       gfx_lichter(kleur, -80));
             gfx_tekst(ix + 18, 39, letter, 2, 0x00ffffff);
             /* Wit prikkertje: vastgezet op bureaublad */
-            gfx_schijf(ix + 33, 32, 5, 0x00ffffff);
-            gfx_schijf(ix + 33, 32, 2, kleur);
-            if (is_favoriet(vast)) {
+            if (uiterlijk[37]) {
+                gfx_schijf(ix + 33, 32, 5, 0x00ffffff);
+                gfx_schijf(ix + 33, 32, 2, kleur);
+            }
+            if (uiterlijk[38] && is_favoriet(vast)) {
                 /* Gele ster: favoriet (les 11) */
                 gfx_schijf(ix + 3, 32, 5, 0x00f0c020);
                 gfx_schijf(ix + 3, 32, 2, 0x00ffffff);
@@ -11554,21 +11678,25 @@ static void gfx_bureaublad_teken(void)
     }
 
     if (aantal_meldingen > 0) {
+        u32 melding_kleur = uiterlijk[39] == 1 ? GFX_ACCENT
+            : uiterlijk[39] == 2 ? 0x00e08030
+            : uiterlijk[39] == 3 ? 0x0040c060
+                                 : 0x00e04040;
         /* Meldingenstijl (les 11 van 30): pil, balk
          * met rode rand, of compact alleen het aantal. */
         if (uiterlijk[20] == 2) {
-            gfx_rond_vlak(584, 30, 44, 20, 10, 0x00e04040);
+            gfx_rond_vlak(584, 30, 44, 20, 10, melding_kleur);
             n = voeg_getal_toe(regel, 0, aantal_meldingen);
             gfx_tekst(606, 36, regel, 1, 0x00ffffff);
         } else if (uiterlijk[20] == 1) {
             gfx_rond_vlak(512, 30, 116, 26, 4, 0x00ffffff);
-            gfx_vlak(512, 30, 5, 26, 0x00e04040);
+            gfx_vlak(512, 30, 5, 26, melding_kleur);
             n = voeg_toe(regel, 0, "MELDINGEN ");
             n = voeg_getal_toe(regel, n, aantal_meldingen);
             gfx_tekst(574, 39, regel, 1, 0x00182838);
         } else {
             gfx_rond_vlak(512, 30, 116, 20, 10, 0x00ffffff);
-            gfx_schijf(526, 40, 6, 0x00e04040);
+            gfx_schijf(526, 40, 6, melding_kleur);
             n = voeg_toe(regel, 0, "MELDINGEN ");
             n = voeg_getal_toe(regel, n, aantal_meldingen);
             gfx_tekst(578, 36, regel, 1, 0x00182838);
@@ -11587,7 +11715,11 @@ static void gfx_bureaublad_teken(void)
                       uiterlijk[21] == 1 ? 8 : 10, GFX_BALK);
         if (uiterlijk[21] == 1)
             gfx_vlak(512, 54, 116, 4, GFX_ACCENT);
-        gfx_schijf(526, 54 + widget_h / 2, 6, GFX_ACCENT);
+        gfx_schijf(526, 54 + widget_h / 2, 6,
+                   uiterlijk[40] == 1 ? 0x00e04040
+                   : uiterlijk[40] == 2 ? 0x0040c060
+                   : uiterlijk[40] == 3 ? 0x00a060e0
+                                        : GFX_ACCENT);
         if (widget_mode == 1) {
             n = voeg_toe(regel, 0, "DRAAIT: ");
             n = voeg_getal_toe(regel, n, gfx_aantal_draait());
@@ -11758,8 +11890,15 @@ static void gfx_bureaublad_teken(void)
          * zoals macOS (les 15). Klikzones onveranderd. */
         gfx_rond_vlak(dock_x + 3, dock_y + 6, dock_w, dock_h, 16,
                       0x00081018);
-        gfx_rond_vlak(dock_x - 1, dock_y - 1, dock_w + 2,
-                      dock_h + 2, 17, GFX_RAND);
+        if (uiterlijk[28]) {            /* dockrand */
+            int dik = uiterlijk[28] == 2 ? 3
+                    : uiterlijk[28] == 3 ? 2 : 1;
+            gfx_rond_vlak(dock_x - dik, dock_y - dik,
+                          dock_w + 2 * dik,
+                          dock_h + 2 * dik, 16 + dik,
+                          uiterlijk[28] == 3 ? GFX_ACCENT
+                                             : GFX_RAND);
+        }
         for (int rij = 0; rij < dock_h; rij++) {
             int r, g, b;
             if (thema_mode == 1) {
@@ -11785,7 +11924,7 @@ static void gfx_bureaublad_teken(void)
             int maat = hover ? basis + 12 : basis;
             int ix = slot_x + 24 - maat / 2;
             int iy = dock_y + 7 + (36 - maat) / 2;
-            if (hover) {
+            if (hover && uiterlijk[44]) {
                 /* Naamlabel boven vergroot icoon */
                 gfx_rond_vlak(slot_x - 8, dock_y - 34, 64, 18,
                               9, 0x00182844);
@@ -11799,9 +11938,10 @@ static void gfx_bureaublad_teken(void)
             gfx_rond_vlak(ix, iy + 1, maat, maat, vorm,
                           gfx_lichter(kleuren[i], -60));
             gfx_rond_vlak(ix, iy, maat, maat, vorm, kleuren[i]);
-            gfx_rond_vlak(ix + 2, iy + 2, maat - 4,
-                          hover ? 20 : 15, 8,
-                          gfx_lichter(kleuren[i], 55));
+            if (uiterlijk[29])          /* dockglans */
+                gfx_rond_vlak(ix + 2, iy + 2, maat - 4,
+                              hover ? 20 : 15, 8,
+                              gfx_lichter(kleuren[i], 55));
             if (i == 8) {                   /* echt Coldmania-logo */
                 gfx_logo_teken(slot_x + 24, iy + maat / 2,
                                hover ? 20 : 15, 1,
@@ -11815,8 +11955,12 @@ static void gfx_bureaublad_teken(void)
                           letter, hover ? 3 : 2, 0x00ffffff);
             }
             if (uiterlijk[2])
-                gfx_tekst(slot_x + 24, dock_y + 50, apps[i], 1,
-                          GFX_TEKST);
+                gfx_tekst(slot_x + 24, dock_y + 50, apps[i],
+                          1,
+                          uiterlijk[35] == 1 ? GFX_ACCENT
+                          : uiterlijk[35] == 2
+                                ? 0x00ffffff
+                                : GFX_TEKST);
             if (!uiterlijk[3]) {
             } else if (gfx_draait[i]) {
                 /* Draait: helder stipje onder het icoon */
@@ -12621,9 +12765,9 @@ static void gfx_app_venster(const char *naam)
             "ALISSA: KLIK HALLO, TYP OF KLIK EEN WOORD",
             "ZOEK = SPOTLIGHT - MONITOR = STOPPEN",
             "KLIK KLOK RECHTS = BEDIENINGSPANEEL",
-            "CODE: VERHOOG, WISSEL, REST, MACHT, TOON",
+            "CODE: VERDUBBEL, WORTEL, TELB, ALSNUL",
             "VAST OCHTEND: SNELKOPPELING LINKSBOVEN",
-            "VENSTERRAND/PATROON/DOCK: UITERLIJK KIEZEN",
+            "KAARTTITEL/DOCKRAND/MENULOGO: UITERLIJK",
             "RODE KNOP SLUIT - ESC TERUG NAAR TEKST",
             "TYP HELP VOOR COMMANDO'S EN BEWAAR."
         };
@@ -20807,7 +20951,12 @@ static int eigen_commando_ok(const char *cmd)
         "debugcode", "codeinfo", "kopieercode",
         "wiscode", "startvolgorde", "versieprogramma",
         "beschrijfprogramma", "vergelijkprogramma",
-        "samenvoegprogramma", "willekeurigprogramma", 0
+        "samenvoegprogramma", "willekeurigprogramma",
+        "telprogramma", "langsteprogramma",
+        "kortsteprogramma", "alfabetischprogramma",
+        "vindcode", "telcode", "langstecode",
+        "draaialleprogrammas", "wisalleprogrammas",
+        "programmarapport", 0
     };
     if (!*woord)
         return 1;               /* lege regel overslaan */
@@ -22977,7 +23126,12 @@ static int code_instructie_ok(const char *regel)
         "wacht", "verhoog", "verlaag", "wissel",
         "rest", "macht", "kleinste", "grootste",
         "positief", "omkeer", "toon", "vraagtekst",
-        "lengte", "schrijf", 0
+        "lengte", "schrijf", "verdubbel", "halveer",
+        "kwadraat", "wortel", "gemiddelde", "verschil",
+        "telb", "minb", "maalb", "deelb", "naarb",
+        "naarc", "naard", "vanb", "vanc", "vand",
+        "alsnul", "alspositief", "alsnegatief",
+        "klokuur", "klokminuut", "klokseconde", 0
     };
     /* Label mag direct aan de instructie staan:
      * g:zeg groot of g: zeg groot */
@@ -23074,6 +23228,9 @@ static void maakcode_commando(const char *arg)
         print("verhoog, verlaag, wissel, rest, macht,\n");
         print("kleinste, grootste, positief, omkeer,\n");
         print("toon, vraagtekst, lengte, schrijf,\n");
+        print("verdubbel, halveer, kwadraat, wortel,\n");
+        print("gemiddelde, verschil, telb, naarb,\n");
+        print("alsnul, klokuur, klokminuut,\n");
         print("gescheiden door ; en maximaal\n");
         print("63 tekens samen.\n");
         return;
@@ -23340,6 +23497,129 @@ static void draaicode_met(const char *arg, int debug)
                     print("\n");
                 }
             }
+            pc++;
+        } else if (str_equal_ci(woord, "verdubbel")) {
+            reg_a *= 2;                 /* les 21 van 40 */
+            pc++;
+        } else if (str_equal_ci(woord, "halveer")) {
+            reg_a /= 2;                 /* les 22 */
+            pc++;
+        } else if (str_equal_ci(woord, "kwadraat")) {
+            if (reg_a > 1000 || reg_a < -1000)
+                fout = 1;
+            else
+                reg_a *= reg_a;         /* les 23 */
+            pc++;
+        } else if (str_equal_ci(woord, "wortel")) {
+            if (reg_a < 0) {            /* les 24 */
+                print("Fout: wortel van negatief "
+                      "kan niet.\n");
+                fout = 1;
+            } else {
+                int w = 0;
+                while ((w + 1) * (w + 1) <= reg_a)
+                    w++;
+                reg_a = w;
+            }
+            pc++;
+        } else if (str_equal_ci(woord, "gemiddelde")) {
+            if (!code_getal(rest, &getal))
+                fout = 1;
+            else
+                reg_a = (reg_a + getal) / 2;  /* les 25 */
+            pc++;
+        } else if (str_equal_ci(woord, "verschil")) {
+            if (!code_getal(rest, &getal))
+                fout = 1;
+            else {                      /* les 26 */
+                reg_a -= getal;
+                if (reg_a < 0)
+                    reg_a = -reg_a;
+            }
+            pc++;
+        } else if (str_equal_ci(woord, "telb") ||
+                   str_equal_ci(woord, "minb") ||
+                   str_equal_ci(woord, "maalb") ||
+                   str_equal_ci(woord, "deelb")) {
+            /* les 27: rekenen met register B */
+            if (woord[0] == 't')
+                reg_a += reg_b;
+            else if (woord[0] == 'm' && woord[1] == 'i')
+                reg_a -= reg_b;
+            else if (woord[0] == 'm')
+                reg_a *= reg_b;
+            else if (!reg_b) {
+                print("Fout: delen door nul kan niet.\n");
+                fout = 1;
+            } else
+                reg_a /= reg_b;
+            pc++;
+        } else if (str_equal_ci(woord, "naarb") ||
+                   str_equal_ci(woord, "naarc") ||
+                   str_equal_ci(woord, "naard") ||
+                   str_equal_ci(woord, "vanb") ||
+                   str_equal_ci(woord, "vanc") ||
+                   str_equal_ci(woord, "vand")) {
+            /* les 28: registers kopieren */
+            if (woord[0] == 'n') {
+                if (woord[4] == 'b') reg_b = reg_a;
+                else if (woord[4] == 'c') reg_c = reg_a;
+                else reg_d = reg_a;
+            } else {
+                if (woord[3] == 'b') reg_a = reg_b;
+                else if (woord[3] == 'c') reg_a = reg_c;
+                else reg_a = reg_d;
+            }
+            pc++;
+        } else if (str_equal_ci(woord, "alsnul") ||
+                   str_equal_ci(woord, "alspositief") ||
+                   str_equal_ci(woord, "alsnegatief")) {
+            /* les 29: springen op teken van A;
+             * alsnul label, alspositief label,
+             * alsnegatief label */
+            int springen = str_equal_ci(woord, "alsnul")
+                ? reg_a == 0
+                : str_equal_ci(woord, "alspositief")
+                ? reg_a > 0 : reg_a < 0;
+            if (!springen) {
+                pc++;
+            } else {
+                char label[24];
+                eerste_woord(rest, label, sizeof(label));
+                int doel = -1;
+                for (int i = 0; i < aantal; i++) {
+                    char lw[24];
+                    int j = 0;
+                    while (instructies[i][j] &&
+                           instructies[i][j] != ':' &&
+                           instructies[i][j] != ' ' &&
+                           j < 23) {
+                        lw[j] = instructies[i][j];
+                        j++;
+                    }
+                    lw[j] = '\0';
+                    if (instructies[i][j] == ':' && j > 0 &&
+                        str_equal_ci(lw, label))
+                        doel = i;
+                }
+                if (doel < 0) {
+                    print("Fout: label '");
+                    print(label);
+                    print("' bestaat niet.\n");
+                    fout = 1;
+                } else
+                    pc = doel;
+            }
+        } else if (str_equal_ci(woord, "klokuur") ||
+                   str_equal_ci(woord, "klokminuut") ||
+                   str_equal_ci(woord, "klokseconde")) {
+            /* les 30: klok in register A */
+            struct rtc kt;
+            rtc_lees(&kt);
+            reg_a = str_equal_ci(woord, "klokuur")
+                ? kt.hour
+                : str_equal_ci(woord, "klokminuut")
+                ? kt.min : kt.sec;
             pc++;
         } else if (str_equal_ci(woord, "stop")) {
             klaar = 1;
@@ -23990,6 +24270,297 @@ static void willekeurigprogramma_commando(void)
     print(naam);
     print("\n");
     eigen_programma_draai(naam);
+}
+
+/* Programmabeheer (lessen 31-40 van 40): tellen,
+ * langste/kortste, alfabetisch, zoeken in code,
+ * code tellen, alles draaien, alles wissen met
+ * bevestiging en een rapport. */
+static int code_plek_tel(int *instructies)
+{
+    int aantal = 0;
+    *instructies = 0;
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        const char *naam = bestanden_lijst[i].naam;
+        int l = str_len(naam);
+        if (!bestanden_lijst[i].actief ||
+            bestanden_lijst[i].map != huidige_map ||
+            l <= 5 || !str_equal_ci(naam + l - 5, ".code"))
+            continue;
+        aantal++;
+        *instructies += regels_tellen(
+            bestanden_lijst[i].inhoud);
+    }
+    return aantal;
+}
+static void telprogramma_commando(const char *arg)
+{
+    char naam[24];
+    eerste_woord(arg ? arg : "", naam, sizeof(naam));
+    int plek = *naam ? eigen_plek(naam) : -1;
+    if (plek < 0) {
+        print("Tellen doe je zo, ");
+        print(gebruikersnaam);
+        print(":\ntelprogramma ochtend\n");
+        return;
+    }
+    const char *inhoud = bestanden_lijst[plek].inhoud;
+    print("Programma '");
+    print(naam);
+    print("': ");
+    print_number(regels_tellen(inhoud));
+    print(" regels, ");
+    print_number(str_len(inhoud));
+    print(" tekens, versie ");
+    print_number(versie_van(naam));
+    print(".\n");
+}
+static void uitersteprogramma_commando(int langste)
+{
+    int beste = -1, beste_lengte = langste ? -1 : 100000;
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        const char *naam = bestanden_lijst[i].naam;
+        int l = str_len(naam);
+        if (!bestanden_lijst[i].actief ||
+            bestanden_lijst[i].map != huidige_map ||
+            l <= 10 ||
+            !str_equal_ci(naam + l - 10, ".programma"))
+            continue;
+        int lengte = str_len(bestanden_lijst[i].inhoud);
+        if (langste ? lengte > beste_lengte
+                    : lengte < beste_lengte) {
+            beste = i;
+            beste_lengte = lengte;
+        }
+    }
+    if (beste < 0) {
+        print("Je hebt nog geen eigen programma, ");
+        print(gebruikersnaam);
+        print(".\n");
+        return;
+    }
+    print(langste ? "Langste eigen programma: "
+                  : "Kortste eigen programma: ");
+    const char *naam = bestanden_lijst[beste].naam;
+    for (int j = 0; j < str_len(naam) - 10; j++)
+        put_char(naam[j]);
+    print(" (");
+    print_number(beste_lengte);
+    print(" tekens, ");
+    print_number(regels_tellen(
+        bestanden_lijst[beste].inhoud));
+    print(" regels).\n");
+}
+static void alfabetischprogramma_commando(void)
+{
+    char namen[16][24];
+    int aantal = 0;
+    for (int i = 0; i < gfx_eigen_aantal() && aantal < 16;
+         i++) {
+        const char *vol = gfx_eigen_naam(i);
+        int lengte = str_len(vol);
+        if (lengte > 10)
+            lengte -= 10;
+        int j = 0;
+        while (j < lengte && j < 23) {
+            namen[aantal][j] = vol[j];
+            j++;
+        }
+        namen[aantal][j] = '\0';
+        aantal++;
+    }
+    if (!aantal) {
+        print("Je hebt nog geen eigen programma, ");
+        print(gebruikersnaam);
+        print(".\n");
+        return;
+    }
+    for (int i = 0; i < aantal; i++)
+        for (int j = i + 1; j < aantal; j++) {
+            int a = 0;
+            while (namen[i][a] && namen[j][a] &&
+                   (namen[i][a] | 32) == (namen[j][a] | 32))
+                a++;
+            if ((namen[i][a] | 32) > (namen[j][a] | 32)) {
+                char tijdelijk[24];
+                kopieer_tekst(tijdelijk, namen[i],
+                              sizeof(tijdelijk));
+                kopieer_tekst(namen[i], namen[j],
+                              sizeof(namen[i]));
+                kopieer_tekst(namen[j], tijdelijk,
+                              sizeof(namen[j]));
+            }
+        }
+    print("Eigen programma's alfabetisch:\n");
+    for (int i = 0; i < aantal; i++) {
+        print("  ");
+        print(namen[i]);
+        print("\n");
+    }
+}
+static void vindcode_commando(const char *arg)
+{
+    char term[24];
+    eerste_woord(arg ? arg : "", term, sizeof(term));
+    if (!*term) {
+        print("Zoeken in machineprogramma's doe je zo:\n"
+              "vindcode verdubbel\n");
+        return;
+    }
+    int gevonden = 0;
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        const char *naam = bestanden_lijst[i].naam;
+        int l = str_len(naam);
+        if (!bestanden_lijst[i].actief ||
+            bestanden_lijst[i].map != huidige_map ||
+            l <= 5 || !str_equal_ci(naam + l - 5, ".code") ||
+            !gfx_bevat_ci(bestanden_lijst[i].inhoud, term))
+            continue;
+        print("  ");
+        for (int j = 0; j < l - 5; j++)
+            put_char(naam[j]);
+        print(": ");
+        print(bestanden_lijst[i].inhoud);
+        print("\n");
+        gevonden++;
+    }
+    if (!gevonden) {
+        print("Niks gevonden voor '");
+        print(term);
+        print("' in je machineprogramma's.\n");
+    }
+}
+static void telcode_commando(void)
+{
+    int instructies;
+    int aantal = code_plek_tel(&instructies);
+    print("Machineprogramma's: ");
+    print_number(aantal);
+    print(", samen ");
+    print_number(instructies);
+    print(" instructies.\n");
+    print("Lijst: code - draaien: draaicode tel\n");
+}
+static void langstecode_commando(void)
+{
+    int beste = -1, beste_lengte = -1;
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        const char *naam = bestanden_lijst[i].naam;
+        int l = str_len(naam);
+        if (!bestanden_lijst[i].actief ||
+            bestanden_lijst[i].map != huidige_map ||
+            l <= 5 || !str_equal_ci(naam + l - 5, ".code"))
+            continue;
+        int lengte = str_len(bestanden_lijst[i].inhoud);
+        if (lengte > beste_lengte) {
+            beste = i;
+            beste_lengte = lengte;
+        }
+    }
+    if (beste < 0) {
+        print("Je hebt nog geen machineprogramma, ");
+        print(gebruikersnaam);
+        print(".\nMaak er een met: maakcode tel\n");
+        return;
+    }
+    print("Langste machineprogramma: ");
+    const char *naam = bestanden_lijst[beste].naam;
+    for (int j = 0; j < str_len(naam) - 5; j++)
+        put_char(naam[j]);
+    print(" (");
+    print_number(beste_lengte);
+    print(" tekens, ");
+    print_number(regels_tellen(
+        bestanden_lijst[beste].inhoud));
+    print(" instructies).\n");
+}
+static void draaialleprogrammas_commando(void)
+{
+    char namen[16][24];
+    int aantal = 0;
+    for (int i = 0; i < gfx_eigen_aantal() && aantal < 16;
+         i++) {
+        const char *vol = gfx_eigen_naam(i);
+        int lengte = str_len(vol);
+        if (lengte > 10)
+            lengte -= 10;
+        int j = 0;
+        while (j < lengte && j < 23) {
+            namen[aantal][j] = vol[j];
+            j++;
+        }
+        namen[aantal][j] = '\0';
+        aantal++;
+    }
+    if (!aantal) {
+        print("Je hebt nog geen eigen programma, ");
+        print(gebruikersnaam);
+        print(".\n");
+        return;
+    }
+    print("Alissa draait al je eigen programma's (");
+    print_number(aantal);
+    print("):\n");
+    for (int i = 0; i < aantal; i++) {
+        print("- ");
+        print(namen[i]);
+        print(":\n");
+        eigen_programma_draai(namen[i]);
+    }
+    print("Alle eigen programma's zijn gedraaid.\n");
+}
+static void wisalleprogrammas_commando(const char *arg)
+{
+    char woord[24];
+    eerste_woord(arg ? arg : "", woord, sizeof(woord));
+    if (!str_equal_ci(woord, "ja")) {
+        print("Alle eigen programma's wissen? "
+              "Dat kan niet ongedaan.\n");
+        print("Bevestig met: wisalleprogrammas ja\n");
+        return;
+    }
+    int gewist = 0;
+    for (int i = 0; i < MAX_BESTANDEN; i++) {
+        const char *naam = bestanden_lijst[i].naam;
+        int l = str_len(naam);
+        if (bestanden_lijst[i].actief &&
+            bestanden_lijst[i].map == huidige_map &&
+            l > 10 &&
+            str_equal_ci(naam + l - 10, ".programma")) {
+            bestanden_lijst[i].actief = 0;
+            gewist++;
+        }
+    }
+    print_number(gewist);
+    print(" eigen programma's gewist. ");
+    bewaar_tip();
+}
+static void programmarapport_commando(void)
+{
+    int instructies;
+    int code_aantal = code_plek_tel(&instructies);
+    print("Programmarapport van Geert:\n");
+    print("  eigen programma's: ");
+    print_number(gfx_eigen_aantal());
+    print("\n  machineprogramma's: ");
+    print_number(code_aantal);
+    print(" (");
+    print_number(instructies);
+    print(" instructies)\n  favorieten: ");
+    print_number(aantal_favoriet);
+    print("\n  groepen: ");
+    print_number(aantal_groep);
+    print("\n  snelkoppelingen: ");
+    print_number(aantal_vast);
+    print("\n  uiterlijk-keuzes: ");
+    print_number(UITERLIJK_AANTAL);
+    print("\n  thema: ");
+    print(thema_namen[thema_mode]);
+    print(", accent: ");
+    print(accent_namen[accent_idx]);
+    print("\nEerlijk: bytecode draait Coldcore zelf, "
+          "eigen programma's voert Alissa uit; nog "
+          "geen Windows- of Mac-machinecode.\n");
 }
 
 /* --- Zoeken in alles (nieuwe reeks, les 10 van 20) ---
@@ -24813,7 +25384,8 @@ static int opslag_laden(void)
     {
         static const int standaard[UITERLIJK_AANTAL] = {
             0,1,1,1,0,0,0,0,0,1,
-            1,0,0,0,0,0,0,0,0,0,0,0,1,1,0
+            1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,
+            1,0,0,1,1,1,1,1,1,0,0,0,1,1,0,0,0,0,0,1
         };
         for (int i = 0; i < UITERLIJK_AANTAL; i++)
             uiterlijk[i] = standaard[i];
@@ -25284,7 +25856,29 @@ static int opslag_laden(void)
                    opslag_begint(regel, "widgetstijl") ||
                    opslag_begint(regel, "vastlabels") ||
                    opslag_begint(regel, "menulabels") ||
-                   opslag_begint(regel, "werkplekstart")) {
+                   opslag_begint(regel, "werkplekstart") ||
+                   opslag_begint(regel, "kaarttitel") ||
+                   opslag_begint(regel, "titelbalkstijl") ||
+                   opslag_begint(regel, "stoplichtgrootte") ||
+                   opslag_begint(regel, "dockrand") ||
+                   opslag_begint(regel, "dockglans") ||
+                   opslag_begint(regel, "menulogo") ||
+                   opslag_begint(regel, "klokpil") ||
+                   opslag_begint(regel,
+                                 "begroetingschaduw") ||
+                   opslag_begint(regel, "alissapil") ||
+                   opslag_begint(regel, "kaarttitelkleur") ||
+                   opslag_begint(regel, "docklabelkleur") ||
+                   opslag_begint(regel,
+                                 "snelkoppelinggrootte") ||
+                   opslag_begint(regel, "prikkertje") ||
+                   opslag_begint(regel, "favorietster") ||
+                   opslag_begint(regel, "meldingenkleur") ||
+                   opslag_begint(regel, "widgetkleur") ||
+                   opslag_begint(regel, "patroonkleur") ||
+                   opslag_begint(regel, "patroongrootte") ||
+                   opslag_begint(regel, "cursorgrootte") ||
+                   opslag_begint(regel, "dockhoverlabel")) {
             for (int i = 0; i < UITERLIJK_AANTAL; i++) {
                 if (i == 5 || !opslag_begint(regel,
                         uiterlijk_namen[i]))
@@ -25589,6 +26183,26 @@ static void voer_commando_uit(const char *cmd)
         print("  vergelijkprogramma ochtend feest\n");
         print("  samenvoegprogramma ochtend feest samen\n");
         print("  willekeurigprogramma - Alissa kiest\n");
+        print("  kaarttitel uit, titelbalkstijl accent\n");
+        print("  stoplichtgrootte groot, dockrand accent\n");
+        print("  dockglans uit, menulogo uit, klokpil uit\n");
+        print("  begroetingschaduw uit, alissapil uit\n");
+        print("  kaarttitelkleur accent, docklabelkleur wit\n");
+        print("  snelkoppelinggrootte groot, prikkertje uit\n");
+        print("  favorietster uit, meldingenkleur groen\n");
+        print("  widgetkleur paars, patroonkleur geel\n");
+        print("  patroongrootte groot, cursorgrootte groot\n");
+        print("  dockhoverlabel uit - geen hover-naam\n");
+        print("  bytecode: verdubbel, halveer, kwadraat\n");
+        print("  wortel, gemiddelde, verschil, telb/minb\n");
+        print("  naarb/vanb, alsnul, klokuur/klokminuut\n");
+        print("  telprogramma ochtend - regels en tekens\n");
+        print("  langsteprogramma, kortsteprogramma\n");
+        print("  alfabetischprogramma - gesorteerde lijst\n");
+        print("  vindcode verdubbel, telcode, langstecode\n");
+        print("  draaialleprogrammas - draait ze allemaal\n");
+        print("  wisalleprogrammas ja - wist ze allemaal\n");
+        print("  programmarapport - alles in een overzicht\n");
         print("  groene knop in venster - groot of klein\n");
         print("  zet naam = Geert, zeg Hallo $naam, variabelen\n");
         print("  herhaal 3 zeg Hoera - 1 tot 10 keer herhalen\n");
@@ -25950,6 +26564,28 @@ static void voer_commando_uit(const char *cmd)
         samenvoegprogramma_commando(arg);
     } else if (str_equal_ci(woord, "willekeurigprogramma")) {
         willekeurigprogramma_commando();
+    } else if (str_equal_ci(woord, "telprogramma")) {
+        telprogramma_commando(arg);
+    } else if (str_equal_ci(woord, "langsteprogramma")) {
+        uitersteprogramma_commando(1);
+    } else if (str_equal_ci(woord, "kortsteprogramma")) {
+        uitersteprogramma_commando(0);
+    } else if (str_equal_ci(woord,
+                             "alfabetischprogramma")) {
+        alfabetischprogramma_commando();
+    } else if (str_equal_ci(woord, "vindcode")) {
+        vindcode_commando(arg);
+    } else if (str_equal_ci(woord, "telcode")) {
+        telcode_commando();
+    } else if (str_equal_ci(woord, "langstecode")) {
+        langstecode_commando();
+    } else if (str_equal_ci(woord,
+                             "draaialleprogrammas")) {
+        draaialleprogrammas_commando();
+    } else if (str_equal_ci(woord, "wisalleprogrammas")) {
+        wisalleprogrammas_commando(arg);
+    } else if (str_equal_ci(woord, "programmarapport")) {
+        programmarapport_commando();
     } else if (str_equal_ci(woord, "hoeken") ||
                str_equal_ci(woord, "schaduw") ||
                str_equal_ci(woord, "docklabels") ||
@@ -25974,7 +26610,27 @@ static void voer_commando_uit(const char *cmd)
                str_equal_ci(woord, "widgetstijl") ||
                str_equal_ci(woord, "vastlabels") ||
                str_equal_ci(woord, "menulabels") ||
-               str_equal_ci(woord, "werkplekstart")) {
+               str_equal_ci(woord, "werkplekstart") ||
+               str_equal_ci(woord, "kaarttitel") ||
+               str_equal_ci(woord, "titelbalkstijl") ||
+               str_equal_ci(woord, "stoplichtgrootte") ||
+               str_equal_ci(woord, "dockrand") ||
+               str_equal_ci(woord, "dockglans") ||
+               str_equal_ci(woord, "menulogo") ||
+               str_equal_ci(woord, "klokpil") ||
+               str_equal_ci(woord, "begroetingschaduw") ||
+               str_equal_ci(woord, "alissapil") ||
+               str_equal_ci(woord, "kaarttitelkleur") ||
+               str_equal_ci(woord, "docklabelkleur") ||
+               str_equal_ci(woord, "snelkoppelinggrootte") ||
+               str_equal_ci(woord, "prikkertje") ||
+               str_equal_ci(woord, "favorietster") ||
+               str_equal_ci(woord, "meldingenkleur") ||
+               str_equal_ci(woord, "widgetkleur") ||
+               str_equal_ci(woord, "patroonkleur") ||
+               str_equal_ci(woord, "patroongrootte") ||
+               str_equal_ci(woord, "cursorgrootte") ||
+               str_equal_ci(woord, "dockhoverlabel")) {
         for (int i = 0; i < UITERLIJK_AANTAL; i++)
             if (str_equal_ci(woord, uiterlijk_namen[i]))
                 uiterlijk_commando(i, arg);
